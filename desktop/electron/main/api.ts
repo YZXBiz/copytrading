@@ -66,6 +66,8 @@ export interface Deps {
   skipped: { set: (ids: string[]) => void }
   /** Gives the engine the saved accounts' read keys; called again after anything that changes the saved setup or its keys. */
   readers: Pick<AccountReaders, "attach">
+  /** Upgrades a saved setup from an earlier version (v8/v9) once the engine is running, coalesced across callers. */
+  upgradeSetup?: () => Promise<void>
 }
 
 /** The actions that save, replace or drop the setup or its keys. */
@@ -81,6 +83,8 @@ interface Ctx extends Deps {
   outcomes: Map<string, string | null>
   /** Backups the owner opened this session, by staging id: what a restore's dialog says about them. */
   staged: Map<string, RestorePreview>
+  /** The engine's latest validation grant: its canonical revision for the setup it just checked. */
+  validated?: { token: string; revision: string }
 }
 type Handler = (params: Params, ctx: Ctx) => Promise<unknown>
 /** What a confirmation says, and the params to send in place of the page's when main knows better. */
@@ -206,6 +210,7 @@ const READ_HANDLERS: Record<ReadName, Handler> = {
   getMenuBar: async (_params, { prefs }) => prefs.get("menu_bar"),
   getAssistantTurn: ask("assistant_turn", whole),
   getSetup: async (_params, ctx) => {
+    if (ctx.setup.olderVersion() !== null) await ctx.upgradeSetup?.().catch(() => {})
     await settleOnce(ctx).catch(() => {})
     const saved = ctx.setup.load()
     if (!saved) return null
@@ -215,13 +220,13 @@ const READ_HANDLERS: Record<ReadName, Handler> = {
   getLimits: async ({ account_id }, { setup }) => {
     const config = setup.load()?.configuration
     const account = config?.accounts.find((a) => a.id === account_id)
-    const route = config?.routes.find((r) => r.connections.some((c) => c.account_id === account_id))
+    if (!config || !account) return null
+    const route = config.routes.find((r) => r.connections.some((c) => c.account_id === account_id))
     const connectionOf = route?.connections.find((c) => c.account_id === account_id)
-    if (!config || !account || !route || !connectionOf) return null
-    const guru = config.profiles.find((p) => p.guru_id === route.guru_id && p.profile_revision === route.profile_revision)
+    const guru = route ? config.profiles.find((p) => p.guru_id === route.guru_id && p.profile_revision === route.profile_revision) : undefined
     return {
-      guru: guru?.display_name ?? route.guru_id,
-      full_position_usd: Number(connectionOf.full_position_usd),
+      guru: route ? (guru?.display_name ?? route.guru_id) : null,
+      full_position_usd: connectionOf ? Number(connectionOf.full_position_usd) : null,
       daily_loss_cap_usd: Number(account.policy.daily_loss_cap_usd),
       max_total_usd: Number(account.policy.max_total_usd),
       max_order_usd: Number(account.policy.max_order_usd),
@@ -294,11 +299,16 @@ async function settleOnce(ctx: Ctx): Promise<"committed" | "pending"> {
     const id = pending.activation_id
     const candidate = pending.candidate_revision
     const runsCandidate = status.phase !== "starting" && status.committed_revision === candidate && ["running", "degraded"].includes(status.runtime_state)
-    const committed =
-      runsCandidate ||
-      (status.activation_id === id && status.candidate_revision === candidate && status.committed_revision === candidate && status.committed_activation_id === id)
+    // A newer engine can hash the same saved setup differently (e.g. after adding a default policy field).
+    // When it committed this exact activation_id and its candidate matches its commit, this start took.
+    const committedThisStart =
+      status.activation_id === id &&
+      status.committed_activation_id === id &&
+      status.committed_revision !== null &&
+      status.candidate_revision === status.committed_revision
+    const committed = runsCandidate || committedThisStart
     if (committed && (runsCandidate || status.phase === "ready" || status.phase === "stopped")) {
-      ctx.setup.finalize(id)
+      ctx.setup.finalize(id, committedThisStart ? (status.committed_revision ?? undefined) : undefined)
       ctx.secrets.settle()
       ctx.outcomes.set(id, null)
       return "committed"
@@ -358,9 +368,9 @@ function discardUnstarted(ctx: Ctx): void {
  * it are kept), so a start that does not take leaves the key store as it was. Returns null once committed, the words for
  * why it did not take as a Refusal, and undefined while the engine has not said (the page keeps looking).
  */
-async function runStart(ctx: Ctx, request: Params): Promise<null | undefined> {
+async function runStart(ctx: Ctx, request: Params, engineRevision?: string): Promise<null | undefined> {
   const id = String(request.activation_id)
-  ctx.setup.stage(id)
+  ctx.setup.stage(id, engineRevision)
   try {
     ctx.secrets.stage()
   } catch {
@@ -432,12 +442,16 @@ async function checkAndStart(ctx: Ctx, configuration: TradingConfiguration, save
   const { report, activation_token: token } = checked
   if (!report.activatable || !token) return { failed: report }
   if (save) ctx.secrets.setRevision(ctx.setup.save(configuration, report.configuration_revision))
-  const outcome = await runStart(ctx, {
-    configuration,
-    secrets: engineSecrets(configuration, ctx),
-    validation_token: token,
-    activation_id: randomUUID(),
-  })
+  const outcome = await runStart(
+    ctx,
+    {
+      configuration,
+      secrets: engineSecrets(configuration, ctx),
+      validation_token: token,
+      activation_id: randomUUID(),
+    },
+    report.configuration_revision,
+  )
   return { outcome }
 }
 
@@ -490,16 +504,18 @@ const ACT_HANDLERS: Record<ActName, Handler> = {
       const { configuration, revision, secretRevision } = ctx.setup.current() ?? savedSetup(ctx)
       if (ctx.setup.pending()) throw new Refusal("The last start is still waiting for the engine to confirm it.")
       if (ctx.secrets.revision?.toLowerCase() !== secretRevision.toLowerCase()) throw new Refusal("This setup's saved keys are not in this app yet.")
+      const engineRevision = ctx.validated && ctx.validated.token === p.validation_token ? ctx.validated.revision : undefined
       return {
         text: startText(configuration),
-        send: { configuration, revision, secrets: engineSecrets(configuration, ctx), validation_token: p.validation_token, activation_id: p.activation_id },
+        send: { configuration, revision, engineRevision, secrets: engineSecrets(configuration, ctx), validation_token: p.validation_token, activation_id: p.activation_id },
       }
     },
-    async ({ revision, ...request }, ctx) => {
+    async ({ revision, engineRevision, ...request }, ctx) => {
       // The file is what the dialog described, or nothing starts: a page cannot swap the setup while the dialog is open.
       const now = ctx.setup.current()
       if (!now || now.revision !== revision || !isDeepStrictEqual(now.configuration, request.configuration)) throw new Refusal("The saved setup changed while you were confirming. Try again.")
-      const outcome = await runStart(ctx, request)
+      ctx.validated = undefined
+      const outcome = await runStart(ctx, request, typeof engineRevision === "string" ? engineRevision : undefined)
       if (outcome === null) await turnOnAccounts(ctx, (request.configuration as TradingConfiguration).accounts.map((a) => a.id))
       return value("trading")(await ctx.engine.request("get_trading_status"))
     },
@@ -604,10 +620,20 @@ const ACT_HANDLERS: Record<ActName, Handler> = {
     return null
   },
 
-  validateTrading: ask("validate_trading", whole, (p, ctx) => {
+  validateTrading: async (p, ctx) => {
     needToken(ctx.secrets.secrets)
-    return { configuration: p.configuration, secrets: engineSecrets(p.configuration as TradingConfiguration, ctx) }
-  }),
+    const result = whole(
+      await ctx.engine.request("validate_trading", {
+        configuration: p.configuration,
+        secrets: engineSecrets(p.configuration as TradingConfiguration, ctx),
+      }),
+    ) as unknown as TradingValidation
+    ctx.validated =
+      result.activation_token && result.report?.configuration_revision
+        ? { token: result.activation_token, revision: result.report.configuration_revision }
+        : undefined
+    return result
+  },
   checkConnection: ask("check_connection", value("check"), (p, ctx) => ({
     connection: connection(p.connection as Params, ctx.secrets.secrets, ctx),
   })),

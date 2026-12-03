@@ -45,6 +45,12 @@ export interface AccountDraft {
   secret: string
 }
 
+export interface GuruConnectionDraft {
+  account_id: string
+  /** The guru's whole position in dollars for this account; empty follows the account's maximum per stock. */
+  full_position_usd: string
+}
+
 export interface GuruDraft {
   uid: string
   channel_id: string
@@ -53,10 +59,8 @@ export interface GuruDraft {
   playbook: string
   /** Minutes within which the same call again is a re-post; null copies every post. */
   repeat_window_minutes: number | null
-  /** The one account this guru copies into; empty until chosen. */
-  account_id: string
-  /** The guru's whole position in dollars; empty follows the account's maximum per stock. */
-  full_position_usd: string
+  /** The accounts this guru copies into, each with its own full position. */
+  connections: GuruConnectionDraft[]
 }
 
 export interface SetupDraft {
@@ -119,17 +123,19 @@ export const newAccount = (accounts: AccountDraft[]): AccountDraft => ({
   secret: "",
 })
 
-export const newGuru = (draft: SetupDraft): GuruDraft => ({
-  uid: uid(),
-  channel_id: "",
-  author_id: "",
-  display_name: "",
-  playbook: "",
-  repeat_window_minutes: DEFAULT_REPEAT_WINDOW_MINUTES,
-  // A new guru copies into the first account no other guru copies into.
-  account_id: accountChoices(draft, null)[0] ?? "",
-  full_position_usd: "",
-})
+export const newGuru = (draft: SetupDraft): GuruDraft => {
+  // A new guru starts copying into the first account no other guru copies into.
+  const first = accountChoices(draft, null)[0]
+  return {
+    uid: uid(),
+    channel_id: "",
+    author_id: "",
+    display_name: "",
+    playbook: "",
+    repeat_window_minutes: DEFAULT_REPEAT_WINDOW_MINUTES,
+    connections: first ? [{ account_id: first, full_position_usd: "" }] : [],
+  }
+}
 
 /** Why the engine would refuse the name, in the owner's words; null when it is fine. */
 export function accountNameProblem(name: string): string | null {
@@ -145,18 +151,23 @@ export const accountIds = (draft: SetupDraft) => draft.accounts.map((a) => a.nam
 export const effectiveChannel = (draft: SetupDraft, guru: GuruDraft): string =>
   guru.channel_id.trim() || split(draft.channels)[0] || ""
 
-/** The accounts a guru may copy into: those no other guru copies into, and its own. */
+/** The accounts a guru may copy into: those no other guru copies into. */
 export function accountChoices(draft: SetupDraft, guru: GuruDraft | null): string[] {
-  const taken = new Set(draft.gurus.filter((g) => g.uid !== guru?.uid && g.account_id).map((g) => g.account_id.trim()))
+  const taken = new Set(
+    draft.gurus
+      .filter((g) => g.uid !== guru?.uid)
+      .flatMap((g) => g.connections.map((c) => c.account_id.trim()))
+      .filter(Boolean),
+  )
   return accountIds(draft).filter((id) => !taken.has(id))
 }
 
 export const policyOf = (draft: SetupDraft, accountId: string): AccountPolicy | undefined =>
   draft.accounts.find((a) => a.name.trim() === accountId.trim())?.policy
 
-/** The guru's full position: their own, or the account's maximum per stock when none is set. */
-export const fullPosition = (draft: SetupDraft, guru: GuruDraft): string =>
-  guru.full_position_usd.trim() || policyOf(draft, guru.account_id)?.max_symbol_usd.trim() || ""
+/** The guru's full position for one account: their own, or that account's maximum per stock when none is set. */
+export const fullPosition = (draft: SetupDraft, connection: GuruConnectionDraft): string =>
+  connection.full_position_usd.trim() || policyOf(draft, connection.account_id)?.max_symbol_usd.trim() || ""
 
 /** The setup as the form shows it: a saved setup's fields, or an empty first run. */
 export function draftFromSetup(saved: TradingConfiguration | null): SetupDraft {
@@ -172,7 +183,6 @@ export function draftFromSetup(saved: TradingConfiguration | null): SetupDraft {
     accounts: saved.accounts.map((a) => ({ uid: uid(), name: a.id, environment: a.environment, policy: { ...a.policy }, key: "", secret: "" })),
     gurus: saved.routes.map((route) => {
       const profile = profiles.get(route.profile_revision)
-      const connection = route.connections[0]
       return {
         uid: uid(),
         channel_id: route.channel_id,
@@ -180,9 +190,8 @@ export function draftFromSetup(saved: TradingConfiguration | null): SetupDraft {
         display_name: profile?.display_name ?? route.guru_id,
         playbook: profile?.playbook ?? "",
         repeat_window_minutes: route.repeat_window_minutes,
-        account_id: connection?.account_id ?? "",
-        // A saved full position is the guru's own, even one equal to the account's maximum per stock.
-        full_position_usd: connection?.full_position_usd ?? "",
+        // Each saved full position is kept as saved, even when equal to the account's maximum per stock.
+        connections: route.connections.map((c) => ({ account_id: c.account_id, full_position_usd: c.full_position_usd })),
       }
     }),
     notification: saved.notification,
@@ -243,16 +252,24 @@ export async function buildConfiguration(draft: SetupDraft): Promise<TradingConf
     if (!channels.includes(channel)) {
       throw new SetupProblem(`“${name}” uses channel ${channel}, which is not listed under Discord in Connections.`)
     }
-    const accountId = guru.account_id.trim()
-    if (!accountId) throw new SetupProblem(`“${name}” needs an account to copy into.`)
-    if (!ids.includes(accountId)) throw new SetupProblem(`“${name}” copies into “${accountId}”, which isn't one of your broker accounts.`)
-    const full = fullPosition(draft, guru)
-    if (!isPositive(full)) {
-      throw new SetupProblem(`Set ${name}'s full position, or a max per stock for “${accountId}”: a 1/6 call buys a sixth of it.`)
+    if (!guru.connections.length) throw new SetupProblem(`“${name}” needs an account to copy into.`)
+    const seenInGuru = new Set<string>()
+    const connections: TradingRoute["connections"] = []
+    for (const connection of guru.connections) {
+      const accountId = connection.account_id.trim()
+      if (!accountId) throw new SetupProblem(`“${name}” needs an account to copy into.`)
+      if (!ids.includes(accountId)) throw new SetupProblem(`“${name}” copies into “${accountId}”, which isn't one of your broker accounts.`)
+      const full = fullPosition(draft, connection)
+      if (!isPositive(full)) {
+        throw new SetupProblem(`Set ${name}'s full position, or a max per stock for “${accountId}”: a 1/6 call buys a sixth of it.`)
+      }
+      if (seenInGuru.has(accountId)) throw new SetupProblem(`“${name}” already copies into “${accountId}”.`)
+      seenInGuru.add(accountId)
+      const other = copiedInto.get(accountId)
+      if (other) throw new SetupProblem(`“${accountId}” already copies “${other}”. Each account copies one guru.`)
+      copiedInto.set(accountId, name)
+      connections.push({ account_id: accountId, full_position_usd: full })
     }
-    const other = copiedInto.get(accountId)
-    if (other) throw new SetupProblem(`“${accountId}” already copies “${other}”. Each account copies one guru.`)
-    copiedInto.set(accountId, name)
     const sharing = reading.get(channel)
     if (sharing) {
       throw new SetupProblem(
@@ -271,7 +288,7 @@ export async function buildConfiguration(draft: SetupDraft): Promise<TradingConf
       ...(author ? { author_id: author } : {}),
       guru_id,
       profile_revision,
-      connections: [{ account_id: accountId, full_position_usd: full }],
+      connections,
       repeat_window_minutes: guru.repeat_window_minutes,
     })
   }
