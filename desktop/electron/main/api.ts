@@ -217,13 +217,13 @@ const READ_HANDLERS: Record<ReadName, Handler> = {
   getLimits: async ({ account_id }, { setup }) => {
     const config = setup.load()?.configuration
     const account = config?.accounts.find((a) => a.id === account_id)
-    const route = config?.routes.find((r) => r.connections.some((c) => c.account_id === account_id))
+    if (!config || !account) return null
+    const route = config.routes.find((r) => r.connections.some((c) => c.account_id === account_id))
     const connectionOf = route?.connections.find((c) => c.account_id === account_id)
-    if (!config || !account || !route || !connectionOf) return null
-    const guru = config.profiles.find((p) => p.guru_id === route.guru_id && p.profile_revision === route.profile_revision)
+    const guru = route ? config.profiles.find((p) => p.guru_id === route.guru_id && p.profile_revision === route.profile_revision) : undefined
     return {
-      guru: guru?.display_name ?? route.guru_id,
-      full_position_usd: Number(connectionOf.full_position_usd),
+      guru: route ? (guru?.display_name ?? route.guru_id) : null,
+      full_position_usd: connectionOf ? Number(connectionOf.full_position_usd) : null,
       daily_loss_cap_usd: Number(account.policy.daily_loss_cap_usd),
       max_total_usd: Number(account.policy.max_total_usd),
       max_order_usd: Number(account.policy.max_order_usd),

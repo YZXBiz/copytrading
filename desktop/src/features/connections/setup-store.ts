@@ -110,7 +110,13 @@ export function editAccount(uid: string, change: (account: AccountDraft) => Acco
     return {
       ...draft,
       accounts: draft.accounts.map((a) => (a.uid === uid ? after : a)),
-      gurus: from && from !== to ? draft.gurus.map((g) => (g.account_id.trim() === from ? { ...g, account_id: to } : g)) : draft.gurus,
+      gurus:
+        from && from !== to
+          ? draft.gurus.map((g) => ({
+              ...g,
+              connections: g.connections.map((c) => (c.account_id.trim() === from ? { ...c, account_id: to } : c)),
+            }))
+          : draft.gurus,
     }
   })
 }
@@ -121,11 +127,11 @@ export const editPolicy = (uid: string, patch: Partial<AccountPolicy>) => editAc
 export function addAccount(): string {
   const account = newAccount(state.draft.accounts)
   edit((draft) => {
-    const free = draft.gurus.findIndex((g) => !g.account_id)
+    const free = draft.gurus.findIndex((g) => g.connections.length === 0)
     return {
       ...draft,
       accounts: [...draft.accounts, account],
-      gurus: draft.gurus.map((g, i) => (i === free ? { ...g, account_id: account.name } : g)),
+      gurus: draft.gurus.map((g, i) => (i === free ? { ...g, connections: [{ account_id: account.name, full_position_usd: "" }] } : g)),
     }
   })
   return account.uid

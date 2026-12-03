@@ -168,8 +168,8 @@ export interface SecretUpdate {
 
 /** The owner's saved limits for one account, from the saved setup. */
 export interface AccountLimits {
-  guru: string
-  full_position_usd: number
+  guru: string | null
+  full_position_usd: number | null
   daily_loss_cap_usd: number
   max_total_usd: number
   max_order_usd: number

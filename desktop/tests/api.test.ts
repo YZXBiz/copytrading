@@ -321,6 +321,27 @@ describe("read-only market and performance asks", () => {
     expect(h.sent("get_guru_performance")[0]!.params).toEqual({ account_id: "zhap-account-2", guru_id: "guru-1" })
     expect(h.asked).toEqual([])
   })
+
+  it("returns saved limits for an account even before a guru is routed to it", async () => {
+    const h = harness(true)
+    const config = structuredClone(saved.configuration)
+    config.accounts.push({ id: "live-spare", environment: "live", policy: { ...config.accounts[0].policy, max_order_usd: "250", daily_loss_cap_usd: "500" } })
+    h.setup.save(config, "a".repeat(64))
+    h.setup.stage("9d3f2c1a-0000-4000-8000-000000000009")
+    h.setup.finalize("9d3f2c1a-0000-4000-8000-000000000009")
+    expect(await h.api.read("getLimits", { account_id: "live-spare" })).toEqual({
+      ok: true,
+      value: {
+        guru: null,
+        full_position_usd: null,
+        daily_loss_cap_usd: 500,
+        max_total_usd: 2500,
+        max_order_usd: 250,
+        max_symbol_usd: 600,
+        max_entries_per_day: 30,
+      },
+    })
+  })
 })
 
 describe("secrets", () => {
