@@ -103,23 +103,30 @@ export class SetupFile {
     return saved && { configuration: saved.configuration, revision: saved.revision, secretRevision: saved.secretRevision }
   }
 
-  /** Journals a start before it is sent (`stageValidatedActivation`): the candidate, and the setup to put back if it does not take. */
-  stage(activationId: string): void {
+  /** Journals a start before it is sent (`stageValidatedActivation` / `stageSavedResume`): the candidate, and the setup to put back if it does not take. */
+  stage(activationId: string, engineRevision?: string): void {
     const saved = this.read()
     if (!saved) throw new SetupFileError("There is no saved setup yet.")
     if (saved.pendingActivation) throw new SetupFileError("A start is waiting for the engine to confirm it.")
     if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(activationId)) throw new SetupFileError("The start has no valid id.")
+    if (engineRevision !== undefined && !isRevision(engineRevision)) throw new SetupFileError("The setup is invalid.")
     const { configuration, revision, secretRevision } = saved
+    const candidateRevision = engineRevision ?? revision
     const previous = this.confirmed === undefined ? { configuration, revision, secretRevision } : this.confirmed
-    this.write({ ...saved, pendingActivation: { activationID: activationId, candidateRevision: revision, ...(previous ? { previous } : {}) } })
+    this.write({
+      ...saved,
+      revision: candidateRevision,
+      pendingActivation: { activationID: activationId, candidateRevision, ...(previous ? { previous } : {}) },
+    })
   }
 
-  /** The engine committed this start: the candidate is the saved setup. */
-  finalize(activationId: string): void {
+  /** The engine committed this start: the candidate is the saved setup, adopting the engine's revision when it changed across versions. */
+  finalize(activationId: string, committedRevision?: string): void {
     const saved = this.read()
     if (saved?.pendingActivation?.activationID !== activationId) throw new SetupFileError("The start in the saved setup is not this one.")
     const { pendingActivation: _pending, ...settled } = saved
-    this.write(settled)
+    const revision = committedRevision && isRevision(committedRevision) ? committedRevision : settled.revision
+    this.write({ ...settled, revision })
     this.confirmed = undefined
   }
 
