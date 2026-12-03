@@ -29,7 +29,14 @@ const ready = (): SetupDraft => ({
   model: "deepseek-flash",
   provider_api_key: "sk-key",
   accounts: [{ ...newAccount([]), key: "k", secret: "s" }],
-  gurus: [{ ...newGuru(draftFromSetup(null)), display_name: "赵哥", account_id: "primary", channel_id: "1517754775674949742", full_position_usd: "1000" }],
+  gurus: [
+    {
+      ...newGuru(draftFromSetup(null)),
+      display_name: "赵哥",
+      channel_id: "1517754775674949742",
+      connections: [{ account_id: "primary", full_position_usd: "1000" }],
+    },
+  ],
 })
 
 const check = (over: Partial<CapabilityCheck>): CapabilityCheck => ({
@@ -80,18 +87,30 @@ describe("buildConfiguration", () => {
     const draft = ready()
     draft.gurus[0]!.author_id = "2200000000000000009"
     draft.gurus[0]!.repeat_window_minutes = null
-    draft.gurus.push({ ...newGuru(draft), display_name: "Second", channel_id: "1100000000000000002", account_id: "", full_position_usd: "" })
+    draft.gurus.push({ ...newGuru(draft), display_name: "Second", channel_id: "1100000000000000002", connections: [] })
     draft.accounts.push({ ...newAccount(draft.accounts), key: "", secret: "" })
-    draft.gurus[1]!.account_id = "account-2"
+    draft.gurus[1]!.connections = [{ account_id: "account-2", full_position_usd: "" }]
     draft.notification = { service: "discord" }
     const saved = await buildConfiguration(draft)
+    expect(await buildConfiguration(draftFromSetup(saved))).toEqual(saved)
+  })
+
+  it("lets one guru copy into multiple accounts, each with its own full position", async () => {
+    const draft = ready()
+    draft.accounts.push({ ...newAccount(draft.accounts), name: "live-1", environment: "live", key: "k2", secret: "s2" })
+    draft.gurus[0]!.connections.push({ account_id: "live-1", full_position_usd: "" })
+    const saved = await buildConfiguration(draft)
+    expect(saved.routes[0]!.connections).toEqual([
+      { account_id: "primary", full_position_usd: "1000" },
+      { account_id: "live-1", full_position_usd: DEFAULT_POLICY.max_symbol_usd },
+    ])
     expect(await buildConfiguration(draftFromSetup(saved))).toEqual(saved)
   })
 
   it("follows the first channel for a guru with none of its own, and the account's maximum for a blank full position", async () => {
     const draft = ready()
     draft.gurus[0]!.channel_id = ""
-    draft.gurus[0]!.full_position_usd = ""
+    draft.gurus[0]!.connections[0]!.full_position_usd = ""
     const config = await buildConfiguration(draft)
     expect(config.routes[0]!.channel_id).toBe("1517754775674949742")
     expect(config.routes[0]!.connections[0]!.full_position_usd).toBe(DEFAULT_POLICY.max_symbol_usd)
@@ -122,9 +141,9 @@ describe("buildConfiguration", () => {
     await refuses((d) => (d.accounts[0]!.name = "my account"), "may only use letters, digits")
     await refuses((d) => (d.gurus[0]!.display_name = " "), "Each guru needs a name.")
     await refuses((d) => (d.gurus[0]!.channel_id = "999"), "not listed under Discord")
-    await refuses((d) => (d.gurus[0]!.account_id = ""), "needs an account to copy into")
-    await refuses((d) => (d.gurus[0]!.account_id = "other"), "isn't one of your broker accounts")
-    await refuses((d) => (d.gurus[0]!.full_position_usd = "0"), "full position")
+    await refuses((d) => (d.gurus[0]!.connections = []), "needs an account to copy into")
+    await refuses((d) => (d.gurus[0]!.connections = [{ account_id: "other", full_position_usd: "1000" }]), "isn't one of your broker accounts")
+    await refuses((d) => (d.gurus[0]!.connections[0]!.full_position_usd = "0"), "full position")
     await refuses((d) => (d.gurus[0]!.playbook = "x".repeat(8001)), "playbook under 8,000 characters")
   })
 
@@ -134,7 +153,7 @@ describe("buildConfiguration", () => {
     await expect(buildConfiguration(twice)).rejects.toThrow("already copies “赵哥”. Each account copies one guru.")
     const sharing = ready()
     sharing.accounts.push({ ...newAccount(sharing.accounts) })
-    sharing.gurus.push({ ...sharing.gurus[0]!, uid: "b", display_name: "B", account_id: "account-2" })
+    sharing.gurus.push({ ...sharing.gurus[0]!, uid: "b", display_name: "B", connections: [{ account_id: "account-2", full_position_usd: "1000" }] })
     await expect(sharing.gurus.length && buildConfiguration(sharing)).rejects.toThrow("both read channel")
   })
 
