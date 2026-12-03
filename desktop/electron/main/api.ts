@@ -66,6 +66,8 @@ export interface Deps {
   skipped: { set: (ids: string[]) => void }
   /** Gives the engine the saved accounts' read keys; called again after anything that changes the saved setup or its keys. */
   readers: Pick<AccountReaders, "attach">
+  /** Upgrades a saved setup from an earlier version (v8/v9) once the engine is running, coalesced across callers. */
+  upgradeSetup?: () => Promise<void>
 }
 
 /** The actions that save, replace or drop the setup or its keys. */
@@ -208,6 +210,7 @@ const READ_HANDLERS: Record<ReadName, Handler> = {
   getMenuBar: async (_params, { prefs }) => prefs.get("menu_bar"),
   getAssistantTurn: ask("assistant_turn", whole),
   getSetup: async (_params, ctx) => {
+    if (ctx.setup.olderVersion() !== null) await ctx.upgradeSetup?.().catch(() => {})
     await settleOnce(ctx).catch(() => {})
     const saved = ctx.setup.load()
     if (!saved) return null
