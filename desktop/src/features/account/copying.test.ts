@@ -77,8 +77,11 @@ describe("accountCopying", () => {
 describe("resumeBlocked", () => {
   it("says why an account cannot resume", () => {
     expect(resumeBlocked(account({ active_configuration: false }), status("running"))).toMatch(/Connections/)
-    expect(resumeBlocked(account(), status("paused"))).toMatch(/Copying is off/)
-    expect(resumeBlocked(account(), null)).toMatch(/Copying is off/)
+  })
+
+  it("lets Start start the saved setup while copying is off, as after a restart", () => {
+    expect(resumeBlocked(account({ active_configuration: false }), status("paused"))).toBeNull()
+    expect(resumeBlocked(account(), null)).toBeNull()
   })
 
   it("lets a running account resume", () => {

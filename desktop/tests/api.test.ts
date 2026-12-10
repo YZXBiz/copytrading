@@ -222,6 +222,37 @@ describe("confirmation gate", () => {
     expect(h.sent("approve_proposal")[0]!.params).toEqual({ proposal_id: "p-0123456789ab", digest: "d".repeat(64) })
   })
 
+  it("starts copying when the owner approves an agent's start, in one dialog with Start copying's words, and reports it", async () => {
+    const h = harness(true)
+    const engine = copyingEngine(h)
+    engine.state = "paused"
+    const proposal = { proposal_id: "p-0123456789ab", digest: "d".repeat(64), subject: { kind: "start_processing" } }
+    h.replies.list_proposals = () => ({ type: "proposals", proposals: [{ ...proposal, state: "pending" }] })
+    h.replies.approve_proposal = () => ({ type: "proposal", proposal: { ...proposal, state: "running" } })
+    h.replies.complete_proposal = (p) => ({ type: "proposal", proposal: { ...proposal, state: p.outcome } })
+    const result = await h.api.act("approveProposal", { proposal_id: "p-0123456789ab" })
+    expect(result).toMatchObject({ ok: true, value: { state: "succeeded" } })
+    expect(h.asked).toHaveLength(1)
+    expect(h.asked[0]).toMatch(/^Start copying\?/)
+    expect(h.sent("start_trading")[0]!.params.configuration).toEqual(saved.configuration)
+    expect(h.sent("complete_proposal")[0]!.params).toEqual({ proposal_id: "p-0123456789ab", outcome: "succeeded" })
+  })
+
+  it("reports an approved start that did not start as failed, and says why", async () => {
+    const h = harness(true)
+    const engine = copyingEngine(h)
+    engine.state = "paused"
+    h.replies.validate_trading = () => ({ type: "trading_validation", report: { activatable: false, checks: [] }, activation_token: null })
+    const proposal = { proposal_id: "p-0123456789ab", digest: "d".repeat(64), subject: { kind: "start_processing" } }
+    h.replies.list_proposals = () => ({ type: "proposals", proposals: [{ ...proposal, state: "pending" }] })
+    h.replies.approve_proposal = () => ({ type: "proposal", proposal: { ...proposal, state: "running" } })
+    h.replies.complete_proposal = (p) => ({ type: "proposal", proposal: { ...proposal, state: p.outcome } })
+    const result = await h.api.act("approveProposal", { proposal_id: "p-0123456789ab" })
+    expect(result).toMatchObject({ ok: false, error: expect.stringContaining("check did not pass") })
+    expect(h.sent("start_trading")).toEqual([])
+    expect(h.sent("complete_proposal")[0]!.params).toMatchObject({ outcome: "failed", code: "failed" })
+  })
+
   it("starts the saved setup, not a setup the page sends", async () => {
     const h = harness(true)
     h.secrets.setRevision(saved.secretRevision)

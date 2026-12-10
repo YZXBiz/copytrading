@@ -5,13 +5,13 @@ import { Button } from "@/components/arc/button/button"
 import { Tooltip } from "@/components/arc/tooltip/tooltip"
 import type { Loaded } from "@/lib/use-result"
 import styles from "./account.module.css"
-import { accountCopying, resumeBlocked } from "./copying"
+import { accountCopying, copyingRuns, resumeBlocked } from "./copying"
 
 type Status = Loaded<TradingStatus> & { retry: () => void }
 
 /**
- * Whether CopyTrading copies into this account, and its one Stop or Start copying. Starting here only turns this
- * account's buys back on (`control_account`); starting copying itself is the setup's Start.
+ * Whether CopyTrading copies into this account, and its one Stop or Start copying. While copying runs, Start turns this
+ * account's buys back on (`control_account`); while it is off, Start starts the saved setup, as Start Copying does.
  */
 export function useAccountControl(account: AccountOverview, status: Status, onChanged: () => void) {
   const [pending, setPending] = useState(false)
@@ -25,9 +25,12 @@ export function useAccountControl(account: AccountOverview, status: Status, onCh
   async function control(action: "pause" | "resume") {
     setPending(true)
     setError(null)
-    const result = await window.copytrading.act.controlAccount({
-      command: { command_id: crypto.randomUUID(), account_id: account.account_id, action },
-    })
+    const result =
+      action === "resume" && !copyingRuns(current)
+        ? await window.copytrading.act.startCopying()
+        : await window.copytrading.act.controlAccount({
+            command: { command_id: crypto.randomUUID(), account_id: account.account_id, action },
+          })
     setPending(false)
     if (result.ok) onChanged()
     else if (!result.cancelled) setError(`${account.account_id}: ${result.error}`)

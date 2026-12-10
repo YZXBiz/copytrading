@@ -43,7 +43,6 @@ describe("approveProposal", () => {
     for (const subject of [
       { kind: "set_recovery", account_id: "zhap-account-2", preference: "manual" },
       { kind: "set_account_limits", account_id: "zhap-account-2", changes: [] },
-      { kind: "start_processing" },
       { kind: "apply_setup" },
     ]) {
       const h = harness(subject)
