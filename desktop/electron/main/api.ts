@@ -3,6 +3,7 @@ import {
   type ActName,
   type AgentAccess,
   type AgentAccessState,
+  type AgentProposal,
   type ApplyChangesResult,
   MENU_BAR_MODES,
   READS,
@@ -238,6 +239,25 @@ const READ_HANDLERS: Record<ReadName, Handler> = {
 
 /** Proposals only the app can carry out: the engine leaves them running until the app reports back (control/proposals.py APP_PERFORMED). */
 const APP_PERFORMED = new Set(["set_recovery", "set_account_limits", "start_processing", "apply_setup"])
+
+/**
+ * Carries out an approved agent request to start copying, as Start Copying does (check, then start), and tells the engine
+ * how it went. The approval dialog showed Start copying's own words, so the start does not ask a second time.
+ */
+async function startApproved(proposalId: string, ctx: Ctx): Promise<unknown> {
+  let failure: unknown = null
+  try {
+    const trading = (await ACT_HANDLERS.startCopying({}, { ...ctx, confirm: async () => true })) as { state?: string }
+    if (trading.state !== "running" && trading.state !== "degraded") failure = new Refusal("Copying didn't start.")
+  } catch (error) {
+    failure = error
+  }
+  const done = value("proposal")(
+    await ctx.engine.request("complete_proposal", { proposal_id: proposalId, outcome: failure ? "failed" : "succeeded", ...(failure ? { code: "failed" } : {}) }),
+  )
+  if (failure) throw failure
+  return done
+}
 
 /** Asks the engine to plan an order and keeps the plan. An id used once is never reused, so a plan cannot change under a dialog. */
 async function preview(ctx: Ctx, operation: string, params: Params): Promise<unknown> {
@@ -534,16 +554,23 @@ const ACT_HANDLERS: Record<ActName, Handler> = {
   ),
   approveProposal: confirmed(
     async (p, ctx) => {
-      const proposals = body(await ctx.engine.request("list_proposals")).proposals as { proposal_id: string; digest: string }[]
+      const proposals = body(await ctx.engine.request("list_proposals")).proposals as AgentProposal[]
       const proposal = proposals.find((x) => x.proposal_id === p.proposal_id)
       if (!proposal) throw new Refusal("The engine has no such request waiting.")
-      if (APP_PERFORMED.has((proposal as unknown as { subject: { kind: string } }).subject.kind)) {
+      const kind = proposal.subject.kind
+      if (APP_PERFORMED.has(kind) && kind !== "start_processing") {
         throw new Refusal("This request changes the saved setup, which this version cannot apply yet. Reject it, or approve it in the SwiftUI app.")
       }
+      // A start is worded as Start copying words it, so the owner sees what starts and whether it is real money.
+      const text = kind === "start_processing" ? startText(savedSetup(ctx).configuration) : proposalText(proposal)
       // The digest main holds is the one the dialog described; the page's is never sent.
-      return { text: proposalText(proposal as never), send: { proposal_id: proposal.proposal_id, digest: proposal.digest } }
+      return { text, send: { proposal_id: proposal.proposal_id, digest: proposal.digest } }
     },
-    ask("approve_proposal", value("proposal")),
+    async (send, ctx) => {
+      const approved = value("proposal")(await ctx.engine.request("approve_proposal", send)) as AgentProposal
+      if (approved.state !== "running" || approved.subject.kind !== "start_processing") return approved
+      return startApproved(approved.proposal_id, ctx)
+    },
   ),
   deleteAccountRecord: confirmed(
     (p) => ({ text: deleteRecordText(String(p.account_id)) }),

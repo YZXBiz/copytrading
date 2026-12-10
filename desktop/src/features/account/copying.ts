@@ -71,12 +71,14 @@ export const badgeTone = (s: CopyingState): "neutral" | "success" | "warning" | 
 export const stoppedTitle = (accountId: string) => `Copying into ${accountId} stopped`
 export const STOPPED_BODY = "CopyTrading hit a problem it couldn't fix. Stop copying everywhere, then start again to reopen it."
 
+/** Whether copying itself runs, so an account's Start resumes it rather than starting the saved setup. */
+export const copyingRuns = (status: TradingStatus | null) => status?.state === "running" || status?.state === "degraded"
+
 /**
- * Why Resume cannot run, or null when it can. The engine takes a resume only while copying runs; starting
- * copying itself is the setup's Start, not an account's.
+ * Why Start cannot run, or null when it can. While copying is off, Start starts the saved setup (every account is
+ * outside it until then); while it runs, Start resumes this account, which needs the account in the running setup.
  */
 export function resumeBlocked(account: AccountOverview, status: TradingStatus | null): string | null {
-  if (account.active_configuration !== true) return "Save this account in Connections before copying into it."
-  if (status?.state !== "running" && status?.state !== "degraded") return "Copying is off. Start it first, then resume this account."
+  if (copyingRuns(status) && account.active_configuration !== true) return "Save this account in Connections before copying into it."
   return null
 }
