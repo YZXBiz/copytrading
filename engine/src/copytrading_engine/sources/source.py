@@ -1,6 +1,9 @@
 """Translate Discord objects without involving persistence or publication."""
 
+import datetime as dt
+import re
 from urllib.parse import unquote, urlsplit
+from zoneinfo import ZoneInfo
 
 import discord
 from pydantic import JsonValue, ValidationError
@@ -9,6 +12,23 @@ from copytrading_engine.shared.raw_message import RawMessage
 from copytrading_engine.sources.application import AttachmentReference
 from copytrading_engine.sources.attachments import discord_host
 from copytrading_engine.sources.evidence import MAX_ATTACHMENTS_PER_MESSAGE
+
+# A forwarding bot can post a batch hours late; its embed footer keeps the time the guru posted.
+_POSTED_AT = re.compile(r"(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}) \(Beijing\)")
+_BEIJING = ZoneInfo("Asia/Shanghai")
+
+
+def posted_at(message: discord.Message) -> dt.datetime:
+    """When the guru posted: a forwarder's footer stamp when it is earlier than Discord's time."""
+    for embed in message.embeds:
+        match = _POSTED_AT.search(getattr(getattr(embed, "footer", None), "text", None) or "")
+        if match:
+            try:
+                stamp = dt.datetime.strptime(match.group(1), "%Y-%m-%d %H:%M:%S")
+            except ValueError:
+                continue
+            return min(stamp.replace(tzinfo=_BEIJING).astimezone(dt.UTC), message.created_at)
+    return message.created_at
 
 
 class InvalidSourceMessage(ValueError):
@@ -31,7 +51,7 @@ def envelope(message: discord.Message) -> RawMessage:
         "channel_id": str(message.channel.id),
         "author_id": str(message.author.id),
         "id": str(message.id),
-        "timestamp": message.created_at.isoformat(),
+        "timestamp": posted_at(message).isoformat(),
         "text": "\n".join(part for part in parts if part),
         "image_count": len(message.attachments),
     }
