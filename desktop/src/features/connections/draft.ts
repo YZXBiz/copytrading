@@ -69,7 +69,10 @@ export interface SetupDraft {
   provider_api_key: string
   accounts: AccountDraft[]
   gurus: GuruDraft[]
-  /** Alerts are not edited here: a saved setup's carry through untouched. */
+  /** The Telegram chat alerts go to; empty sends none (or keeps a saved Discord webhook). */
+  alert_chat_id: string
+  alert_token: string
+  /** The saved alert target, so a Discord webhook set elsewhere carries through untouched. */
   notification: TradingConfiguration["notification"]
 }
 
@@ -83,6 +86,8 @@ export const EMPTY_DRAFT: SetupDraft = {
   provider_api_key: "",
   accounts: [],
   gurus: [],
+  alert_chat_id: "",
+  alert_token: "",
   notification: undefined,
 }
 
@@ -185,8 +190,16 @@ export function draftFromSetup(saved: TradingConfiguration | null): SetupDraft {
         full_position_usd: connection?.full_position_usd ?? "",
       }
     }),
+    alert_chat_id: saved.notification?.service === "telegram" ? (saved.notification.chat_id ?? "") : "",
     notification: saved.notification,
   }
+}
+
+/** Where alerts go: the Telegram chat typed here, else a saved Discord webhook, else nowhere. */
+export function alertTarget(draft: SetupDraft): TradingConfiguration["notification"] {
+  const chat = draft.alert_chat_id.trim()
+  if (chat) return { service: "telegram", chat_id: chat }
+  return draft.notification?.service === "discord" ? draft.notification : undefined
 }
 
 const hex = (bytes: ArrayBuffer) => [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("")
@@ -288,7 +301,7 @@ export async function buildConfiguration(draft: SetupDraft): Promise<TradingConf
     accounts: draft.accounts.map((a) => ({ id: a.name.trim(), environment: a.environment, policy: a.policy })),
     profiles: [...profiles.values()].sort((a, b) => (a.profile_revision < b.profile_revision ? -1 : 1)),
     routes,
-    ...(draft.notification ? { notification: draft.notification } : {}),
+    ...(alertTarget(draft) ? { notification: alertTarget(draft) } : {}),
   }
 }
 
@@ -299,12 +312,13 @@ export function typedSecrets(draft: SetupDraft): SecretUpdate | null {
     ...(draft.discord_token ? { discord_token: draft.discord_token } : {}),
     ...(draft.provider_api_key ? { provider_api_key: draft.provider_api_key } : {}),
     ...(brokers.length ? { brokers } : {}),
+    ...(draft.alert_token ? { notification_token: draft.alert_token } : {}),
   }
   return Object.keys(update).length ? update : null
 }
 
 export const hasTypedKeys = (draft: SetupDraft) =>
-  Boolean(draft.discord_token || draft.provider_api_key || draft.accounts.some((a) => a.key || a.secret))
+  Boolean(draft.discord_token || draft.provider_api_key || draft.alert_token || draft.accounts.some((a) => a.key || a.secret))
 
 /** What a check or a start covers: a digest of the setup and the typed keys, so any edit afterwards discards the result. */
 export const signature = (draft: SetupDraft): string => JSON.stringify(draft, (key, value) => (key === "uid" ? undefined : value))

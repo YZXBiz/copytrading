@@ -66,6 +66,7 @@ function setupCaptures() {
     ["footer-degraded", fixture("#/accounts/zhap-account-2", "saved", "degraded")],
     ["sheet-discord", fixture("#/settings/connections/discord", "saved", "paused")],
     ["sheet-interpreter", fixture("#/settings/connections/interpreter", "saved", "paused")],
+    ["sheet-alerts", fixture("#/settings/connections/alerts", "saved", "paused")],
     ["sheet-account", fixture("#/settings/connections/account:0", "saved", "paused")],
     ["sheet-account-copying", fixture("#/settings/connections/account:0", "saved", "running")],
     ["sheet-guru", fixture("#/settings/connections/guru:0", "saved", "paused")],

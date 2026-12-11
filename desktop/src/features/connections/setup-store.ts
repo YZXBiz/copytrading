@@ -213,6 +213,9 @@ export function missingToConnect(subject: Subject, draft: SetupDraft, keys: KeyF
   if (subject === "discord") {
     return split(draft.channels).length && (draft.discord_token || keys.discord) ? null : "Enter a channel ID and your Discord token to connect."
   }
+  if (subject === "alerts") {
+    return draft.alert_chat_id.trim() && (draft.alert_token || keys.alertToken) ? null : "Enter your bot token and chat ID to connect."
+  }
   if (subject === "interpreter") {
     if (!draft.model.trim()) return "Enter the model's name to connect."
     const address = baseUrlProblem(draft.provider, draft.base_url)
@@ -228,6 +231,7 @@ export function missingToConnect(subject: Subject, draft: SetupDraft, keys: KeyF
 /** What the engine checks for one subject, from the form. */
 function connectionFor(subject: Subject, draft: SetupDraft): ConnectionCheck | null {
   if (subject === "discord") return { kind: "source", source: { channel_ids: split(draft.channels), author_ids: split(draft.authors) } }
+  if (subject === "alerts") return { kind: "notification", notification: { service: "telegram", chat_id: draft.alert_chat_id.trim() } }
   if (subject === "interpreter") {
     const base = draft.base_url.trim()
     return { kind: "model", provider: { name: draft.provider, model: draft.model.trim(), ...(acceptsBaseUrl(draft.provider) && base ? { base_url: base } : {}) } }
@@ -241,13 +245,14 @@ function secretsFor(subject: Subject, draft: SetupDraft): SecretUpdate | null {
   const all = typedSecrets(draft)
   if (!all) return null
   if (subject === "discord") return all.discord_token ? { discord_token: all.discord_token } : null
+  if (subject === "alerts") return all.notification_token ? { notification_token: all.notification_token } : null
   if (subject === "interpreter") return all.provider_api_key ? { provider_api_key: all.provider_api_key, provider_name: draft.provider } : null
   const mine = all.brokers?.find((b) => accountSubject(b.account_id) === subject)
   return mine ? { brokers: [mine] } : null
 }
 
 const unavailable = (subject: Subject, draft: SetupDraft): CapabilityCheck => ({
-  name: subject === "discord" ? "source" : subject === "interpreter" ? "model" : "broker",
+  name: subject === "discord" ? "source" : subject === "interpreter" ? "model" : subject === "alerts" ? "notification" : "broker",
   state: "failed",
   subject: subject.startsWith("account:") ? subject.slice(8) : null,
   environment: null,
