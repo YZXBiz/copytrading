@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import { Add01Icon } from "@/components/icons/Add01Icon"
 import { BankIcon } from "@/components/icons/BankIcon"
 import { Message01Icon } from "@/components/icons/Message01Icon"
+import { Notification01Icon } from "@/components/icons/Notification01Icon"
 import { SparklesIcon } from "@/components/icons/SparklesIcon"
 import { UserGroupIcon } from "@/components/icons/UserGroupIcon"
 import { UserIcon } from "@/components/icons/UserIcon"
@@ -13,6 +14,7 @@ import type { Icon } from "@/lib/icon"
 import { SectionError } from "@/features/settings/SectionError"
 import { providerShortTitle, requiresApiKey } from "../../../shared/providers"
 import { AccountSheet } from "./AccountSheet"
+import { AlertsSheet } from "./AlertsSheet"
 import { CheckResults } from "./CheckResults"
 import { ConnectionActions } from "./ConnectionActions"
 import { DiscordSheet } from "./DiscordSheet"
@@ -26,7 +28,7 @@ import { type Status, type Subject, accountStatus, accountSubject, discordStatus
 import { connectionProblem } from "./words"
 import styles from "./connections.module.css"
 
-type Open = { kind: "discord" } | { kind: "interpreter" } | { kind: "account"; uid: string } | { kind: "guru"; uid: string }
+type Open = { kind: "discord" } | { kind: "interpreter" } | { kind: "alerts" } | { kind: "account"; uid: string } | { kind: "guru"; uid: string }
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`
 
@@ -42,7 +44,7 @@ export function ConnectionsScreen({ sheet }: { sheet: string | null }) {
     if (opened.current || !derived || !sheet) return
     opened.current = true
     const [kind, index] = sheet.split(":")
-    if (kind === "discord" || kind === "interpreter") setOpen({ kind })
+    if (kind === "discord" || kind === "interpreter" || kind === "alerts") setOpen({ kind })
     const target = kind === "account" ? s.draft.accounts[Number(index)] : kind === "guru" ? s.draft.gurus[Number(index)] : undefined
     if (target) setOpen({ kind: kind as "account" | "guru", uid: target.uid })
   }, [derived, sheet, s.draft])
@@ -81,6 +83,11 @@ export function ConnectionsScreen({ sheet }: { sheet: string | null }) {
     interpreterStatus(facts) ??
     (model ? draftStatus(!requiresApiKey(draft.provider) || Boolean(draft.provider_api_key) || facts.keys.providerKey, "Needs an API key") : { text: "Not set up", tone: "caution" })
 
+  const alertChat = draft.alert_chat_id.trim()
+  const alerts: Status = alertChat
+    ? draftStatus(Boolean(draft.alert_token || facts.keys.alertToken), "Needs a bot token")
+    : { text: draft.notification?.service === "discord" ? "Discord" : "Off", tone: "inactive" }
+
   /** One connection as a status row: its mark, name, state in words, the reason when it failed, and Connect and Edit. */
   const row = (o: { id: string; icon: Icon; label: string; title: string; detail?: string; status: Status; onEdit: () => void; subject?: Subject }): ProviderStatusItem => {
     const check = o.subject ? connectProps(o.subject) : null
@@ -108,7 +115,7 @@ export function ConnectionsScreen({ sheet }: { sheet: string | null }) {
     <div className={styles.page}>
       <ProviderStatus
         title="Services"
-        description="Where the calls come from, and the AI that reads them."
+        description="Where the calls come from, the AI that reads them, and where alerts go."
         providers={[
           row({
             id: "discord",
@@ -129,6 +136,16 @@ export function ConnectionsScreen({ sheet }: { sheet: string | null }) {
             status: interpreter,
             onEdit: () => setOpen({ kind: "interpreter" }),
             subject: "interpreter",
+          }),
+          row({
+            id: "alerts",
+            icon: Notification01Icon,
+            label: "Telegram alerts",
+            title: "Telegram alerts",
+            detail: alertChat ? `Chat ${alertChat}` : undefined,
+            status: alerts,
+            onEdit: () => setOpen({ kind: "alerts" }),
+            ...(alertChat ? { subject: "alerts" as const } : {}),
           }),
         ]}
       />
@@ -176,6 +193,7 @@ export function ConnectionsScreen({ sheet }: { sheet: string | null }) {
 
       {open?.kind === "discord" && <DiscordSheet onClose={close} />}
       {open?.kind === "interpreter" && <InterpreterSheet onClose={close} />}
+      {open?.kind === "alerts" && <AlertsSheet onClose={close} />}
       {open?.kind === "account" && <AccountSheet uid={open.uid} onClose={close} />}
       {open?.kind === "guru" && <GuruSheet uid={open.uid} onClose={close} />}
     </div>

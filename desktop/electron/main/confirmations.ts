@@ -65,7 +65,7 @@ export function startText(configuration: TradingConfiguration): string {
 /** Applying an edited setup while copying: what will copy where, which limits change, and what happens to copying meanwhile. */
 export function applyText(saved: TradingConfiguration, requested: TradingConfiguration): string {
   const { lines, live } = routeLines(requested)
-  const changes = limitLines(saved, requested)
+  const changes = [...limitLines(saved, requested), ...alertLines(saved, requested)]
   return [
     "Apply changes?",
     lines.join("\n"),
@@ -73,6 +73,12 @@ export function applyText(saved: TradingConfiguration, requested: TradingConfigu
     "Copying pauses for a few seconds, checks every connection, and starts with the new setup. A post sent meanwhile is still copied. If a check fails, your saved setup starts again.",
     live ? "This places real orders with real money." : "This places paper orders.",
   ].join("\n\n")
+}
+
+/** Where alerts go, when the change moves them. */
+function alertLines(saved: TradingConfiguration, requested: TradingConfiguration): string[] {
+  const where = (n: TradingConfiguration["notification"]) => (!n ? "off" : n.service === "telegram" ? `Telegram chat ${n.chat_id}` : "Discord")
+  return where(saved.notification) === where(requested.notification) ? [] : [`Alerts: ${where(requested.notification)}`]
 }
 
 type Show = (value: string | number | boolean) => string

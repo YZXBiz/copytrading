@@ -28,7 +28,7 @@ export const STEPS: { id: StepId; title: string; detail: string }[] = [
 ]
 
 /** One connection Connections checks on its own: a service, or a broker account by its name. */
-export type Subject = "discord" | "interpreter" | `account:${string}`
+export type Subject = "discord" | "interpreter" | "alerts" | `account:${string}`
 export const accountSubject = (name: string): Subject => `account:${name.trim()}`
 
 /** Which keys are already saved, as far as this setup may use them. */
@@ -37,6 +37,7 @@ export interface KeyFacts {
   /** The saved model key belongs to the provider the form names, so a blank key field keeps it. */
   providerKey: boolean
   brokers: Record<string, boolean>
+  alertToken: boolean
 }
 
 export function keyFacts(secrets: SecretStatus | null, saved: TradingConfiguration | null, draft: SetupDraft): KeyFacts {
@@ -44,6 +45,7 @@ export function keyFacts(secrets: SecretStatus | null, saved: TradingConfigurati
     discord: Boolean(secrets?.discord_token),
     providerKey: Boolean(secrets?.provider_api_key) && saved?.provider.name === draft.provider,
     brokers: secrets?.brokers ?? {},
+    alertToken: Boolean(secrets?.notification_token),
   }
 }
 
@@ -90,6 +92,7 @@ export type Checks = Partial<Record<Subject, CheckResult>>
 export function fingerprint(draft: SetupDraft, subject: Subject): string {
   if (subject === "discord") return JSON.stringify([split(draft.channels), split(draft.authors), draft.discord_token])
   if (subject === "interpreter") return JSON.stringify([draft.provider, draft.model.trim(), draft.base_url.trim(), draft.provider_api_key])
+  if (subject === "alerts") return JSON.stringify([draft.alert_chat_id.trim(), draft.alert_token])
   const account = draft.accounts.find((a) => accountSubject(a.name) === subject)
   return JSON.stringify([subject, account?.environment, account?.key, account?.secret])
 }
@@ -110,7 +113,15 @@ export function recordChecks(draft: SetupDraft, reports: CapabilityCheck[]): Che
   const checks: Checks = {}
   for (const check of reports) {
     const subject: Subject | null =
-      check.name === "source" ? "discord" : check.name === "model" ? "interpreter" : check.name === "broker" && check.subject ? accountSubject(check.subject) : null
+      check.name === "source"
+        ? "discord"
+        : check.name === "model"
+          ? "interpreter"
+          : check.name === "notification"
+            ? "alerts"
+            : check.name === "broker" && check.subject
+              ? accountSubject(check.subject)
+              : null
     if (subject) checks[subject] = { fingerprint: fingerprint(draft, subject), check }
   }
   return checks

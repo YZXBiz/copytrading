@@ -60,6 +60,17 @@ describe("identities match the engine", () => {
 })
 
 describe("buildConfiguration", () => {
+  it("sends alerts to the Telegram chat typed, saves its token as a key, and turns them off when cleared", async () => {
+    const draft = { ...ready(), alert_chat_id: " 123456789 ", alert_token: "bot-token" }
+    const config = await buildConfiguration(draft)
+    expect(config.notification).toEqual({ service: "telegram", chat_id: "123456789" })
+    expect(typedSecrets(draft)?.notification_token).toBe("bot-token")
+    expect(draftFromSetup(config).alert_chat_id).toBe("123456789")
+    expect((await buildConfiguration({ ...draftFromSetup(config), alert_chat_id: "" })).notification).toBeUndefined()
+    const webhook = { ...ready(), notification: { service: "discord" as const } }
+    expect((await buildConfiguration(webhook)).notification).toEqual({ service: "discord" })
+  })
+
   it("builds what the engine validates, leaving blank optionals out", async () => {
     const config = await buildConfiguration(ready())
     expect(config.version).toBe(10)
@@ -268,9 +279,9 @@ describe("progress and status", () => {
     const draft = { ...ready(), discord_token: "", provider_api_key: "", accounts: [{ ...ready().accounts[0]!, key: "", secret: "" }] }
     const saved: SecretStatus = { discord_token: true, provider_api_key: true, notification_token: false, brokers: { primary: true } }
     // The saved model key only counts for the provider it was saved for.
-    expect(setupProgress(draft, { discord: true, providerKey: false, brokers: saved.brokers }, false).done.has("interpreter")).toBe(false)
-    expect(setupProgress(draft, { discord: true, providerKey: true, brokers: saved.brokers }, false).done.has("interpreter")).toBe(true)
-    expect(setupProgress(draft, { discord: true, providerKey: true, brokers: saved.brokers }, false, new Set(["discord"])).done.has("discord")).toBe(false)
+    expect(setupProgress(draft, { discord: true, providerKey: false, brokers: saved.brokers, alertToken: false }, false).done.has("interpreter")).toBe(false)
+    expect(setupProgress(draft, { discord: true, providerKey: true, brokers: saved.brokers, alertToken: false }, false).done.has("interpreter")).toBe(true)
+    expect(setupProgress(draft, { discord: true, providerKey: true, brokers: saved.brokers, alertToken: false }, false, new Set(["discord"])).done.has("discord")).toBe(false)
   })
 
   it("keeps a check only while what it checked is unchanged", () => {
@@ -297,7 +308,7 @@ describe("progress and status", () => {
       draft: savedDraft,
       saved: built,
       built,
-      keys: { discord: true, providerKey: true, brokers: { primary: true } },
+      keys: { discord: true, providerKey: true, brokers: { primary: true }, alertToken: false },
       trading: { state: "running", configured_accounts: 1, active_accounts: 1, source_connected: true, model_ready: false, error_code: null },
       checks: {},
     }
