@@ -184,20 +184,24 @@ class TradingConfiguration(BaseModel):
             profile = profile_revisions.get(route.profile_revision)
             if profile is None or profile.guru_id != route.guru_id:
                 raise ValueError("route references an unknown guru profile revision")
-            # One guru copies into one account (ADR-0007). Its full position is its own; the
-            # account's maximum per stock only caps what is bought (ADR-0010).
-            if len(route.connections) != 1:
-                raise ValueError("a guru copies into exactly one account")
-            [connection] = route.connections
-            account = accounts.get(connection.account_id)
-            if account is None:
-                raise ValueError("route references an unknown account")
-        copied_into = [route.connections[0].account_id for route in self.routes]
+            # A guru can copy into one or more accounts, each with its own full position;
+            # each account still copies at most one guru so exposures and lots stay isolated.
+            seen_in_route: set[str] = set()
+            for connection in route.connections:
+                if connection.account_id in seen_in_route:
+                    raise ValueError("a guru copies into each account once")
+                seen_in_route.add(connection.account_id)
+                account = accounts.get(connection.account_id)
+                if account is None:
+                    raise ValueError("route references an unknown account")
+        copied_into = [
+            connection.account_id for route in self.routes for connection in route.connections
+        ]
         if len(set(copied_into)) != len(copied_into):
             raise ValueError("an account copies one guru")
         gurus = [route.guru_id for route in self.routes]
         if len(set(gurus)) != len(gurus):
-            raise ValueError("a guru copies into one account")
+            raise ValueError("a guru has one route")
         # The channel names its guru (route_keys.guru_for_channel), so a channel has one.
         if any(len(rules) > 1 for rules in by_channel.values()):
             raise ValueError("a channel copies one guru")
