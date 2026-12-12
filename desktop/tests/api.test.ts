@@ -599,6 +599,52 @@ describe("start journal", () => {
     expect(onDisk(h)).not.toHaveProperty("pendingActivation")
   })
 
+  it("settles a start and adopts the engine's revision when an upgrade changed how the setup hashes", async () => {
+    const h = harness(true)
+    const newerRevision = "e".repeat(64)
+    h.secrets.setRevision(saved.secretRevision)
+    h.setup.stage(ACTIVATION)
+    expect(onDisk(h).pendingActivation).toMatchObject({ activationID: ACTIVATION, candidateRevision: saved.revision })
+    activation(h, { ...COMMITTED, candidate_revision: newerRevision, committed_revision: newerRevision })
+    await h.api.read("getStatus", undefined)
+    expect(onDisk(h)).not.toHaveProperty("pendingActivation")
+    expect(onDisk(h).revision).toBe(newerRevision)
+  })
+
+  it("stages and settles startCopying with the engine's current revision when the saved revision is stale", async () => {
+    const h = harness(true)
+    const newerRevision = "e".repeat(64)
+    h.secrets.setRevision(saved.secretRevision)
+    h.secrets.merge({ discord_token: DISCORD })
+    h.replies.validate_trading = () => ({
+      type: "trading_validation",
+      report: { configuration_revision: newerRevision, activatable: true, checks: [], cost_notice: "" },
+      activation_token: "tok-upgrade",
+    })
+    let stagedId = ""
+    h.replies.start_trading = (params) => {
+      stagedId = String(params.activation_id)
+      expect(onDisk(h).pendingActivation).toMatchObject({ activationID: stagedId, candidateRevision: newerRevision, previous: { revision: saved.revision } })
+      return { type: "ok", trading: {} }
+    }
+    h.replies.get_trading_activation = () => ({
+      type: "trading_activation",
+      activation: {
+        activation_id: stagedId,
+        candidate_revision: newerRevision,
+        committed_revision: newerRevision,
+        committed_activation_id: stagedId,
+        phase: "ready",
+        runtime_state: "running",
+        error_code: null,
+      },
+    })
+    h.replies.get_trading_status = () => ({ type: "trading_status", trading: { state: "running" } })
+    expect(await h.api.act("startCopying", undefined)).toMatchObject({ ok: true, value: { state: "running" } })
+    expect(onDisk(h)).not.toHaveProperty("pendingActivation")
+    expect(onDisk(h).revision).toBe(newerRevision)
+  })
+
   it("reports a start that a status read rolled back meanwhile as not started, never as started", async () => {
     const { h } = await changed()
     activation(h, FAILED)
