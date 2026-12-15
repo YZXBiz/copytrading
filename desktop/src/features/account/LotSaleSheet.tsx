@@ -116,7 +116,12 @@ export function LotSaleSheet({ target, onClose }: { target: LotSaleTarget; onClo
               />
               <div className={styles.line}>
                 <span>{sharesLine(shares, remaining, symbol)}</span>
-                {price !== null && bought !== null && <Badge tone={price >= bought ? "success" : "danger"}>{signedMoney(decText(decMul(shares, price - bought)))}</Badge>}
+                {price !== null && bought !== null && (
+                  <span className={styles.priceRow}>
+                    <span className={styles.muted}>{price >= bought ? "Gain on this sale" : "Loss on this sale"}</span>
+                    <Badge tone={price >= bought ? "success" : "danger"}>{signedMoney(decText(decMul(shares, price - bought)))}</Badge>
+                  </span>
+                )}
               </div>
               {price !== null && (
                 <p className={styles.hint}>
