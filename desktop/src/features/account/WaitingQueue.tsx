@@ -5,7 +5,7 @@ import { ReasoningBlock } from "@/components/arc/reasoning-block/reasoning-block
 import type { UndoToastHandle } from "@/components/arc/undo-toast/undo-toast"
 import { Clock01Icon } from "@/components/icons/Clock01Icon"
 import { Message01Icon } from "@/components/icons/Message01Icon"
-import { endOfTradingDay, untilText } from "@/features/activity/deadline"
+import { endOfTradingDay, expiresText } from "@/features/activity/deadline"
 import { PostPicture } from "@/features/activity/PostPicture"
 import { pictureOf, readableText } from "@/features/activity/reading"
 import { SymbolMark } from "@/features/stock/TickerLink"
@@ -72,16 +72,16 @@ export function WaitingQueue({
           title: meaningOf(call),
           // The post is untrusted Discord text: rendered as text, never as HTML.
           subtitle: said ? `“${said}”` : "A picture",
-          time: untilText(endOfTradingDay(call.source.source_at), now),
-          detail: <CallDetail call={call} accountId={accountId} said={said} now={now} />,
+          time: expiresText(endOfTradingDay(call.source.source_at), now),
+          detail: <CallDetail call={call} accountId={accountId} said={said} />,
         }
       }}
     />
   )
 }
 
-/** What a waiting call says, what it means and why it waits, when it was posted and until when it can be answered. */
-function CallDetail({ call, accountId, said, now }: { call: WaitingCall; accountId: string; said: string; now: Date }) {
+/** What a waiting call says, what it means and why it waits, and when it was posted; its row above says when it expires. */
+function CallDetail({ call, accountId, said }: { call: WaitingCall; accountId: string; said: string }) {
   const picture = pictureOf(call.source)
   const gain = callGain(call)
   const why = whyWaits(call, accountId)
@@ -96,9 +96,7 @@ function CallDetail({ call, accountId, said, now }: { call: WaitingCall; account
         </p>
         {why && <ReasoningBlock status="done" variant="plain" title={why.headline} reasoning={why.note ? [{ text: why.note }] : []} model={{ name: "Why it waits", mark: <Clock01Icon width={16} height={16} /> }} />}
       </div>
-      <p className={styles.callWhen}>
-        Posted {dateTime(call.source.source_at)}. {untilText(endOfTradingDay(call.source.source_at), now)}.
-      </p>
+      <p className={styles.callWhen}>Posted {dateTime(call.source.source_at)}.</p>
     </div>
   )
 }

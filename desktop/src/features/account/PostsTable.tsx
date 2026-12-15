@@ -11,7 +11,7 @@ import SegmentedControl from "@/components/arc/segmented-control/segmented-contr
 import { Skeleton } from "@/components/arc/skeleton/skeleton"
 import SortableDataTable from "@/components/arc/sortable-data-table/sortable-data-table"
 import type { UndoToastHandle } from "@/components/arc/undo-toast/undo-toast"
-import { endOfTradingDay, untilText } from "@/features/activity/deadline"
+import { endOfTradingDay, expiresText } from "@/features/activity/deadline"
 import { PostPicture } from "@/features/activity/PostPicture"
 import { pictureOf, readableText } from "@/features/activity/reading"
 import { navigate } from "@/features/shell/route"
@@ -134,7 +134,7 @@ export function PostsTable({
       render: (_: unknown, { row }: Row) => (
         <span className={styles.time}>
           <span>{dateTime(row.post.source_at)}</span>
-          {row.call && <span className={styles.muted}>{untilText(endOfTradingDay(row.call.source.source_at), now)}</span>}
+          {row.call && <span className={styles.muted}>{expiresText(endOfTradingDay(row.call.source.source_at), now)}</span>}
         </span>
       ),
     },

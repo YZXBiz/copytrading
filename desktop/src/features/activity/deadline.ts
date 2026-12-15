@@ -44,8 +44,8 @@ export function deadlineText(deadline: Date, now: Date, timeZone?: string): stri
   return when === "today" || when === "tomorrow" ? `Deadline ${when}: ${clock}` : `Deadline on ${when} ${clock}`
 }
 
-/** The deadline alone, for a card with no room for the word: "Until 5:00 PM PST", "Until tomorrow 5:00 PM PST", "Until Fri 5:00 PM PST". */
-export function untilText(deadline: Date, now: Date, timeZone?: string): string {
+/** When a waiting call stops being answerable, for a row with little room: "Expires 5:00 PM PST", "Expires tomorrow 5:00 PM PST", "Expires Fri 5:00 PM PST". */
+export function expiresText(deadline: Date, now: Date, timeZone?: string): string {
   const { when, clock } = deadlineWhen(deadline, now, timeZone)
-  return when === "today" ? `Until ${clock}` : `Until ${when} ${clock}`
+  return when === "today" ? `Expires ${clock}` : `Expires ${when} ${clock}`
 }
