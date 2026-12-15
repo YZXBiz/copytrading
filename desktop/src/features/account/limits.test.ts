@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { AccountPolicy, TradingConfiguration } from "../../../shared/contract"
-import { draftFromPolicy, draftNumber, numberDraft, limitErrors, limitsChanged, policyFromDraft, setFlag, withLimits } from "./limits"
+import { MAIN_LIMITS, draftFromPolicy, draftNumber, numberDraft, limitErrors, limitsChanged, moreLimitsTouched, policyFromDraft, setFlag, withLimits } from "./limits"
 
 const policy: AccountPolicy = {
   max_order_usd: "100",
@@ -31,6 +31,25 @@ describe("following the guru's stops", () => {
     const draft = setFlag(draftFromPolicy(policy), "follow_stops", true)
     expect(limitsChanged(draft, policy)).toBe(true)
     expect(policyFromDraft(draft, policy)).toEqual({ ...policy, follow_stops: true })
+  })
+})
+
+describe("more limits", () => {
+  it("leaves the four dollar limits and the restart choice outside it", () => {
+    expect(MAIN_LIMITS.map((f) => f.key)).toEqual(["max_order_usd", "max_symbol_usd", "max_total_usd", "daily_loss_cap_usd"])
+    const draft = draftFromPolicy(policy)
+    expect(moreLimitsTouched(draft, policy)).toBe(false)
+    // A change or a mistake in what is always shown does not open it.
+    expect(moreLimitsTouched({ ...draft, max_order_usd: "", daily_loss_cap_usd: "300", recovery_preference: "automatic" }, policy)).toBe(false)
+  })
+
+  it("stays open while a limit inside it changed or cannot be saved", () => {
+    const draft = draftFromPolicy(policy)
+    expect(moreLimitsTouched(setFlag(draft, "copy_exits", false), policy)).toBe(true)
+    expect(moreLimitsTouched({ ...draft, max_above_signal_pct: "0.5" }, policy)).toBe(true)
+    expect(moreLimitsTouched({ ...draft, order_timeout_seconds: "0" }, policy)).toBe(true)
+    // The same limit typed another way is not a change.
+    expect(moreLimitsTouched({ ...draft, max_below_signal_pct: "1.0" }, policy)).toBe(false)
   })
 })
 

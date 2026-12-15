@@ -133,8 +133,8 @@ export const PAUSE_TEXT = "Pause copying? No new posts are copied until you star
 
 export function controlText(command: AccountControlCommand): string {
   return command.action === "pause"
-    ? `Pause copying into ${command.account_id}? New posts are not copied into it until you resume it.`
-    : `Resume copying into ${command.account_id}?`
+    ? `Pause buys in ${command.account_id}? New buys are not copied into it. Sells of what it holds still follow the guru.`
+    : `Resume buys in ${command.account_id}?`
 }
 
 export const deleteRecordText = (accountId: string) =>
@@ -171,7 +171,7 @@ export function proposalText(proposal: AgentProposal): string {
   const s = proposal.subject
   switch (s.kind) {
     case "resume_account":
-      return `Resume copying into ${s.account_id}?`
+      return `Resume buys in ${s.account_id}?`
     case "set_recovery":
       return `After a restart, ${s.preference === "automatic" ? "resume copying into" : "wait for you before copying into"} ${s.account_id}?`
     case "confirm_manual_order": {

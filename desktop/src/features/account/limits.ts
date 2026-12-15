@@ -39,6 +39,10 @@ export const POSITION_LIMITS: TextField[] = [
   { key: "max_below_signal_pct", title: "Lowest sell price (% under the guru's)", hint: "A sell waits at this price or better until it fills.", min: "zero", step: 0.5 },
 ]
 
+/** The four dollar limits the sheet always shows; every other limit sits under More limits. */
+export const MAIN_LIMITS = POSITION_LIMITS.filter((f) => f.key.endsWith("_usd"))
+export const MORE_POSITION_LIMITS = POSITION_LIMITS.filter((f) => !f.key.endsWith("_usd"))
+
 export const TIMING_LIMITS: CountField[] = [
   { key: "max_entries_per_day", title: "Entries per day", hint: "Sells don't count.", step: 1 },
   { key: "max_signal_age_seconds", title: "Maximum signal age (seconds)", hint: "Older buys aren't copied. A sell always is.", step: 5 },
@@ -58,7 +62,7 @@ export const BEHAVIORS: FlagField[] = [
 
 export const RECOVERY_HINT: Record<RecoveryPreference, string> = {
   automatic: "Buys again once its checks pass.",
-  manual: "Buys wait for your Start Copying.",
+  manual: "Buys wait until you resume them.",
 }
 export const RECOVERY_TITLE: Record<RecoveryPreference, string> = { manual: "Wait for me", automatic: "Carry on by itself" }
 
@@ -99,6 +103,14 @@ export function limitErrors(draft: LimitsDraft): Partial<Record<MoneyKey | Count
     if (!/^\d+$/.test(draft[field.key].trim()) || Number(draft[field.key]) < 1) errors[field.key] = "Enter a whole number, 1 or more."
   }
   return errors
+}
+
+/** Whether a limit under More limits cannot be saved or differs from the saved one, so it is never left folded away. */
+export function moreLimitsTouched(draft: LimitsDraft, saved: AccountPolicy): boolean {
+  const main: string[] = MAIN_LIMITS.map((f) => f.key)
+  if (Object.keys(limitErrors(draft)).some((key) => !main.includes(key))) return true
+  const rest = { ...draft, ...Object.fromEntries(MAIN_LIMITS.map((f) => [f.key, saved[f.key]])), recovery_preference: saved.recovery_preference }
+  return limitsChanged(rest, saved)
 }
 
 /** The policy with the draft's limits in it; everything the draft does not edit (polling) is kept as saved. */

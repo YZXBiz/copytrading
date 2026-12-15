@@ -10,7 +10,7 @@ import styles from "./account.module.css"
 import { type AccountControl, ControlButton } from "./AccountControl"
 import { COPYING_TITLE, badgeTone, isWarning } from "./copying"
 
-/** The account's name and state, its secondary actions, and the page's one primary action: Stop or Start copying. */
+/** The account's name and state, its secondary actions, and the page's one primary action: Pause buys, Resume buys, or Start copying. */
 export function AccountHeader({
   account,
   guru,

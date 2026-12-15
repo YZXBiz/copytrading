@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { ArrowRight01Icon } from "@/components/icons/ArrowRight01Icon"
 import type { AccountPolicy, RecoveryPreference, SetupView } from "../../../shared/contract"
 import { Button } from "@/components/arc/button/button"
 import { Drawer, DrawerContent } from "@/components/arc/drawer/drawer"
@@ -8,7 +9,7 @@ import SegmentedControl from "@/components/arc/segmented-control/segmented-contr
 import { Skeleton } from "@/components/arc/skeleton/skeleton"
 import { Switch } from "@/components/arc/switch/switch"
 import { useResult } from "@/lib/use-result"
-import { BEHAVIORS, POSITION_LIMITS, RECOVERY_HINT, RECOVERY_TITLE, TIMING_LIMITS, type LimitsDraft, draftFromPolicy, draftNumber, limitErrors, limitsChanged, numberDraft, policyFromDraft, setFlag, withLimits } from "./limits"
+import { BEHAVIORS, MAIN_LIMITS, MORE_POSITION_LIMITS, RECOVERY_HINT, RECOVERY_TITLE, TIMING_LIMITS, type LimitsDraft, draftFromPolicy, draftNumber, limitErrors, limitsChanged, moreLimitsTouched, numberDraft, policyFromDraft, setFlag, withLimits } from "./limits"
 import { RegionNote } from "./RegionNote"
 import styles from "./sheet.module.css"
 
@@ -18,6 +19,9 @@ function Form({ setup, accountId, policy, onClose }: { setup: SetupView; account
   const [error, setError] = useState<string | null>(null)
   const errors = limitErrors(draft)
   const changed = limitsChanged(draft, policy)
+  const [more, setMore] = useState(false)
+  // A changed limit, or one that cannot be saved, is never folded away.
+  const moreHeld = moreLimitsTouched(draft, policy)
 
   async function save() {
     setSaving(true)
@@ -56,29 +60,8 @@ function Form({ setup, accountId, policy, onClose }: { setup: SetupView; account
   return (
     <>
       <div className={styles.sections}>
-        <fieldset className={styles.group}>
-          <legend>Position limits</legend>
-          {POSITION_LIMITS.map((f) => field(f.key, f.title, f.hint, f.step))}
-        </fieldset>
-        <fieldset className={styles.group}>
-          <legend>Timing</legend>
-          {TIMING_LIMITS.map((f) => field(f.key, f.title, f.hint, f.step))}
-        </fieldset>
-        <fieldset className={styles.group}>
-          <legend>Behavior</legend>
-          {BEHAVIORS.map((f) => (
-            <div key={f.key} className={styles.switchRow}>
-              <div>
-                <span id={`behavior-${f.key}`} className={styles.switchTitle}>
-                  {f.title}
-                </span>
-                <p id={`behavior-${f.key}-hint`} className={styles.hint}>
-                  {f.hint}
-                </p>
-              </div>
-              <Switch aria-labelledby={`behavior-${f.key}`} aria-describedby={`behavior-${f.key}-hint`} checked={draft[f.key]} onCheckedChange={(on) => setDraft((d) => setFlag(d, f.key, on))} />
-            </div>
-          ))}
+        <div className={styles.group}>
+          {MAIN_LIMITS.map((f) => field(f.key, f.title, f.hint, f.step))}
           <div className={styles.field}>
             <span className={styles.fieldLabel}>After a restart</span>
             <SegmentedControl
@@ -89,8 +72,40 @@ function Form({ setup, accountId, policy, onClose }: { setup: SetupView; account
             />
             <p className={styles.hint}>{RECOVERY_HINT[draft.recovery_preference]}</p>
           </div>
-          <p className={styles.hint}>Only shares CopyTrading bought are ever sold. Your own shares are never touched.</p>
-        </fieldset>
+        </div>
+        <details className={styles.more} open={more || moreHeld} onToggle={(e) => setMore(e.currentTarget.open)}>
+          <summary onClick={(e) => moreHeld && e.preventDefault()}>
+            <ArrowRight01Icon width={16} height={16} />
+            More limits
+          </summary>
+          <div className={styles.sections}>
+            <fieldset className={styles.group}>
+              <legend>Position limits</legend>
+              {MORE_POSITION_LIMITS.map((f) => field(f.key, f.title, f.hint, f.step))}
+            </fieldset>
+            <fieldset className={styles.group}>
+              <legend>Timing</legend>
+              {TIMING_LIMITS.map((f) => field(f.key, f.title, f.hint, f.step))}
+            </fieldset>
+            <fieldset className={styles.group}>
+              <legend>Behavior</legend>
+              {BEHAVIORS.map((f) => (
+                <div key={f.key} className={styles.switchRow}>
+                  <div>
+                    <span id={`behavior-${f.key}`} className={styles.switchTitle}>
+                      {f.title}
+                    </span>
+                    <p id={`behavior-${f.key}-hint`} className={styles.hint}>
+                      {f.hint}
+                    </p>
+                  </div>
+                  <Switch aria-labelledby={`behavior-${f.key}`} aria-describedby={`behavior-${f.key}-hint`} checked={draft[f.key]} onCheckedChange={(on) => setDraft((d) => setFlag(d, f.key, on))} />
+                </div>
+              ))}
+              <p className={styles.hint}>Only shares CopyTrading bought are ever sold. Your own shares are never touched.</p>
+            </fieldset>
+          </div>
+        </details>
         {error && (
           <p role="alert" className={styles.problem}>
             {error}
@@ -110,7 +125,7 @@ function Form({ setup, accountId, policy, onClose }: { setup: SetupView; account
 }
 
 /**
- * The account's limits, with the fields and hints of the SwiftUI account editor. Saving gives copying the new limits
+ * The account's limits: the four dollar limits and what happens after a restart, then every other limit under More limits. Saving gives copying the new limits
  * at once (after the main process lists each change for the owner) and saves them in the setup.
  */
 export function LimitsSheet({ accountId, onClose }: { accountId: string; onClose: (saved: boolean) => void }) {

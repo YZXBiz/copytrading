@@ -178,7 +178,7 @@ export function AccountSheet({ uid, onClose }: { uid: string; onClose: () => voi
         </div>
         <ChoiceField
           label="After a restart"
-          hint={account.policy.recovery_preference === "automatic" ? "Buys again once its checks pass." : "Buys wait for your Start copying."}
+          hint={account.policy.recovery_preference === "automatic" ? "Buys again once its checks pass." : "Buys wait until you resume them."}
           value={account.policy.recovery_preference}
           choices={[
             { value: "manual", label: "Wait for me" },

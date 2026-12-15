@@ -4,6 +4,13 @@
 .group { display: grid; min-width: 0; gap: var(--space-4); margin: 0; padding: 0; border: 0; }
 .group legend, .groupTitle, .fieldLabel { padding: 0; color: var(--text-secondary); font-size: var(--text-sm); font-weight: 500; }
 .group[data-locked] { opacity: .6; }
+/* More limits: closed until the owner opens it, or a limit inside it changed or cannot be saved. */
+.more > summary { display: flex; align-items: center; gap: var(--space-1); width: fit-content; border-radius: var(--radius-control); color: var(--text-secondary); font-size: var(--text-sm); font-weight: 500; list-style: none; cursor: pointer; }
+.more > summary::-webkit-details-marker { display: none; }
+.more > summary svg { transition: rotate var(--duration-fast) var(--ease-standard); }
+.more[open] > summary { margin-bottom: var(--space-5); }
+.more[open] > summary svg { rotate: 90deg; }
+@media (prefers-reduced-motion: reduce) { .more > summary svg { transition: none; } }
 .field { display: grid; gap: var(--space-2); min-width: 0; }
 .fields { display: grid; gap: var(--space-5); }
 .priceRow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }

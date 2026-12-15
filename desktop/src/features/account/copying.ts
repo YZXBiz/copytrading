@@ -43,7 +43,7 @@ export function accountCopying(account: AccountOverview, status: TradingStatus |
   if (status?.state === "failed") return state("stopped", reasonText(status.error_code ?? "processing_unavailable"))
   if (status?.state === "paused" || status?.state === "pausing" || readiness === "processing_stopped") return state("paused")
   if (account.entry_permission === "paused") return state("sellsOnly", "You paused new buys; sells still go through")
-  if (readiness === "manual_resume_required") return state("sellsOnly", "Waiting for your Start Copying after a restart")
+  if (readiness === "manual_resume_required") return state("sellsOnly", "Waiting for you to resume buys after a restart")
   if (account.entry_permission !== "enabled") return state("notStarted")
   switch (readiness) {
     case "enabled":
@@ -71,12 +71,12 @@ export const badgeTone = (s: CopyingState): "neutral" | "success" | "warning" | 
 export const stoppedTitle = (accountId: string) => `Copying into ${accountId} stopped`
 export const STOPPED_BODY = "CopyTrading hit a problem it couldn't fix. Stop copying everywhere, then start again to reopen it."
 
-/** Whether copying itself runs, so an account's Start resumes it rather than starting the saved setup. */
+/** Whether copying itself runs, so an account's button resumes its buys rather than starting the saved setup. */
 export const copyingRuns = (status: TradingStatus | null) => status?.state === "running" || status?.state === "degraded"
 
 /**
- * Why Start cannot run, or null when it can. While copying is off, Start starts the saved setup (every account is
- * outside it until then); while it runs, Start resumes this account, which needs the account in the running setup.
+ * Why the account's button cannot run, or null when it can. While copying is off, it starts the saved setup (every account is
+ * outside it until then); while it runs, it resumes this account's buys, which needs the account in the running setup.
  */
 export function resumeBlocked(account: AccountOverview, status: TradingStatus | null): string | null {
   if (copyingRuns(status) && account.active_configuration !== true) return "Save this account in Connections before copying into it."

@@ -167,9 +167,9 @@ const CONFIRMED: [string, string, (h: Harness) => Promise<unknown>, Record<strin
   [
     "controlAccount", "control_account", async () => {},
     { command: { command_id: "c-3", account_id: "zhap-account-2", action: "pause" } },
-    "Pause copying into zhap-account-2? New posts are not copied into it until you resume it.",
+    "Pause buys in zhap-account-2? New buys are not copied into it. Sells of what it holds still follow the guru.",
   ],
-  ["approveProposal", "approve_proposal", async () => {}, { proposal_id: "p-0123456789ab", digest: "x".repeat(64) }, "Resume copying into zhap-account-2?"],
+  ["approveProposal", "approve_proposal", async () => {}, { proposal_id: "p-0123456789ab", digest: "x".repeat(64) }, "Resume buys in zhap-account-2?"],
   [
     "deleteAccountRecord", "delete_account_record", async () => {}, { account_id: "zhap-account-3" },
     "Delete the record of zhap-account-3? Its shares stay at Alpaca; only this app's record of them goes.",
