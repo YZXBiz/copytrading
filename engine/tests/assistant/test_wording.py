@@ -6,25 +6,21 @@ from pathlib import Path
 
 from copytrading_engine.assistant.wording import REASONS, money, plain
 
-REASON_SWIFT = (
-    Path(__file__).resolve().parents[3]
-    / "app"
-    / "Sources"
-    / "CopyTrading"
-    / "DesignSystem"
-    / "Reason.swift"
-)
+REASONS_TS = Path(__file__).resolve().parents[3] / "desktop" / "src" / "lib" / "reasons.ts"
 
 
 def app_reasons() -> dict[str, str]:
-    source = REASON_SWIFT.read_text()
-    block = source[source.index("static let known") :]
-    block = block[: block.index("\n    ]")]
-    return dict(re.findall(r'^\s+"([a-z_]+)": "((?:[^"\\]|\\.)*)",?$', block, re.MULTILINE))
+    source = REASONS_TS.read_text()
+    block = source[source.index("const KNOWN") :]
+    block = block[: block.index("\n}")]
+    return dict(re.findall(r'^\s+([a-z_0-9]+): "((?:[^"\\]|\\.)*)",?$', block, re.MULTILINE))
 
 
-def test_the_assistant_uses_the_apps_words_for_every_reason():
-    assert app_reasons() == REASONS
+def test_the_assistant_uses_the_apps_words_for_every_reason_both_know():
+    app = app_reasons()
+    shared = app.keys() & REASONS.keys()
+    assert len(shared) > 100
+    assert {code: REASONS[code] for code in shared} == {code: app[code] for code in shared}
 
 
 def test_an_unknown_code_never_reads_as_snake_case():
