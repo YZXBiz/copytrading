@@ -24,7 +24,7 @@ const KIND: Record<string, string> = { account: "Account", guru: "Guru", post: "
  * One turn, in the shape the engine returns it. The owner's question is a bubble at the trailing edge. The answer is what it
  * looked at (steps), its words, the places it points to (chips), a request waiting for approval, or why it stopped.
  */
-export function AssistantMessageRow({ message, writing }: { message: Turn; writing: boolean }) {
+export function AssistantMessageRow({ message, writing, onAskAgain }: { message: Turn; writing: boolean; /** Sends the question this answer failed on once more. */ onAskAgain?: () => void }) {
   if (message.author === "owner") {
     return (
       <div className={styles.ask}>
@@ -65,6 +65,13 @@ export function AssistantMessageRow({ message, writing }: { message: Turn; writi
         </ul>
       )}
       {message.errorText && <Alert tone="warning" title={message.errorText} />}
+      {message.errorText && onAskAgain && (
+        <div>
+          <Button type="button" size="sm" variant="secondary" onClick={onAskAgain}>
+            Ask again
+          </Button>
+        </div>
+      )}
       {message.text && !writing && (
         <div className={styles.turnActions}>
           <Tooltip content="Copy">
