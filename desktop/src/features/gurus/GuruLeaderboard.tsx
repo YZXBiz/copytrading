@@ -9,13 +9,15 @@ import Sparkline from "@/components/arc/sparkline/sparkline"
 import { SortableDataTable, type DataColumn } from "@/components/arc/sortable-data-table/sortable-data-table"
 import { RegionAlert } from "@/features/activity/RegionAlert"
 import { accountCopying, badgeTone, COPYING_TITLE } from "@/features/account/copying"
+import { sourceKey } from "@/features/account/post-rows"
+import { useSkippedCalls } from "@/features/account/skipped-calls"
 import { isOpenCall } from "@/features/activity/outcome"
 import { dayWindow } from "@/features/activity/time"
 import { href } from "@/features/shell/route"
-import { monthDay } from "@/lib/format"
+import { money, monthDay } from "@/lib/format"
 import { readClock } from "@/lib/clock"
 import { type Loaded, useResult } from "@/lib/use-result"
-import { type Guru, guruHoldings, trendRows, winRate } from "./model"
+import { type Guru, guruHoldings, heldLine, trendRows, winRate } from "./model"
 import { useGuruPerformances } from "./use-gurus"
 import styles from "./gurus.module.css"
 
@@ -28,10 +30,10 @@ const fromLoaded = <T, U>(state: Loaded<T>, pick: (data: T) => U): Figure<U> =>
 
 const gainTone = (n: number | null) => (n === null || n === 0 ? undefined : n > 0 ? "gain" : "loss")
 
-/** One figure: a bar while it loads, "Not loaded" (the reason on hover) when it failed, otherwise what `show` makes of it. */
+/** One figure: a bar while it loads, a quiet dash (the reason on hover; the alert above the table says it once) when it failed, otherwise what `show` makes of it. */
 function Cell<T>({ figure, show }: { figure: Figure<T>; show: (value: T) => ReactNode }) {
   if (figure.status === "loading") return <Skeleton label="Loading" lines={1} className={styles.cellLoading} />
-  if (figure.status === "error") return <span title={figure.error} className={styles.cellError}>Not loaded</span>
+  if (figure.status === "error") return <span title={figure.error} aria-label="Not loaded" className={styles.cellError}>–</span>
   return <>{show(figure.value)}</>
 }
 
@@ -45,11 +47,11 @@ function Stacked({ value, line }: { value: ReactNode; line?: ReactNode }) {
   )
 }
 
-/** A gain or loss with its colour; nothing to show reads as "None". */
+/** A gain or loss with its colour; nothing to show is a quiet dash, the line under it saying why. */
 function Gain({ value, line }: { value: number | null; line?: ReactNode }) {
   return (
     <div className={styles.stacked} data-tone={gainTone(value)}>
-      <span>{value === null ? "None" : <AnimatedCounter value={Math.abs(value)} prefix={`${value < 0 ? "−" : value > 0 ? "+" : ""}$`} decimals={2} />}</span>
+      <span>{value === null ? <span className={styles.none}>–</span> : <AnimatedCounter value={Math.abs(value)} prefix={`${value < 0 ? "−" : value > 0 ? "+" : ""}$`} decimals={2} />}</span>
       <small>{line}</small>
     </div>
   )
@@ -64,7 +66,7 @@ function Line({ series }: { series: GuruPerformance["series"] }) {
   if (rows.length < 2) return null
   return (
     <span className={styles.spark}>
-      <Sparkline data={values} label="Realized profit over time" tone={values.at(-1)! >= 0 ? "success" : "danger"} width={72} height={28} />
+      <Sparkline data={values} label="Made so far, over time" tone={values.at(-1)! >= 0 ? "success" : "danger"} width={72} height={28} />
     </span>
   )
 }
@@ -84,20 +86,24 @@ interface Row extends Record<string, unknown> {
   open: number | null
 }
 
-/** The gurus side by side: copying state, posts today, win rate, realized profit and what is still held. */
+/** The gurus side by side: copying state, posts today, win rate, what sales made so far and what is held now. */
 export function GuruLeaderboard({ gurus, accounts, setUpAccountIds }: { gurus: Guru[]; accounts: Loaded<AccountOverviewPage>; setUpAccountIds: Set<string> }) {
   const now = readClock()
   const window_ = dayWindow(now)
   const day = useResult<GuruDayStatsPage>(() => window.copytrading.read.getGuruDayStats(window_), `day:${window_.day_start}`, 30_000)
   const status = useResult(() => window.copytrading.read.getStatus(), "status", 5000)
   const performances = useGuruPerformances(gurus)
+  // A call the owner skipped is not waiting, as in Activity and on the guru's page.
+  const skipped = useSkippedCalls()
 
   const rows = gurus.map((guru): Row => {
     const stats = day.status === "ready" ? day.data.gurus.find((s) => s.guru_id === guru.id) : undefined
-    const today = fromLoaded(day, () => ({ posts: stats?.posts ?? 0, traded: stats?.traded ?? 0, waiting: (stats?.waiting ?? []).filter((p) => isOpenCall(p, now)).length }))
+    const today = fromLoaded(day, () => ({ posts: stats?.posts ?? 0, traded: stats?.traded ?? 0, waiting: (stats?.waiting ?? []).filter((p) => isOpenCall(p, now) && !skipped.has(sourceKey(p))).length }))
     const read = performances.status === "ready" ? performances.data[guru.id]! : null
     const performance: Figure<GuruPerformance | null> = read ? (read.ok ? { status: "ready", value: read.value } : { status: "error", error: read.error }) : performances.status === "error" ? performances : loading()
-    const held = fromLoaded(accounts, (data) => guruHoldings(guru.id, data.items, setUpAccountIds))
+    // The same account as the row's performance (the first the guru copies into): real and paper money are never added together.
+    const first = guru.accounts[0]?.id
+    const held = fromLoaded(accounts, (data) => guruHoldings(guru.id, data.items, new Set(first && setUpAccountIds.has(first) ? [first] : [])))
     const copying = fromLoaded(accounts, (data) => {
       const states = guru.accounts.flatMap((a) => data.items.find((o: AccountOverview) => o.account_id === a.id) ?? []).map((o) => accountCopying(o, status.status === "ready" ? status.data : null))
       const state = states.find((s) => s.word !== "copying") ?? states[0]
@@ -115,7 +121,7 @@ export function GuruLeaderboard({ gurus, accounts, setUpAccountIds }: { gurus: G
       posts: today.status === "ready" ? today.value.posts : null,
       winRate: perf ? winRate(perf) : null,
       realized: perf ? Number(perf.realized_usd) : null,
-      open: held.status === "ready" && held.value ? held.value.gain : null,
+      open: held.status === "ready" && held.value ? held.value.cost + held.value.gain : null,
     }
   })
 
@@ -164,14 +170,14 @@ export function GuruLeaderboard({ gurus, accounts, setUpAccountIds }: { gurus: G
             figure={row.performance}
             show={(p) => {
               const rate = p ? winRate(p) : null
-              return <Stacked value={rate === null ? "None" : <AnimatedCounter value={Math.round(rate * 100)} suffix="%" />} line={p && rate !== null ? `${p.winning_trades} of ${p.closed_trades}` : "No closed trades"} />
+              return <Stacked value={rate === null ? <span className={styles.none}>–</span> : <AnimatedCounter value={Math.round(rate * 100)} suffix="%" />} line={p && rate !== null ? `${p.winning_trades} of ${p.closed_trades}` : "No closed trades"} />
             }}
           />
         ),
       },
       {
         key: "realized",
-        label: "Realized P&L",
+        label: "Made so far",
         sortable: true,
         width: 200,
         render: (_, row) => (
@@ -188,10 +194,15 @@ export function GuruLeaderboard({ gurus, accounts, setUpAccountIds }: { gurus: G
       },
       {
         key: "open",
-        label: "Open P&L",
+        label: "Held now",
         sortable: true,
-        width: 130,
-        render: (_, row) => <Cell figure={row.held} show={(h) => <Gain value={h ? h.gain : null} line={h ? (h.stocks === 1 ? "1 stock" : `${h.stocks} stocks`) : "Nothing held"} />} />,
+        width: 150,
+        render: (_, row) => (
+          <Cell
+            figure={row.held}
+            show={(h) => <Stacked value={h ? money(h.cost + h.gain) : <span className={styles.none}>–</span>} line={h ? heldLine(h) : "Nothing held"} />}
+          />
+        ),
       },
     ],
     [],

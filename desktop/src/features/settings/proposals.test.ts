@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { AgentAuditEntry, AgentProposal, TradingConfiguration } from "../../../shared/contract"
-import { accountOf, auditWhen, auditWho, auditOutcome, callerName, canApprove, isLive, limitRows, pendingCount, resultMessage, statusLine, summary } from "./proposals"
+import { accountOf, auditWhen, auditWho, auditOutcome, callerName, canApprove, isLive, limitRows, pendingCount, requestTitle, resultMessage, statusLine, summary } from "./proposals"
 
 const proposal = (subject: AgentProposal["subject"], over: Partial<AgentProposal> = {}): AgentProposal => ({
   proposal_id: "p-0123456789ab", state: "pending", subject, digest: "d", created_at: "2026-11-03T14:00:00Z", expires_at: "2026-11-03T14:10:00Z",
@@ -22,6 +22,15 @@ describe("summary", () => {
     const order = { kind: "confirm_manual_order", account_id: "a1", preview_id: "x", environment: "paper", symbol: "F", side: "buy", order_type: "limit", quantity: "10", limit_price: "12.3" } as const
     expect(summary(proposal(order))).toBe("Buy 10 F, limit $12.30, in a1")
     expect(summary(proposal({ ...order, limit_price: null, order_type: "market" }))).toBe("Buy 10 F, market, in a1")
+  })
+})
+
+describe("requestTitle", () => {
+  it("counts a request's limit changes so its title fits one line, and keeps every other title", () => {
+    const two = proposal({ kind: "set_account_limits", account_id: "a1", changes: [{ field: "max_order_usd", value: "750" }, { field: "overnight", value: "true" }] })
+    expect(requestTitle(two)).toBe("Change 2 limits in a1")
+    expect(requestTitle(proposal({ kind: "set_account_limits", account_id: "a1", changes: [{ field: "max_order_usd", value: "750" }] }))).toBe("In a1: Largest single buy $750")
+    expect(requestTitle(proposal({ kind: "resume_account", account_id: "a1" }))).toBe("Resume buys in a1")
   })
 })
 

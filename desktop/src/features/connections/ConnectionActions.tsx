@@ -1,6 +1,7 @@
 import { useReducedMotion } from "motion/react"
 import { Button } from "@/components/arc/button/button"
 import { ConnectControl, type ConnectStatus } from "@/components/arc/blocks/integrations/connect-control"
+import styles from "./connections.module.css"
 
 /**
  * What can be done with one connection: Connect (which checks it), then Edit. A row with nothing to check, such as a guru, only has Edit.
@@ -25,14 +26,17 @@ export function ConnectionActions({
   const reduce = !!useReducedMotion()
   return (
     <>
-      {onConnect &&
-        (connectLabel === "Check again" && connection === "idle" ? (
-          <Button type="button" size="sm" variant="ghost" onClick={onConnect} aria-label={`Check ${label} again`}>
-            Check again
-          </Button>
-        ) : (
-          <ConnectControl name={label} status={connection} reduce={reduce} idleLabel={connectLabel} onConnect={onConnect} />
-        ))}
+      {/* The slot keeps its width when a row has nothing to check, so the status before it lines up down the list. */}
+      <span className={styles.checkSlot}>
+        {onConnect &&
+          (connectLabel === "Check again" && connection === "idle" ? (
+            <Button type="button" size="sm" variant="ghost" onClick={onConnect} aria-label={`Check ${label} again`}>
+              Check again
+            </Button>
+          ) : (
+            <ConnectControl name={label} status={connection} reduce={reduce} idleLabel={connectLabel} onConnect={onConnect} />
+          ))}
+      </span>
       <Button type="button" size="sm" variant="ghost" onClick={onEdit} aria-label={`Edit ${label}`}>
         Edit
       </Button>

@@ -71,7 +71,7 @@ export function ControlNotes({ control, saved }: { control: AccountControl; save
         <p role="alert" className={styles.noteDanger}>
           Whether copying runs did not load: {status.error}
           <Button type="button" size="sm" variant="secondary" onClick={status.retry}>
-            Retry
+            Try again
           </Button>
         </p>
       )}

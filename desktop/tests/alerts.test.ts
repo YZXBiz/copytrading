@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { parseDec } from "@/features/account/decimal"
+import { dateTime } from "@/lib/format"
 import { sharesOf as pageSharesOf } from "@/lib/quantity"
 import type { AgentProposal, SourceActivity, TradingStatus } from "../shared/contract"
 import { AlertMonitor } from "../electron/main/alerts/monitor"
 import { CopyingMemory, FillWatch, StoppedWatch, copyingStoppedDue, inTradingHours } from "../electron/main/alerts/watch"
 import { type Note, agentRequestNote, fillNotes, sharesOf } from "../electron/main/alerts/words"
+import { moneyOf } from "../shared/proposal-words"
 
 afterEach(() => vi.useRealTimers())
 
@@ -156,7 +158,8 @@ describe("trading hours", () => {
     expect(copyingStoppedDue(null, first)).toBe(true)
     expect(copyingStoppedDue(first, new Date("2026-11-03T15:29:00Z"))).toBe(false)
     expect(copyingStoppedDue(first, new Date("2026-11-03T15:30:00Z"))).toBe(true)
-    expect(copyingStoppedDue(new Date("2026-11-04T00:00:00Z"), new Date("2026-11-04T03:00:00Z"))).toBe(false) // 10 PM, later 10 PM
+    expect(copyingStoppedDue(new Date("2026-11-04T00:00:00Z"), new Date("2026-11-04T03:00:00Z"))).toBe(false) // 7 PM, later 10 PM
+    expect(copyingStoppedDue(new Date("2026-11-07T15:00:00Z"), new Date("2026-11-08T15:00:00Z"))).toBe(true) // a weekend day later
   })
 })
 
@@ -214,6 +217,15 @@ describe("words", () => {
     expect(agentRequestNote(proposal(null))).not.toBeNull()
     expect(agentRequestNote(proposal("CopyTrading Assistant"))).toBeNull()
   })
+
+  it("says paper money only for accounts known to be paper", () => {
+    const paper = [{ id: "paper", environment: "paper" as const }]
+    const both = [...paper, { id: "real", environment: "live" as const }]
+    expect(moneyOf(proposal(null), paper)).toBe("Paper money")
+    expect(moneyOf(proposal(null), [])).toBe("Real money")
+    expect(moneyOf({ ...proposal(null), subject: { kind: "start_processing" } }, paper)).toBe("Paper money")
+    expect(moneyOf({ ...proposal(null), subject: { kind: "start_processing" } }, both)).toBe("Real money")
+  })
 })
 
 describe("AlertMonitor", () => {
@@ -235,6 +247,8 @@ describe("AlertMonitor", () => {
       guruName: names,
       hasSetup: () => over.setup ?? true,
       whyPaused: () => over.why ?? null,
+      lastCopyingAt: () => "2026-11-03T14:02:00Z",
+      accountIds: () => ["paper", "real"],
       memory: new CopyingMemory(over.wasOn ?? false, (v) => saves.push(v)),
       now: () => state.now,
     })
@@ -282,13 +296,28 @@ describe("AlertMonitor", () => {
     await r.monitor.tick()
     r.state.status = { state: "degraded", accounts: [{ id: "paper", state: "failed", error_code: "x" }] } as TradingStatus
     await r.monitor.tick()
-    expect(r.notes).toMatchObject([{ title: "Copying into paper stopped", body: "CopyTrading hit a problem it couldn't fix. Stop copying everywhere, then start again to reopen it." }])
+    expect(r.notes).toMatchObject([{ title: "Copying into paper stopped", body: "CopyTrading hit a problem it couldn't fix. Press Pause all, then Start copying, to reopen it." }])
+  })
+
+  it("asks for new keys when Alpaca turned the account's keys down", async () => {
+    const r = rig({ status: { accounts: [{ id: "paper", state: "running", error_code: null }] } })
+    await r.monitor.tick()
+    r.state.status = { state: "degraded", accounts: [{ id: "paper", state: "failed", error_code: "broker_keys_rejected" }] } as TradingStatus
+    await r.monitor.tick()
+    expect(r.notes).toMatchObject([{ body: "Paste new API keys for this account in Connections, then start copying again.", route: "#/accounts/paper" }])
   })
 
   it("says copying is paused when it was on at the last quit, and then every half hour in trading hours", async () => {
     const r = rig({ wasOn: true, status: { state: "paused" } })
     await r.monitor.tick()
-    expect(r.notes).toMatchObject([{ title: "Copying is paused", body: "Copying paused when CopyTrading quit. Open CopyTrading and press Start copying." }])
+    expect(r.notes).toMatchObject([
+      {
+        id: "copying-stopped",
+        title: "Copying is paused",
+        body: `Copying into paper and real has been paused since ${dateTime("2026-11-03T14:02:00Z")}, when CopyTrading restarted. Open CopyTrading and press Start copying.`,
+        route: "#/accounts/paper",
+      },
+    ])
     await r.monitor.tick()
     expect(r.notes).toHaveLength(1)
     r.state.now = new Date("2026-11-03T15:31:00Z")
@@ -299,7 +328,9 @@ describe("AlertMonitor", () => {
   it("says why copying did not start again", async () => {
     const r = rig({ wasOn: true, status: { state: "paused" }, why: "real is a live account set to wait for you after a restart." })
     await r.monitor.tick()
-    expect(r.notes[0].body).toBe("CopyTrading restarted and copying did not start again: real is a live account set to wait for you after a restart. Open CopyTrading and press Start copying.")
+    expect(r.notes[0].body).toBe(
+      `Copying into paper and real has been paused since ${dateTime("2026-11-03T14:02:00Z")}. CopyTrading restarted and could not start it again: real is a live account set to wait for you after a restart. Open CopyTrading and press Start copying.`,
+    )
   })
 
   it("says nothing of a pause when copying was not on, or there is no setup, or copying runs", async () => {

@@ -135,8 +135,11 @@ export function inTradingHours(at: Date): boolean {
 }
 
 const HALF_HOUR_MS = 30 * 60_000
+const DAY_MS = 24 * 3600_000
 
-/** Paused after copying was on at the last quit: said at once, then every half hour while it stays paused in trading hours. */
+/** Paused after copying was on at the last quit: said at once, then every half hour in trading hours, and at least once a day. */
 export function copyingStoppedDue(announcedAt: Date | null, now: Date): boolean {
-  return announcedAt === null || (now.getTime() - announcedAt.getTime() >= HALF_HOUR_MS && inTradingHours(now))
+  if (announcedAt === null) return true
+  const since = now.getTime() - announcedAt.getTime()
+  return since >= DAY_MS || (since >= HALF_HOUR_MS && inTradingHours(now))
 }

@@ -4,10 +4,8 @@ import { BankIcon } from "@/components/icons/BankIcon"
 import { Message01Icon } from "@/components/icons/Message01Icon"
 import { Notification01Icon } from "@/components/icons/Notification01Icon"
 import { SparklesIcon } from "@/components/icons/SparklesIcon"
-import { UserGroupIcon } from "@/components/icons/UserGroupIcon"
 import { UserIcon } from "@/components/icons/UserIcon"
 import { Button } from "@/components/arc/button/button"
-import { EmptyState } from "@/components/arc/empty-state/empty-state"
 import { ProviderStatus, type ProviderStatusItem } from "@/components/arc/provider-status/provider-status"
 import { Skeleton } from "@/components/arc/skeleton/skeleton"
 import type { Icon } from "@/lib/icon"
@@ -46,7 +44,16 @@ export function ConnectionsScreen({ sheet }: { sheet: string | null }) {
     opened.current = true
     const [kind, index] = sheet.split(":")
     if (kind === "discord" || kind === "interpreter" || kind === "alerts") setOpen({ kind })
-    const target = kind === "account" ? s.draft.accounts[Number(index)] : kind === "guru" ? s.draft.gurus[Number(index)] : undefined
+    // N counts the saved setup's rows, so with unsaved changes the same account or guru opens, or none when it was removed or renamed.
+    const saved = s.load.status === "ready" ? s.load.data.saved?.configuration : null
+    const account = saved?.accounts[Number(index)]
+    const route = saved?.routes[Number(index)]
+    const target =
+      kind === "account"
+        ? saved ? s.draft.accounts.find((a) => a.name === account?.id) : s.draft.accounts[Number(index)]
+        : kind === "guru"
+          ? saved ? s.draft.gurus.find((g) => g.channel_id === route?.channel_id && g.author_id === (route?.author_id ?? "")) : s.draft.gurus[Number(index)]
+          : undefined
     if (target) setOpen({ kind: kind as "account" | "guru", uid: target.uid })
   }, [derived, sheet, s.draft])
 
@@ -78,11 +85,11 @@ export function ConnectionsScreen({ sheet }: { sheet: string | null }) {
   const channels = split(draft.channels)
   const authors = split(draft.authors)
   const discord: Status =
-    discordStatus(facts) ?? (channels.length ? draftStatus(Boolean(draft.discord_token || facts.keys.discord), "Needs a token") : { text: "Not set up", tone: "caution" })
+    discordStatus(facts) ?? (channels.length ? draftStatus(Boolean(draft.discord_token || facts.keys.discord), "Needs a token") : { text: "Not set up", tone: "inactive" })
   const model = draft.model.trim()
   const interpreter: Status =
     interpreterStatus(facts) ??
-    (model ? draftStatus(!requiresApiKey(draft.provider) || Boolean(draft.provider_api_key) || facts.keys.providerKey, "Needs an API key") : { text: "Not set up", tone: "caution" })
+    (model ? draftStatus(!requiresApiKey(draft.provider) || Boolean(draft.provider_api_key) || facts.keys.providerKey, "Needs an API key") : { text: "Not set up", tone: "inactive" })
 
   const alertChat = draft.alert_chat_id.trim()
   const alerts: Status = alertChat
@@ -131,8 +138,8 @@ export function ConnectionsScreen({ sheet }: { sheet: string | null }) {
           row({
             id: "interpreter",
             icon: SparklesIcon,
-            label: "Interpreter",
-            title: model ? providerShortTitle(draft.provider) : "Interpreter",
+            label: "AI model",
+            title: model ? providerShortTitle(draft.provider) : "AI model",
             detail: model || undefined,
             status: interpreter,
             onEdit: () => setOpen({ kind: "interpreter" }),
@@ -155,7 +162,7 @@ export function ConnectionsScreen({ sheet }: { sheet: string | null }) {
         title="Broker accounts"
         description="Where orders go."
         action={add("Add account", () => ({ kind: "account", uid: addAccount() }))}
-        empty={<EmptyState title="No broker accounts yet" description="Add an Alpaca paper account to start." icon={<BankIcon width={24} height={24} aria-hidden="true" />} />}
+        empty={<p className={styles.note}>No broker accounts yet. Add an Alpaca paper account to start.</p>}
         providers={draft.accounts.map((account) => {
           const name = account.name.trim()
           return row({
@@ -175,7 +182,7 @@ export function ConnectionsScreen({ sheet }: { sheet: string | null }) {
         title="Gurus"
         description="Each guru is one Discord channel."
         action={add("Add guru", () => ({ kind: "guru", uid: addGuru() }))}
-        empty={<EmptyState title="No gurus yet" description="Add one to copy their calls." icon={<UserGroupIcon width={24} height={24} aria-hidden="true" />} />}
+        empty={<p className={styles.note}>No gurus yet. Add one to copy their calls.</p>}
         providers={draft.gurus.map((guru) => {
           const channel = guru.channel_id.trim() || channels[0] || ""
           const targets = guru.connections.map((c) => c.account_id.trim()).filter(Boolean)
@@ -184,10 +191,8 @@ export function ConnectionsScreen({ sheet }: { sheet: string | null }) {
             icon: UserIcon,
             label: guru.display_name.trim() || "new guru",
             title: guru.display_name.trim() || "New guru",
-            detail:
-              channel && targets.length
-                ? `Channel ${channel.length > 10 ? `${channel.slice(0, 4)}…${channel.slice(-4)}` : channel} into ${joinAnd(targets)}`
-                : "Needs a channel and an account",
+            // Each guru is one channel and the app knows no channel's name, so the row says where the calls go.
+            detail: channel && targets.length ? `Copies into ${joinAnd(targets)}` : "Needs a channel and an account",
             status: guruStatus(facts, guru),
             onEdit: () => setOpen({ kind: "guru", uid: guru.uid }),
           })

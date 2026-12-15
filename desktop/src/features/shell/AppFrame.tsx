@@ -38,17 +38,20 @@ const USD_WHOLE = new Intl.NumberFormat("en-US", USD_WHOLE_OPTIONS)
 const screenEntry = (id: ScreenId): RailEntry => ({ id, label: SCREENS[id].title, href: href(id), icon: SCREENS[id].icon })
 
 /** The live accounts with their balances, in place of the list while it loads, fails or is empty. */
-function accountsSection(accounts: Props["accounts"], live: AccountOverview[]): RailSection {
+function accountsSection(accounts: Props["accounts"], live: AccountOverview[], onAccounts: boolean): RailSection {
   const section: RailSection = { id: "accounts", heading: "Accounts", items: [] }
   if (accounts.status === "loading") return { ...section, note: <Skeleton label="Loading accounts" /> }
   if (accounts.status === "error") {
     return {
       ...section,
-      note: (
+      // On the Accounts screen the page says what failed, with Try again; elsewhere the sidebar is the only place to retry.
+      note: onAccounts ? (
+        <span title={accounts.error}>Not loaded</span>
+      ) : (
         <span title={accounts.error}>
-          Accounts did not load.{" "}
+          Not loaded.{" "}
           <button type="button" onClick={accounts.retry}>
-            Retry
+            Try again
           </button>
         </span>
       ),
@@ -89,7 +92,7 @@ export function AppFrame({ children, ...props }: Props) {
   const { route, accounts, live, old, setup, selectedAccountId, engine } = props
   const [searching, setSearching] = useState(false)
   useSearchShortcut(useCallback(() => setSearching(true), []))
-  const copying = useCopyingStatus(engine)
+  const copying = useCopyingStatus(engine, live)
 
   // Settings, with Getting Started above it until setup is complete: every step of its checklist done, which includes
   // copying started once (the setup saved). It stays while its own page is open, and #/getting-started and ⌘K reach it after.
@@ -103,7 +106,7 @@ export function AppFrame({ children, ...props }: Props) {
 
   const sections: RailSection[] = [
     { id: "search", items: [{ id: "search", label: "Search", icon: Search01Icon, value: "⌘K", onSelect: () => setSearching(true) }] },
-    accountsSection(accounts, live),
+    accountsSection(accounts, live, route.screen === "accounts"),
     { id: "screens", items: [screenEntry("gurus"), screenEntry("activity")] },
   ]
   const active = route.screen === "accounts" ? (selectedAccountId ? `account:${selectedAccountId}` : null) : route.screen

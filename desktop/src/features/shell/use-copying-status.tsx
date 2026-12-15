@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react"
 import type { RailStatus } from "@/components/arc/blocks/sidebar-rail/sidebar-rail"
-import type { EngineState, TradingStatus } from "../../../shared/contract"
+import type { AccountOverview, EngineState, TradingStatus } from "../../../shared/contract"
 import { COPYING_STATES, type Tone } from "../../../shared/copying-state"
+import { joinAnd } from "../../../shared/start-failure"
+import { accountCopying } from "@/features/account/copying"
 import { ago, dateTime } from "@/lib/format"
 import { copyingProblem } from "./copying-problem"
 import styles from "./copying-status.module.css"
@@ -44,7 +46,7 @@ function useCopyingRead(running: boolean) {
 }
 
 /** The sidebar's status line (the engine starting or stopped, with why, else whether copying is on), and the reading behind it for the banner and Pause all. */
-export function useCopyingStatus(engine: EngineState): { rail: RailStatus; status: TradingStatus | null; reload: () => void } {
+export function useCopyingStatus(engine: EngineState, accounts: AccountOverview[]): { rail: RailStatus; status: TradingStatus | null; reload: () => void } {
   const { read, now, reload } = useCopyingRead(engine.state === "running")
 
   let text: string
@@ -70,14 +72,18 @@ export function useCopyingStatus(engine: EngineState): { rail: RailStatus; statu
     tone = "destructive"
     title = `${text}: ${read.error}`
   } else {
-    const state = COPYING_STATES[read.status.state]
+    // An account that stopped makes copying "with problems" here even when the engine still says it runs: never green then.
+    const status = read.status
+    const stopped = accounts.filter((a) => accountCopying(a, status).word === "stopped").map((a) => a.account_id)
+    const shown = status.state === "running" && stopped.length > 0 ? "degraded" : status.state
+    const state = COPYING_STATES[shown]
     tone = state.tone
     // With problems, the banner above the page says which; here the sentence is only the hover text.
-    const problem = read.status.state === "degraded" ? copyingProblem(read.status) : undefined
+    const problem = shown !== "degraded" ? undefined : status.state === "degraded" ? copyingProblem(status) : `${joinAnd(stopped)} stopped copying. Open the account to see what to do.`
     text = state.label
     // Off: the folded rail shows only the dot, so its tip and spoken name say so in a sentence.
-    title = read.status.state === "paused" ? "Copying is off" : problem
-    // Off: since when, not how fresh the reading is. "just now" under "Not copying" reads as "stopped just now".
+    title = read.status.state === "paused" ? "Copying is paused" : problem
+    // Off: since when, not how fresh the reading is. "just now" under "Paused" reads as "stopped just now".
     const offSince = read.status.state === "paused" ? read.status.last_copying_at : undefined
     if (offSince) note = `since ${dateTime(offSince)}`
     else if (!problem && read.status.state !== "paused") note = ago(read.at, now)

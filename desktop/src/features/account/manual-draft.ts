@@ -30,25 +30,22 @@ const SIXTH = "0.1666666666666666666666666666666666666667"
 const THIRD = "0.3333333333333333333333333333333333333333"
 const TWO_THIRDS = "0.6666666666666666666666666666666666666667"
 
-/** A sell's share of what is held, and a buy's share of the full position (empty buys the full position). */
-export const SELL_SHARES = ["0.25", THIRD, "0.5", "0.75", "1"]
+/** A sell's share of what is held (the Sell sheet's own parts), and a buy's share of the full position (empty buys the full position). */
+export const SELL_SHARES = ["0.25", "0.5", "0.75", "1"]
 export const BUY_SIZES = [SIXTH, "0.25", THIRD, "0.5", ""]
 
 const GLYPHS: Record<string, string> = { "1/6": "⅙", "1/4": "¼", "1/3": "⅓", "1/2": "½", "2/3": "⅔", "3/4": "¾" }
 
-/** "⅙", "All", "Full", or "No size" for a buy that names none. */
+/** "⅙", "All", "Full", "No size" for a buy that names none, or "10%" for a share no glyph writes, as the call's own line says it. */
 export function shareTitle(share: string, isSell: boolean): string {
   if (share === "") return "No size"
   const value = Number(share)
   if (value === 1) return isSell ? "All" : "Full"
-  for (let denominator = 2; denominator <= 100; denominator++) {
-    const numerator = Math.round(value * denominator)
-    if (numerator > 0 && Math.abs(numerator / denominator - value) < 1e-9) {
-      const fraction = `${numerator}/${denominator}`
-      return GLYPHS[fraction] ?? fraction
-    }
+  for (const [fraction, glyph] of Object.entries(GLYPHS)) {
+    const [numerator, denominator] = fraction.split("/").map(Number)
+    if (Math.abs(numerator / denominator - value) < 1e-9) return glyph
   }
-  return `${Math.round(value * 100)}%`
+  return `${Number((value * 100).toFixed(1))}%`
 }
 
 /** Two share strings name the same amount: "0.5" and "0.50", or a third written two ways. */

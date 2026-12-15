@@ -118,8 +118,6 @@ export function AccountPage({
         control={control}
         canEditLimits={canEditLimits}
         onEditLimits={() => setEditingLimits(true)}
-        onRefresh={changed}
-        onOpenConnections={onOpenConnections}
       />
       <ControlNotes control={control} saved={limitsSaved} />
       <AccountNotices account={account} status={copyingStatus} onResolved={changed} />

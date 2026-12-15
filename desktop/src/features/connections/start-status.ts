@@ -53,7 +53,7 @@ export function startStatus(input: {
     return hasUnsaved
       ? {
           text: "You changed the setup",
-          detail: "Apply changes to use it. Copying restarts in a few seconds, and any post sent meanwhile is still copied.",
+          detail: "Applying pauses copying briefly.",
           tone: "neutral",
         }
       : { text: "Copying is running", detail: null, tone: "positive" }

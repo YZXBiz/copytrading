@@ -7,7 +7,7 @@ import { fraction, num } from "./amounts"
 
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
-/** A share as a person says it: "half", "a third", "a sixth", else "1/5". */
+/** A share as a person says it: "half", "a third", "a sixth"; a tenth is "10%", as the account page says it; else "3/8". */
 export function portion(value: string): string {
   switch (fraction(value)) {
     case "1": return "all"
@@ -15,7 +15,10 @@ export function portion(value: string): string {
     case "1/3": return "a third"
     case "1/4": return "a quarter"
     case "1/6": return "a sixth"
-    default: return fraction(value)
+    default: {
+      const percent = Number((Number(value) * 100).toFixed(6))
+      return Number.isInteger(percent) ? `${percent}%` : fraction(value)
+    }
   }
 }
 
@@ -79,7 +82,7 @@ export const stopPhrase = (symbol: string, stopPrice: string | null): string => 
 export function callNote(call: ReadCall): string | null {
   if (call.action === "stop") return null
   if (call.action === "buy") return call.size.kind === "not_given" ? "no size given, so a full position" : null
-  return call.sell_from.kind === "lot" ? null : "from every buy of it"
+  return call.sell_from.kind === "lot" ? null : `across all your ${call.stock.ticker} buys`
 }
 
 export const isRepost = (call: ReadCall) => call.action !== "stop" && Boolean(call.repeats)

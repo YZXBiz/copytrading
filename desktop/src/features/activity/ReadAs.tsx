@@ -6,12 +6,12 @@ import styles from "./post-detail.module.css"
 
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
-/** How the reader read the post: one plain line per call, what the call leaves out, then what kind of post it was and who read it. */
+/** How the reader read the post: one plain line per call, what the call leaves out, then what kind of post it was. The model that read it is machinery, not an outcome, so it is left out. */
 export function ReadAs({ post }: { post: SourceActivity }) {
   const reading = post.reading
   const calls = reading ? callsOf(reading) : []
-  const by = post.interpreted_by ? `read by ${post.interpreted_by}` : null
-  const kind = reading ? ([kindText(reading), by].filter(Boolean) as string[]).map(capitalize) : []
+  // Chat and an unclear post already say what they are in their one line.
+  const kind = reading && reading.kind !== "chatter" && reading.kind !== "unclear" ? [capitalize(kindText(reading))] : []
   return (
     <section aria-label="Read as" className={styles.section}>
       {reading && calls.length === 0 && (

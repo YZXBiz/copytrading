@@ -11,5 +11,5 @@ export const BEFORE_YOU_GO = [
     lead: "After a restart or an update,",
     rest: "copying that was on comes back by itself, unless a live account is set to Wait for me. Then no account copies until you press Start copying.",
   },
-  { lead: "It copies; it doesn't judge.", rest: "No advice and no stop-losses. The daily loss cap stops buying, not selling. Pause copying stops everything at once." },
+  { lead: "It copies; it doesn't judge.", rest: "No advice and no stop-losses. The daily loss cap stops buying, not selling. Pause all stops everything at once." },
 ] as const

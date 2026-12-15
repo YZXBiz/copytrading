@@ -63,7 +63,7 @@ function PendingRows({ pending, busy, onResume, onRollBack }: { pending: Pending
       >
         <Tooltip content={`Restored ${pending.candidate_id}\nBefore ${pending.previous_generation}\nIn use ${pending.active_generation}`}>
           <button type="button" style={{ border: 0, background: "none", padding: 0, cursor: "help" }}>
-            <Badge tone={pending.candidate_valid ? "warning" : "danger"}>{pending.candidate_valid ? "Passed its checks" : "Failed its checks"}</Badge>
+            <Badge tone={pending.candidate_valid ? "success" : "danger"}>{pending.candidate_valid ? "Passed its checks" : "Failed its checks"}</Badge>
           </button>
         </Tooltip>
       </SettingsRow>

@@ -2,37 +2,17 @@ import { useState } from "react"
 import { BankIcon } from "@/components/icons/BankIcon"
 import { Alert } from "@/components/arc/alert/alert"
 import { Button } from "@/components/arc/button/button"
-import type { AccountPolicy } from "../../../shared/contract"
 import { ConnectionCheck } from "./ConnectionCheck"
 import { ChoiceField } from "./ChoiceField"
 import { EditorSheet } from "./EditorSheet"
-import { MoneyField } from "./MoneyField"
 import { NumberInput } from "./NumberInput"
 import { SwitchField } from "./SwitchField"
 import { TextField } from "./TextField"
-import { FOLLOW_STOPS_HINT, FOLLOW_STOPS_TITLE } from "@/features/account/limits"
+import { BEHAVIORS, POSITION_LIMITS, RECOVERY_HINT, RECOVERY_TITLE, TIMING_LIMITS, draftFromPolicy, limitErrors, setFlag } from "@/features/account/limits"
 import { accountNameProblem } from "./draft"
 import { applyLimits, editAccount, editPolicy, isCopying, keysOf, removeAccount, useSetup } from "./setup-store"
 import { accountSubject, same } from "./state"
 import styles from "./connections.module.css"
-
-type Text = { [K in keyof AccountPolicy]: AccountPolicy[K] extends string ? K : never }[keyof AccountPolicy]
-type Count = { [K in keyof AccountPolicy]: AccountPolicy[K] extends number ? K : never }[keyof AccountPolicy]
-
-const LIMITS: { key: Text; label: string; hint: string; kind: "usd" | "pct" }[] = [
-  { key: "max_order_usd", label: "Largest single buy", hint: "The most one buy spends, and what a call with no size buys.", kind: "usd" },
-  { key: "max_symbol_usd", label: "Maximum per stock", hint: "Shares CopyTrading bought. Your own aren't counted.", kind: "usd" },
-  { key: "max_total_usd", label: "Maximum total exposure", hint: "Every stock CopyTrading bought. Your own aren't counted.", kind: "usd" },
-  { key: "daily_loss_cap_usd", label: "Daily loss cap", hint: "Stops buying for the day. Still sells.", kind: "usd" },
-  { key: "max_above_signal_pct", label: "Maximum above signal price (%)", hint: "0 means never more than the guru paid.", kind: "pct" },
-  { key: "max_below_signal_pct", label: "Lowest sell price (% under the guru's)", hint: "A sell waits at this price or better until it fills.", kind: "pct" },
-]
-
-const TIMING: { key: Count; label: string; hint: string }[] = [
-  { key: "max_entries_per_day", label: "Entries per day", hint: "Sells don't count." },
-  { key: "max_signal_age_seconds", label: "Maximum signal age (seconds)", hint: "Older buys aren't copied. A sell always is." },
-  { key: "order_timeout_seconds", label: "Order timeout (seconds)", hint: "An unfilled buy is cancelled. A sell keeps waiting." },
-]
 
 /** One broker account: its name, paper or live, its Alpaca keys, and the limits every order into it must stay inside. */
 export function AccountSheet({ uid, onClose }: { uid: string; onClose: () => void }) {
@@ -48,6 +28,8 @@ export function AccountSheet({ uid, onClose }: { uid: string; onClose: () => voi
   const savedKeys = Boolean(keysOf(s)?.brokers[name])
   const savedPolicy = s.load.status === "ready" ? s.load.data.saved?.configuration.accounts.find((a) => a.id === name)?.policy : undefined
   const nameProblem = name || account.name ? accountNameProblem(account.name) : null
+  // The Edit limits sheet's own checks, so both editors refuse the same values.
+  const limitProblems = limitErrors(draftFromPolicy(account.policy))
 
   const apply = async () => {
     setApplying(true)
@@ -67,7 +49,7 @@ export function AccountSheet({ uid, onClose }: { uid: string; onClose: () => voi
           </Button>
           <div className={styles.footerEnd}>
             {copying && (
-              <Button size="sm" type="button" variant="secondary" loading={applying} disabled={!savedPolicy || same(savedPolicy, account.policy)} onClick={() => void apply()}>
+              <Button size="sm" type="button" variant="secondary" loading={applying} disabled={!savedPolicy || same(savedPolicy, account.policy) || Object.keys(limitProblems).length > 0} onClick={() => void apply()}>
                 Apply limits now
               </Button>
             )}
@@ -107,7 +89,7 @@ export function AccountSheet({ uid, onClose }: { uid: string; onClose: () => voi
       <div className={styles.fields}>
         <TextField label="Name" hint="Letters, digits, “-” and “_”." error={nameProblem} value={account.name} onChange={(value) => editAccount(uid, (a) => ({ ...a, name: value }))} placeholder="e.g. primary" />
         <ChoiceField
-          label="Environment"
+          label="Account type"
           value={account.environment}
           choices={[
             { value: "paper", label: "Paper" },
@@ -135,55 +117,39 @@ export function AccountSheet({ uid, onClose }: { uid: string; onClose: () => voi
 
       <fieldset className={styles.fieldset}>
         <legend>Position limits</legend>
-        {LIMITS.map(({ key, label, hint, kind }) =>
-          kind === "usd" ? (
-            <MoneyField key={key} label={label} hint={hint} value={account.policy[key]} onChange={(value) => editPolicy(uid, { [key]: value })} />
-          ) : (
-            <TextField key={key} label={label} hint={hint} value={account.policy[key]} onChange={(value) => editPolicy(uid, { [key]: value })} inputMode="decimal" />
-          ),
-        )}
+        {/* Typed text is kept exactly as typed: a stepper would round it to its step. */}
+        {POSITION_LIMITS.map(({ key, title, hint }) => (
+          <TextField
+            key={key}
+            label={key.endsWith("_usd") ? `${title} ($)` : title}
+            hint={hint}
+            error={limitProblems[key]}
+            value={account.policy[key]}
+            onChange={(value) => editPolicy(uid, { [key]: value })}
+            inputMode="decimal"
+          />
+        ))}
       </fieldset>
 
       <fieldset className={styles.fieldset}>
         <legend>Timing</legend>
-        {TIMING.map(({ key, label, hint }) => (
-          <NumberInput key={key} label={label} hint={hint} value={account.policy[key]} onChange={(value) => editPolicy(uid, { [key]: value })} />
+        {TIMING_LIMITS.map(({ key, title, hint }) => (
+          <NumberInput key={key} label={title} hint={hint} value={account.policy[key]} onChange={(value) => editPolicy(uid, { [key]: value })} />
         ))}
       </fieldset>
 
       <fieldset className={styles.fieldset}>
         <legend>Behavior</legend>
         <div className={styles.switches}>
-          <SwitchField
-            title="Trade in extended hours"
-            hint="4:00 to 9:30 AM and 4:00 to 8:00 PM New York time, with limit orders."
-            checked={account.policy.extended_hours}
-            // Overnight runs only with extended hours, so turning those off ends it too.
-            onChange={(on) => editPolicy(uid, on ? { extended_hours: true } : { extended_hours: false, overnight: false })}
-          />
-          <SwitchField
-            title="Trade overnight"
-            hint="8:00 PM to 4:00 AM New York time. Needs extended hours."
-            checked={account.policy.overnight}
-            onChange={(on) => editPolicy(uid, on ? { overnight: true, extended_hours: true } : { overnight: false })}
-          />
-          <SwitchField title="Copy exits" hint="Off means you sell copied shares yourself." checked={account.policy.copy_exits} onChange={(copy_exits) => editPolicy(uid, { copy_exits })} />
-          <SwitchField
-            title="Ask me before sending orders"
-            hint="No order goes out by itself: each waits for you to approve it from its post in Activity."
-            checked={account.policy.approve_orders}
-            onChange={(approve_orders) => editPolicy(uid, { approve_orders })}
-          />
-          <SwitchField title={FOLLOW_STOPS_TITLE} hint={FOLLOW_STOPS_HINT} checked={account.policy.follow_stops === true}onChange={(follow_stops) => editPolicy(uid, { follow_stops })} />
+          {BEHAVIORS.map(({ key, title, hint }) => (
+            <SwitchField key={key} title={title} hint={hint} checked={account.policy[key] === true} onChange={(on) => editPolicy(uid, setFlag(account.policy, key, on))} />
+          ))}
         </div>
         <ChoiceField
           label="After a restart"
-          hint={account.policy.recovery_preference === "automatic" ? "Buys again once its checks pass." : "Buys wait until you resume them."}
+          hint={RECOVERY_HINT[account.policy.recovery_preference]}
           value={account.policy.recovery_preference}
-          choices={[
-            { value: "manual", label: "Wait for me" },
-            { value: "automatic", label: "Resume" },
-          ]}
+          choices={(["manual", "automatic"] as const).map((value) => ({ value, label: RECOVERY_TITLE[value] }))}
           onChange={(recovery_preference) => editPolicy(uid, { recovery_preference })}
         />
         <p className={styles.note}>Only shares CopyTrading bought are ever sold. Your own shares are never touched.</p>

@@ -1,5 +1,5 @@
 import { Activity01Icon } from "@/components/icons/Activity01Icon"
-import { Link01Icon } from "@/components/icons/Link01Icon"
+import { MinusSignCircleIcon } from "@/components/icons/MinusSignCircleIcon"
 import { RefreshIcon } from "@/components/icons/RefreshIcon"
 import { Badge, type BadgeTone } from "@/components/arc/badge/badge"
 import { Breadcrumb } from "@/components/arc/breadcrumb/breadcrumb"
@@ -57,7 +57,8 @@ export function GuruHeader({
             items={[
               { label: "Refresh", icon: <RefreshIcon width={16} height={16} aria-hidden="true" />, onSelect: onRefresh },
               { label: "View in Activity", icon: <Activity01Icon width={16} height={16} aria-hidden="true" />, onSelect: () => navigate("activity") },
-              { label: "Open Connections", icon: <Link01Icon width={16} height={16} aria-hidden="true" />, onSelect: () => navigate("settings", "connections") },
+              // Their sheet in Connections, where Remove guru (with its own confirmation) or unticking an account stops the copying.
+              { label: "Stop copying this guru", icon: <MinusSignCircleIcon width={16} height={16} aria-hidden="true" />, onSelect: () => navigate("settings", "connections", `guru:${guru.setupIndex}`) },
             ]}
           />
         </div>

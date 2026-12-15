@@ -7,7 +7,7 @@ import { type Loaded, useResult } from "@/lib/use-result"
 import { Note, type NoteState } from "./Note"
 import { SectionError } from "./SectionError"
 import { SectionSkeleton } from "./SettingsSection"
-import { accountOf, auditOutcome, auditWhen, auditWho, callerName, canApprove, isLive, limitRows, resultMessage, summary } from "./proposals"
+import { accountOf, auditOutcome, auditWhen, auditWho, callerName, canApprove, isLive, limitRows, requestTitle, resultMessage } from "./proposals"
 import { humanCode } from "./words"
 
 const AUDIT_SHOWN = 10
@@ -51,7 +51,7 @@ export function AgentRequests() {
       .map((p) => ({
         id: p.proposal_id,
         agent: { id: p.requested_by.path ?? "unknown", name: callerName(p.requested_by.path) },
-        title: summary(p),
+        title: requestTitle(p),
         reason: canApprove(p) ? undefined : unsupported,
         args: [
           ...limitRows(p, configuration).map((row) => ({ key: row.title, label: row.title, value: row.after, before: row.now })),

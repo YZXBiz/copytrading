@@ -70,6 +70,8 @@ function setupCaptures() {
     ["sheet-account", fixture("#/settings/connections/account:0", "saved", "paused")],
     ["sheet-account-copying", fixture("#/settings/connections/account:0", "saved", "running")],
     ["sheet-guru", fixture("#/settings/connections/guru:0", "saved", "paused")],
+    // A Getting Started step's button opens its own editor in Connections.
+    ["getting-started-open-step", { ...fixture("#/getting-started", "none", "paused"), COPYTRADING_CAPTURE_SCRIPT: click("button", "Choose an AI model", 1500) }],
     // The real engine on a throwaway data folder: a first run reads its status and the (absent) setup.
     ["live-connections", { COPYTRADING_CAPTURE_HASH: "#/settings/connections" }],
   ]
@@ -181,7 +183,10 @@ for (const [name, env] of [
       COPYTRADING_CAPTURE_SCRIPT: `(async () => { [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "Skip").click(); await new Promise((r) => setTimeout(r, 1500)) })()`,
     },
   ],
-  ["activity-needs-you", { ...fixtures, COPYTRADING_CAPTURE_HASH: "#/activity", COPYTRADING_CAPTURE_CLICK: '[aria-label="Filter posts"] button:nth-child(3)' }],
+  // The day picker's arrow, pressed once and twice: every count, sentence and post on the page is that day's.
+  ["activity-day-before-1280x860", { ...fixtures, COPYTRADING_CAPTURE_SIZE: "1280x860", COPYTRADING_CAPTURE_HASH: "#/activity", COPYTRADING_CAPTURE_SCRIPT: `(async () => { for (let i = 0; i < 2; i++) { document.querySelector('button[aria-label="Day before"]').click(); await new Promise((r) => setTimeout(r, 700)) } })()` }],
+  ["activity-yesterday-1280x860", { ...fixtures, COPYTRADING_CAPTURE_SIZE: "1280x860", COPYTRADING_CAPTURE_HASH: "#/activity", COPYTRADING_CAPTURE_SCRIPT: `(async () => { document.querySelector('button[aria-label="Day before"]').click(); await new Promise((r) => setTimeout(r, 900)) })()` }],
+  ["activity-needs-you", { ...fixtures, COPYTRADING_CAPTURE_HASH: "#/activity", COPYTRADING_CAPTURE_CLICK: '[aria-label="Filter posts"] button:nth-child(2)' }],
   // Activity and a guru's page in a 1280×860 window and at the 980-wide minimum, on a day of the captured posts,
   // a busy day (a dozen more) and an empty one. "post" opens a post, in the pane beside the list or the sheet.
   ...["", "busy", "empty"].flatMap((scene) => ["1280x860", "1440x900", "980x860"].map((size) => [scene, size])).flatMap(([scene, size]) => {
@@ -199,25 +204,11 @@ for (const [name, env] of [
   // The whole page, down to the table.
   ...["", "busy"].map((scene) => [`activity-full-${scene || "day"}`, { ...fixtures, COPYTRADING_FIXTURE_SCENE: scene, COPYTRADING_CAPTURE_SIZE: "1280x1500", COPYTRADING_CAPTURE_HASH: "#/activity" }]),
   ["activity-full-980", { ...fixtures, COPYTRADING_CAPTURE_SIZE: "980x1500", COPYTRADING_CAPTURE_HASH: "#/activity" }],
-  // The outcome flow card, scrolled into view (it sits below the first screen at the 980-wide minimum).
-  ...["", "busy"].flatMap((scene) =>
-    ["1280x860", "980x860"].map((size) => [
-      `outcome-flow-${scene || "day"}-${size}`,
-      {
-        ...fixtures,
-        COPYTRADING_FIXTURE_SCENE: scene,
-        COPYTRADING_CAPTURE_SIZE: size,
-        COPYTRADING_CAPTURE_HASH: "#/activity",
-        COPYTRADING_CAPTURE_SCRIPT: `(async () => { document.getElementById("outcome-flow").scrollIntoView({ block: "center" }); await new Promise((r) => setTimeout(r, 1500)) })()`,
-      },
-    ]),
-  ),
   // A post's steps in order: 8 a fill, 5 a buy cancelled at the timeout, 3 a skipped sell with its reason, 2 a coin buy held until Start Copying that filled in two parts;
-  // the stops scene adds a stop resting at Alpaca (12) and one that filled hours later (9). "card" opens the card of a step: the pointer on the third step of an account.
+  // the stops scene adds a stop resting at Alpaca (12) and one that filled hours later (9).
   ...["1280x860", "980x860"].flatMap((size) => {
     const win = { ...fixtures, COPYTRADING_CAPTURE_SIZE: size }
     const step = (name, post, extra = {}) => [`post-steps-${name}-${size}`, { ...win, COPYTRADING_CAPTURE_HASH: `#/activity/${post}`, ...extra }]
-    const hover = `(async () => { const bar = document.querySelectorAll("button[data-span-id]")[4]; bar.scrollIntoView({ block: "center" }); await new Promise((r) => setTimeout(r, 300)); bar.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse" })); bar.dispatchEvent(new PointerEvent("pointerenter", { pointerType: "mouse" })); await new Promise((r) => setTimeout(r, 700)) })()`
     const scroll = `(async () => { document.querySelector("[aria-labelledby]")?.scrollIntoView(); const t = [...document.querySelectorAll("h3")].find((h) => h.textContent === "Step by step"); t.scrollIntoView({ block: "center" }); await new Promise((r) => setTimeout(r, 600)) })()`
     return [
       step("filled", 8, { COPYTRADING_CAPTURE_SCRIPT: scroll }),
@@ -226,7 +217,6 @@ for (const [name, env] of [
       step("held", 2, { COPYTRADING_CAPTURE_SCRIPT: scroll }),
       step("stop-placed", 12, { COPYTRADING_FIXTURE_SCENE: "stops", COPYTRADING_CAPTURE_SCRIPT: scroll }),
       step("stop-filled", 9, { COPYTRADING_FIXTURE_SCENE: "stops", COPYTRADING_CAPTURE_SCRIPT: scroll }),
-      step("card", 2, { COPYTRADING_CAPTURE_SCRIPT: hover }),
     ]
   }),
   // The card of what came in since the owner last looked: they last looked at 2:00 PM on Nov 3 (the fixtures' clock is 9:00 PM), on Activity and, shorter, on the account page.
@@ -265,6 +255,16 @@ for (const [name, env] of [
     [`empty-activity-${size}`, { ...fixtures, COPYTRADING_FIXTURE_SCENE: "empty", COPYTRADING_CAPTURE_SIZE: size, COPYTRADING_CAPTURE_HASH: "#/activity" }],
     [`empty-gurus-${size}`, { ...fixtures, COPYTRADING_FIXTURE_SETUP: "none", COPYTRADING_CAPTURE_SIZE: size, COPYTRADING_CAPTURE_HASH: "#/gurus" }],
   ]),
+  // More actions › Stop copying this guru opens the guru's own sheet in Connections; nothing is changed until the sheet says so.
+  [
+    "guru-stop-copying-1280x860",
+    {
+      ...fixtures,
+      COPYTRADING_CAPTURE_SIZE: "1280x860",
+      COPYTRADING_CAPTURE_HASH: `#/gurus/${zhao}`,
+      COPYTRADING_CAPTURE_SCRIPT: `(async () => { const press = (el) => { for (const type of ["pointerdown", "mousedown", "pointerup", "mouseup", "click"]) el.dispatchEvent(new MouseEvent(type, { bubbles: true, button: 0 })) }; press([...document.querySelectorAll("button")].find((b) => b.textContent.trim().startsWith("More actions"))); await new Promise((r) => setTimeout(r, 600)); press([...document.querySelectorAll('[role="menuitem"]')].find((e) => e.textContent.includes("Stop copying"))); await new Promise((r) => setTimeout(r, 1500)) })()`,
+    },
+  ],
   ["guru-page", { ...fixtures, COPYTRADING_CAPTURE_HASH: `#/gurus/${zhao}` }],
   ["guru-post-sheet-filled", { ...fixtures, COPYTRADING_CAPTURE_HASH: `#/gurus/${zhao}`, COPYTRADING_CAPTURE_CLICK: 'button[data-sequence="8"]' }],
   ["guru-post-sheet-waiting", { ...fixtures, COPYTRADING_CAPTURE_HASH: `#/gurus/${zhao}`, COPYTRADING_CAPTURE_CLICK: 'button[data-sequence="9"]' }],

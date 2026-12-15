@@ -28,15 +28,20 @@ describe("catchUp", () => {
     ])
   })
 
-  it("counts them in the line under the title and says since when", () => {
+  it("counts what each section lists, in its order, and says since when", () => {
     const digest = catchUp([refused, held, working, filled], SINCE, NOW, name)!
-    expect(digest.summary).toMatch(/^2 copied, 1 filled, 1 waiting for you, 1 skipped since /)
+    expect(digest.summary).toMatch(/^1 new waiting for you, 2 copied, 1 skipped since /)
+  })
+
+  it("says how the new waiting calls fit among all that wait", () => {
+    const earlier = { ...held, sequence: 7, source_at: "2026-11-04T13:30:00Z" }
+    expect(catchUp([held, earlier], SINCE, NOW, name)!.summary).toMatch(/^1 new waiting for you \(2 in all\) since /)
   })
 
   it("lists a call the owner skipped under skipped, not under what waits for them", () => {
     const digest = catchUp([held, filled], SINCE, NOW, name, null, (p) => p === held)!
     expect(digest.items.map((i) => i.section)).toEqual(["skipped", "copied"])
-    expect(digest.summary).toMatch(/^1 copied, 1 filled, 1 skipped since /)
+    expect(digest.summary).toMatch(/^1 copied, 1 skipped since /)
   })
 
   it("is null when nothing new came in, and keeps one account's posts for its page", () => {

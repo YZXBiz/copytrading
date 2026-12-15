@@ -1,6 +1,9 @@
 import type { AccountOverview, TradingStatus } from "../../../shared/contract"
 import { Alert } from "@/components/arc/alert/alert"
-import { STOPPED_BODY, accountCopying, stoppedTitle } from "./copying"
+import { Button } from "@/components/arc/button/button"
+import { useSetup } from "@/features/connections/setup-store"
+import { navigate } from "@/features/shell/route"
+import { accountCopying, stoppedBody, stoppedTitle } from "./copying"
 import { OwnershipRow } from "./OwnershipRow"
 import { reasonText } from "@/lib/reasons"
 import styles from "./account.module.css"
@@ -19,6 +22,9 @@ export function AccountNotices({
   onResolved: () => void
 }) {
   const state = accountCopying(account, status)
+  // Rejected keys need new ones: the account's own sheet in Connections, found by its place in the setup.
+  const keysRejected = state.word === "stopped" && account.readiness === "broker_keys_rejected"
+  const sheet = useSetup().draft.accounts.findIndex((a) => a.name === account.account_id)
   const risk = shown(account.account_risk_reason)
   const activity = shown(account.account_activity_reason)
   const incidents = account.ownership_incidents ?? []
@@ -30,7 +36,14 @@ export function AccountNotices({
       {state.word === "stopped" && (
         <Alert tone="danger" title={stoppedTitle(account.account_id)}>
           {state.detail && <p className={styles.alertText}>{state.detail}.</p>}
-          <p className={styles.alertText}>{STOPPED_BODY}</p>
+          <p className={styles.alertText}>{stoppedBody(account.readiness)}</p>
+          {keysRejected && (
+            <div className={styles.alertActions}>
+              <Button type="button" size="sm" variant="secondary" onClick={() => navigate("settings", "connections", sheet >= 0 ? `account:${sheet}` : null)}>
+                Update keys
+              </Button>
+            </div>
+          )}
         </Alert>
       )}
       {risk && <Alert tone="warning" title={`Risk valuation: ${reasonText(risk)}`} />}

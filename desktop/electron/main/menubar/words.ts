@@ -100,10 +100,10 @@ export function view(reading: Reading, mode: MenuBarMode): View {
   const action = toggleAction(engine, status)
   const toggle: Item =
     action === "pause"
-      ? { label: "Pause Copying", action }
+      ? { label: "Pause all", action }
       : action === "start"
-        ? { label: "Start Copying", action }
-        : { label: status?.state === "pausing" ? "Pausing…" : "Start Copying", enabled: false }
+        ? { label: "Start copying", action }
+        : { label: status?.state === "pausing" ? "Pausing…" : "Start copying", enabled: false }
   // A saved setup with copying off says so in words: a grey dot alone reads the same as an app never set up.
   const paused = status?.state === "paused" && reading.hasSetup
   const balance = mode === "balance" ? title(accounts) : ""

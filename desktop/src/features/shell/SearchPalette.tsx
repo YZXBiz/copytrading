@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect } from "react"
 import type { Icon } from "@/lib/icon"
 import { BankIcon } from "@/components/icons/BankIcon"
+import { ChartLineIcon } from "@/components/icons/ChartLineIcon"
 import { File01Icon } from "@/components/icons/File01Icon"
 import { MonitorIcon } from "@/components/icons/MonitorIcon"
 import { Moon02Icon } from "@/components/icons/Moon02Icon"
@@ -71,7 +72,7 @@ export function useSearchShortcut(open: () => void) {
 export function SearchPalette({ open, onOpenChange, ...data }: Props & { open: boolean; onOpenChange: (open: boolean) => void }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent title="Search" description="Find a screen, account, guru or post.">
+      <DialogContent title="Search">
         <SearchResults {...data} close={() => onOpenChange(false)} />
       </DialogContent>
     </Dialog>
@@ -97,8 +98,8 @@ function SearchResults({ live, old, setup, close }: Props & { close: () => void 
   // The confirmations are main's own, the same ones the window's buttons show.
   const entries: Entry[] = []
   if (state !== null && !copying && state !== "pausing" && state !== "starting")
-    entries.push({ item: { id: "action:start", group: "Actions", label: "Start Copying", icon: icon(PlayIcon), shortcut: COPYING_SHORTCUT.label }, run: startCopying })
-  if (state === null || copying) entries.push({ item: { id: "action:pause", group: "Actions", label: "Pause Copying", icon: icon(PauseIcon), shortcut: COPYING_SHORTCUT.label }, run: () => void window.copytrading.act.pauseTrading() })
+    entries.push({ item: { id: "action:start", group: "Actions", label: "Start copying", icon: icon(PlayIcon), shortcut: COPYING_SHORTCUT.label }, run: startCopying })
+  if (state === null || copying) entries.push({ item: { id: "action:pause", group: "Actions", label: "Pause all", icon: icon(PauseIcon), shortcut: COPYING_SHORTCUT.label }, run: () => void window.copytrading.act.pauseTrading() })
   if (waiting.length > 0)
     entries.push({
       item: { id: "action:skip", group: "Actions", label: "Skip all waiting calls", description: `${waiting.length} waiting`, icon: icon(SkipForwardIcon) },
@@ -108,18 +109,23 @@ function SearchResults({ live, old, setup, close }: Props & { close: () => void 
         toast({ type: "info", title: ids.length === 1 ? "Call skipped" : `${ids.length} calls skipped`, duration: UNDO_MS, action: { label: "Undo", onClick: () => unskipCalls(ids) } })
       },
     })
-  for (const { theme, label, icon: Glyph } of THEME_ACTIONS) entries.push({ item: { id: `action:theme:${theme}`, group: "Actions", label: `${label} theme`, icon: icon(Glyph) }, run: () => setTheme(theme) })
-
   entries.push({
     item: { id: "screen:assistant", group: "Screens", label: "Assistant", icon: icon(SparklesIcon), shortcut: `⌘${ASSISTANT_SHORTCUT.toUpperCase()}` },
     run: () => window.dispatchEvent(new CustomEvent(ASSISTANT_EVENT)),
   })
   // Getting Started stays here after the sidebar drops it, and Connections is Settings' first page.
   for (const { title, icon: Glyph, route } of SCREEN_ENTRIES) entries.push({ item: { id: `screen:${title}`, group: "Screens", label: title, icon: icon(Glyph), shortcut: shortcutOf(href(...route)) }, run: go(...route) })
+  // The theme is set rarely, so its three choices sit after the screens rather than above everything.
+  for (const { theme, label, icon: Glyph } of THEME_ACTIONS) entries.push({ item: { id: `action:theme:${theme}`, group: "Theme", label: `${label} theme`, icon: icon(Glyph) }, run: () => setTheme(theme) })
 
   for (const a of [...live, ...old.map((account) => ({ ...account, old: true }))])
     entries.push({ item: { id: `account:${a.account_id}`, group: "Accounts", label: a.account_id, description: "old" in a ? "Old record" : undefined, icon: icon(BankIcon) }, run: go("accounts", a.account_id) })
   for (const g of gurus) entries.push({ item: { id: `guru:${g.id}`, group: "Gurus", label: g.name, icon: icon(UserGroupIcon) }, run: go("gurus", g.id) })
+  // Every stock held or named in a recent post opens its page.
+  const held = live.flatMap((a) => a.positions.map((p) => p.symbol))
+  const named = posts.status === "ready" ? posts.data.items.slice(0, POSTS).flatMap((post) => post.instructions.map((i) => i.symbol)) : []
+  for (const symbol of new Set([...held, ...named].filter(Boolean).map((s) => s.toUpperCase())))
+    entries.push({ item: { id: `stock:${symbol}`, group: "Stocks", label: symbol, icon: icon(ChartLineIcon) }, run: go("stock", symbol) })
   if (posts.status === "ready")
     for (const post of posts.data.items.slice(0, POSTS)) {
       const guru = guruName(gurus, post.guru_id)
@@ -133,7 +139,7 @@ function SearchResults({ live, old, setup, close }: Props & { close: () => void 
     <div className={styles.results}>
       <CommandPalette
         items={entries.map((entry) => entry.item)}
-        placeholder="Search accounts, gurus and posts"
+        placeholder="Search accounts, gurus, stocks and posts"
         autoFocus
         onClose={close}
         onSelect={(item) => {

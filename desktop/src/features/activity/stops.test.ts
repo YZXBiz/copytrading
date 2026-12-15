@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import type { DestinationActivity, OrderActivity, PostReading, SourceActivity } from "../../../shared/contract"
 import { guruAccountOutcomes } from "../gurus/model"
-import { bucketOf, skipReasons } from "./post-bucket"
+import { bucketOf, skipReasonsOf } from "./post-bucket"
 import { cardOutcome, orderOutcome } from "./outcome"
 import { callHeadline, headline, readAsLine } from "./reading"
 
@@ -57,10 +57,11 @@ describe("a stop post", () => {
     expect(readAsLine({ ...placed, reading })).toBe("Stop TQQQ at $50.95")
   })
 
-  it("counts as traded once its order is placed, and as traded when it fills", () => {
+  it("counts as traded once its order is placed, reading Stop placed until it fills", () => {
     expect(bucketOf(placed, NOW)).toBe("traded")
     expect(bucketOf(filled, NOW)).toBe("traded")
-    expect(cardOutcome(placed, NOW)).toMatchObject({ title: "Traded", tone: "positive" })
+    expect(cardOutcome(placed, NOW)).toMatchObject({ title: "Stop placed", tone: "positive" })
+    expect(cardOutcome(filled, NOW)).toMatchObject({ title: "Traded", tone: "positive" })
     expect(guruAccountOutcomes(placed, NOW)[0]).toMatchObject({ kind: "traded" })
   })
 
@@ -73,7 +74,7 @@ describe("a stop post", () => {
     expect(bucketOf(off, NOW)).toBe("skipped")
     expect(cardOutcome(off, NOW).title).toBe("Skipped")
     expect(cardOutcome(off, NOW).accounts[0]!.results[0]).toMatchObject({ headline: "Stop TQQQ at $50.95 not placed", note: "Following the guru's stops is off" })
-    expect(skipReasons([off], NOW)).toEqual([{ reason: "Following the guru's stops is off", count: 1 }])
+    expect(skipReasonsOf(off)).toEqual(["Following the guru's stops is off"])
     expect(guruAccountOutcomes(off, NOW)[0]).toMatchObject({ kind: "notTraded" })
   })
 
@@ -84,7 +85,7 @@ describe("a stop post", () => {
 
   it("does not tell about a stop that ended to make room for a sell or to be placed again", () => {
     const replaced = stopPost([dest({ stop_outcomes: ["order_linked"], orders: [stopOrder({ status: "canceled", cancel_reason: "stop_resized" }), stopOrder({ client_id: "stp-2", quantity: "6" })] })])
-    expect(cardOutcome(replaced, NOW)).toMatchObject({ title: "Traded" })
+    expect(cardOutcome(replaced, NOW)).toMatchObject({ title: "Stop placed" })
     expect(cardOutcome(replaced, NOW).accounts[0]!.results).toHaveLength(1)
   })
 })

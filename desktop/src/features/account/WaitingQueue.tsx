@@ -5,7 +5,7 @@ import { ReasoningBlock } from "@/components/arc/reasoning-block/reasoning-block
 import type { UndoToastHandle } from "@/components/arc/undo-toast/undo-toast"
 import { Clock01Icon } from "@/components/icons/Clock01Icon"
 import { Message01Icon } from "@/components/icons/Message01Icon"
-import { endOfTradingDay, untilText } from "@/features/activity/deadline"
+import { endOfTradingDay, expiresText } from "@/features/activity/deadline"
 import { PostPicture } from "@/features/activity/PostPicture"
 import { pictureOf, readableText } from "@/features/activity/reading"
 import { SymbolMark } from "@/features/stock/TickerLink"
@@ -63,7 +63,7 @@ export function WaitingQueue({
         drop(entries)
       }}
       onCommit={drop}
-      answer={(call) => ({ label: copyLabel(call), onRun: () => onCopy(call), disabled: !canCopy, reason: "Copying is off, so nothing can be placed yet." })}
+      answer={(call) => ({ label: copyLabel(call), onRun: () => onCopy(call), disabled: !canCopy, reason: "Copying is paused, so nothing can be placed yet." })}
       row={(call) => {
         const said = readableText(call.source)
         const symbol = call.calls[0]?.symbol ?? call.source.instructions[0]?.symbol
@@ -72,16 +72,16 @@ export function WaitingQueue({
           title: meaningOf(call),
           // The post is untrusted Discord text: rendered as text, never as HTML.
           subtitle: said ? `“${said}”` : "A picture",
-          time: untilText(endOfTradingDay(call.source.source_at), now),
-          detail: <CallDetail call={call} accountId={accountId} said={said} now={now} />,
+          time: expiresText(endOfTradingDay(call.source.source_at), now),
+          detail: <CallDetail call={call} accountId={accountId} said={said} />,
         }
       }}
     />
   )
 }
 
-/** What a waiting call says, what it means and why it waits, when it was posted and until when it can be answered. */
-function CallDetail({ call, accountId, said, now }: { call: WaitingCall; accountId: string; said: string; now: Date }) {
+/** What a waiting call says, its gain and why it waits, and when it was posted; its row above says what it means and when it expires. */
+function CallDetail({ call, accountId, said }: { call: WaitingCall; accountId: string; said: string }) {
   const picture = pictureOf(call.source)
   const gain = callGain(call)
   const why = whyWaits(call, accountId)
@@ -89,16 +89,14 @@ function CallDetail({ call, accountId, said, now }: { call: WaitingCall; account
     <div className={styles.callDetail}>
       {picture && !said ? <PostPicture attachment={picture} /> : <p className={styles.callPost}>{said ? `“${said}”` : "A picture"}</p>}
       <div className={styles.callFact}>
-        <h3 className={styles.callLabel}>What it means</h3>
-        <p className={styles.callMeaning}>
-          <span>{meaningOf(call)}</span>
-          {gain && <Badge tone={gain.change < 0 ? "danger" : "success"}>{gain.line}</Badge>}
-        </p>
+        {gain && (
+          <p className={styles.callMeaning}>
+            <Badge tone={gain.change < 0 ? "danger" : "success"}>{gain.line}</Badge>
+          </p>
+        )}
         {why && <ReasoningBlock status="done" variant="plain" title={why.headline} reasoning={why.note ? [{ text: why.note }] : []} model={{ name: "Why it waits", mark: <Clock01Icon width={16} height={16} /> }} />}
       </div>
-      <p className={styles.callWhen}>
-        Posted {dateTime(call.source.source_at)}. {untilText(endOfTradingDay(call.source.source_at), now)}.
-      </p>
+      <p className={styles.callWhen}>Posted {dateTime(call.source.source_at)}.</p>
     </div>
   )
 }

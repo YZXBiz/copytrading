@@ -2,6 +2,9 @@ import { useMemo, useState } from "react"
 import type { AccountOverviewPage } from "../../../shared/contract"
 import { RegionAlert } from "@/features/activity/RegionAlert"
 import { accountCopying, badgeTone, COPYING_TITLE } from "@/features/account/copying"
+import { sourceKey } from "@/features/account/post-rows"
+import { useSkippedCalls } from "@/features/account/skipped-calls"
+import type { PostFilter } from "@/features/activity/post-bucket"
 import { usePosts } from "@/features/activity/use-posts"
 import { dayWindow } from "@/features/activity/time"
 import { readClock } from "@/lib/clock"
@@ -12,11 +15,11 @@ import { GuruHeader } from "./GuruHeader"
 import { GuruKpis } from "./GuruKpis"
 import { GuruPostSheet } from "./GuruPostSheet"
 import { GuruTrendChart } from "./GuruTrendChart"
-import { type Guru, type PostFilter, TREND_RANGES, type TrendRange, buildFeed, guruHoldings, guruStats, trendRows } from "./model"
+import { type Guru, TREND_RANGES, type TrendRange, buildFeed, guruHoldings, guruStats, trendRows } from "./model"
 import styles from "./gurus.module.css"
 
 /**
- * One guru's page: header, four figures, the profit line against break-even, the breakdown beside the posts.
+ * One guru's page: header, four figures, what sales made (with the best and worst call under it), then the posts.
  * A chosen post opens in a drawer.
  */
 export function GuruPage({ guru, accounts, setUpAccountIds }: { guru: Guru; accounts: Loaded<AccountOverviewPage>; setUpAccountIds: Set<string> }) {
@@ -37,11 +40,14 @@ export function GuruPage({ guru, accounts, setUpAccountIds }: { guru: Guru; acco
     60_000,
   )
 
+  // A call the owner skipped is not waiting here either, as in Activity.
+  const skipped = useSkippedCalls()
   const dayStats = day.status === "ready" ? day.data.gurus.find((s) => s.guru_id === guru.id) : undefined
-  const feed = posts.status === "ready" ? buildFeed(guru.id, posts.items, dayStats, now) : null
-  const entries = useMemo(() => feed?.days.flatMap((d) => d.entries) ?? [], [posts.status === "ready" ? posts.items : null, dayStats]) // eslint-disable-line react-hooks/exhaustive-deps
+  const feed = posts.status === "ready" ? buildFeed(guru.id, posts.items, dayStats, now, (post) => skipped.has(sourceKey(post))) : null
+  const entries = useMemo(() => feed?.days.flatMap((d) => d.entries) ?? [], [posts.status === "ready" ? posts.items : null, dayStats, skipped]) // eslint-disable-line react-hooks/exhaustive-deps
   const opened = entries.find((e) => e.post.sequence === open)?.post
-  const holdings = accounts.status === "ready" ? guruHoldings(guru.id, accounts.data.items, setUpAccountIds) : undefined
+  // What is held in the chosen account only, as every other figure here: real and paper money are never added together.
+  const holdings = accounts.status === "ready" ? guruHoldings(guru.id, accounts.data.items, new Set(setUpAccountIds.has(accountId) ? [accountId] : [])) : undefined
   const more = posts.status === "ready" && posts.hasOlder
 
   const account = accounts.status === "ready" ? accounts.data.items.find((a) => a.account_id === accountId) : undefined
@@ -74,15 +80,11 @@ export function GuruPage({ guru, accounts, setUpAccountIds }: { guru: Guru; acco
           onRangeChange={setRange}
           onShowAll={() => setRange("all")}
           onRetry={performance.retry}
-        />
+        >
+          {performed && <GuruBreakdown performance={performed} accountId={accountId} />}
+        </GuruTrendChart>
       )}
-      <div className={styles.columns}>
-        {/* The posts run long; the breakdown stays in view beside them instead of leaving an empty column. */}
-        <div className={styles.sticky}>
-          <GuruBreakdown performance={performed} accountId={accountId} error={performance.status === "error" ? performance.error : null} onRetry={performance.retry} />
-        </div>
-        <GuruActivity guruName={guru.name} now={now} entries={entries} more={more} posts={posts} filter={filter} onFilterChange={setFilter} onOpen={setOpen} />
-      </div>
+      <GuruActivity guruName={guru.name} now={now} entries={entries} more={more} posts={posts} filter={filter} onFilterChange={setFilter} onOpen={setOpen} />
 
       <GuruPostSheet post={opened} guruName={guru.name} now={now} accounts={accounts.status === "ready" ? accounts.data.items : []} onClose={() => setOpen(null)} onChanged={() => posts.status === "ready" && posts.refresh()} />
     </div>

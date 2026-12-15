@@ -61,15 +61,15 @@ describe("waiting for you", () => {
 describe("the menu", () => {
   const labels = (r: Reading) => view(r, "balance").items.flatMap((i) => ("label" in i ? [i.label] : []))
   it("offers Pause while copying, Start while not, and opens the account that waits", () => {
-    expect(labels(reading())).toContain("Pause Copying")
-    expect(labels(reading({ status: status("paused") }))).toContain("Start Copying")
+    expect(labels(reading())).toContain("Pause all")
+    expect(labels(reading({ status: status("paused") }))).toContain("Start copying")
     const shown = view(reading({ posts: [waitingPost(1)] }), "balance")
     expect(shown.items).toContainEqual({ label: "1 waiting for you", action: "waiting" })
     expect(shown.waitingRoute).toBe("#/accounts/zhap")
   })
   it("cannot start while the engine is down, and shows no title for Dot only", () => {
     const down = reading({ engine: { state: "stopped", reason: "x" }, status: null })
-    expect(view(down, "balance").items).toContainEqual({ label: "Start Copying", enabled: false })
+    expect(view(down, "balance").items).toContainEqual({ label: "Start copying", enabled: false })
     expect(view(reading(), "dot").title).toBe("")
     expect(view(reading(), "balance").title).toBe("$2,681 ▼0.4%")
   })

@@ -75,7 +75,7 @@ export function connectionProblem(check: CapabilityCheck, modelName = ""): strin
     case "routing_change_pending":
       return "Posts are still being read or sent. Wait a moment, then check again."
     case "pause_before_configuration_change":
-      return "Pause copying before changing the setup."
+      return "Pause all before changing the setup."
     case ENGINE_UNAVAILABLE:
       return "CopyTrading couldn't run this check because its engine isn't answering. Wait for it to start, then try again."
     case "configuration_preflight_unavailable":
@@ -85,13 +85,13 @@ export function connectionProblem(check: CapabilityCheck, modelName = ""): strin
   }
 }
 
-/** What a check is about: "Discord", "Interpreter", "Alerts", an account by its name, or "Setup". */
+/** What a check is about: "Discord", "AI model", "Alerts", an account by its name, or "Setup". */
 export function checkTitle(check: CapabilityCheck): string {
   switch (check.name) {
     case "source":
       return "Discord"
     case "model":
-      return "Interpreter"
+      return "AI model"
     case "notification":
       return "Alerts"
     default:
@@ -112,7 +112,7 @@ export function checkDetail(check: CapabilityCheck, modelName = ""): string | nu
       return answered ? `${isProvider(name!) ? PROVIDER_TITLES[name] : name} answered as ${answered}` : null
     }
     case "broker":
-      return check.environment === "live" ? "Alpaca live account found" : "Alpaca paper account found"
+      return check.environment === "live" ? "Live account found" : "Paper account found"
     default:
       return null
   }

@@ -27,7 +27,7 @@ export function captureWindow(window: BrowserWindow, dir: string, name: string, 
     // COPYTRADING_CAPTURE_FILLS=<n>: n fills arrive together, as copied orders filling would send them.
     // COPYTRADING_CAPTURE_HOVER=<x,y>@<frame>: the pointer moves there at that frame, for what opens under it.
     const fills = Number(process.env.COPYTRADING_CAPTURE_FILLS)
-    for (let i = 1; i <= fills; i++) window.webContents.send(CHANNELS.fill, { title: `Order filled ${i}`, body: `Bought ${i}.5 shares of SOXL at $4${i}.20`, route: "#/accounts/zhap-account-2" })
+    for (let i = 1; i <= fills; i++) window.webContents.send(CHANNELS.fill, { title: `Bought ${i}.5 shares of SOXL at $4${i}.20`, body: "From 赵哥's post · zhap-account-2", route: "#/accounts/zhap-account-2" })
     const [at, hoverFrame = "1"] = (process.env.COPYTRADING_CAPTURE_HOVER ?? "").split("@")
     const hover = at ? at.split(",").map(Number) : null
     // COPYTRADING_CAPTURE_SCRIPT: page script to run first, for a panel that needs more than one press; its effects get a moment to show.

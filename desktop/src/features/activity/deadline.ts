@@ -38,14 +38,14 @@ function deadlineWhen(deadline: Date, now: Date, timeZone: string | undefined): 
   return { when: deadline.toLocaleDateString("en-US", { weekday: "short", timeZone }), clock }
 }
 
-/** "Deadline today: 5:00 PM PST", "Deadline tomorrow: 5:00 PM PST", or "Deadline on Fri 5:00 PM PST" further out. */
+/** "Today, 5:00 PM PST", "Tomorrow, 5:00 PM PST", or "Fri, 5:00 PM PST" further out: the value under a "Copy by" label. */
 export function deadlineText(deadline: Date, now: Date, timeZone?: string): string {
   const { when, clock } = deadlineWhen(deadline, now, timeZone)
-  return when === "today" || when === "tomorrow" ? `Deadline ${when}: ${clock}` : `Deadline on ${when} ${clock}`
+  return `${when.charAt(0).toUpperCase()}${when.slice(1)}, ${clock}`
 }
 
-/** The deadline alone, for a card with no room for the word: "Until 5:00 PM PST", "Until tomorrow 5:00 PM PST", "Until Fri 5:00 PM PST". */
-export function untilText(deadline: Date, now: Date, timeZone?: string): string {
+/** When a waiting call stops being answerable, for a row with little room: "Expires 5:00 PM PST", "Expires tomorrow 5:00 PM PST", "Expires Fri 5:00 PM PST". */
+export function expiresText(deadline: Date, now: Date, timeZone?: string): string {
   const { when, clock } = deadlineWhen(deadline, now, timeZone)
-  return when === "today" ? `Until ${clock}` : `Until ${when} ${clock}`
+  return when === "today" ? `Expires ${clock}` : `Expires ${when} ${clock}`
 }

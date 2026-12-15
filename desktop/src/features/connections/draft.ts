@@ -8,6 +8,7 @@ import type {
   TradingRoute,
 } from "../../../shared/contract"
 import { acceptsBaseUrl, baseUrlProblem } from "../../../shared/providers"
+import { POSITION_LIMITS, TIMING_LIMITS, draftFromPolicy, limitErrors } from "../account/limits"
 
 // The setup as the owner edits it: text fields, typed keys, nothing saved. `buildConfiguration` turns it into the
 // configuration the engine validates, the way ConnectionsDraft.submission() and AppModel.validateTradingConfiguration do.
@@ -232,9 +233,9 @@ export async function buildConfiguration(draft: SetupDraft): Promise<TradingConf
   const channels = split(draft.channels)
   if (!channels.length) throw new SetupProblem("Enter at least one Discord channel ID in Connections.")
   const model = draft.model.trim()
-  if (!model) throw new SetupProblem("Enter a model name under Interpreter in Connections.")
+  if (!model) throw new SetupProblem("Enter a model name under AI model in Connections.")
   const addressProblem = baseUrlProblem(draft.provider, draft.base_url)
-  if (addressProblem) throw new SetupProblem(`${addressProblem} Fix it under Interpreter in Connections.`)
+  if (addressProblem) throw new SetupProblem(`${addressProblem} Fix it under AI model in Connections.`)
   if (!draft.accounts.length) throw new SetupProblem("Add a broker account in Connections.")
   if (!draft.gurus.length) throw new SetupProblem("Add a guru to copy in Connections.")
 
@@ -244,6 +245,12 @@ export async function buildConfiguration(draft: SetupDraft): Promise<TradingConf
   }
   if (new Set(ids).size !== ids.length || ids.length !== draft.accounts.length) {
     throw new SetupProblem("Each broker account needs a different name.")
+  }
+  // The limit fields keep what was typed, so a value the engine would refuse is named here, as Edit limits names it.
+  for (const account of draft.accounts) {
+    const [key, problem] = Object.entries(limitErrors(draftFromPolicy(account.policy)))[0] ?? []
+    const title = [...POSITION_LIMITS, ...TIMING_LIMITS].find((f) => f.key === key)?.title
+    if (problem) throw new SetupProblem(`${title} in ${account.name.trim()}: ${problem}`)
   }
 
   const profiles = new Map<string, TradingConfiguration["profiles"][number]>()
@@ -257,7 +264,7 @@ export async function buildConfiguration(draft: SetupDraft): Promise<TradingConf
     if (!name || length(name) > 100 || length(playbook) > PLAYBOOK_MAX_LENGTH) {
       throw new SetupProblem(
         name
-          ? `Each guru needs a name of up to 100 characters and a playbook under ${PLAYBOOK_MAX_LENGTH.toLocaleString("en-US")} characters.`
+          ? `Each guru needs a name of up to 100 characters and reading rules under ${PLAYBOOK_MAX_LENGTH.toLocaleString("en-US")} characters.`
           : "Each guru needs a name.",
       )
     }

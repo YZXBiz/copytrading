@@ -9,11 +9,9 @@ import { navigate } from "@/features/shell/route"
 import { type ActivityRow, matches } from "./activity-rows"
 import { activityColumns, tableRow } from "./activity-columns"
 import { PostFeed, type PostFeedEntry } from "./PostFeed"
-import { BUCKETS, BUCKET_LABEL, type Bucket } from "./post-bucket"
+import { POST_TABS, type PostFilter } from "./post-bucket"
 import styles from "./activity.module.css"
 
-export type PostFilter = "all" | Bucket
-const FILTERS: { value: PostFilter; label: string }[] = [{ value: "all", label: "All posts" }, ...BUCKETS.map((b) => ({ value: b, label: BUCKET_LABEL[b] }))]
 const VIEWS = [
   { value: "feed", label: "Feed" },
   { value: "table", label: "Table" },
@@ -21,7 +19,7 @@ const VIEWS = [
 /** Table rows drawn at first and per press of "Show more". */
 const STEP = 30
 
-/** Guru posts newest first, as a feed by day or as a table to sort and search; a post opens beside them. */
+/** The day's guru posts newest first, as a feed or as a table to sort and search; a post opens beside them. */
 export function ActivityPosts({
   rows,
   now,
@@ -30,7 +28,6 @@ export function ActivityPosts({
   onAccountChange,
   filter,
   onFilterChange,
-  older,
 }: {
   rows: ActivityRow[]
   now: Date
@@ -39,8 +36,6 @@ export function ActivityPosts({
   onAccountChange: (id: string | null) => void
   filter: PostFilter
   onFilterChange: (filter: PostFilter) => void
-  /** Reads posts older than the ones loaded, when there are some. */
-  older: { loading: boolean; show: () => void } | null
 }) {
   const [view, setView] = useState("feed")
   const [query, setQuery] = useState("")
@@ -63,7 +58,9 @@ export function ActivityPosts({
   }, [kept, count, sort])
   const choices = [{ value: "all", label: "All accounts" }, ...accountIds.map((id) => ({ value: id, label: id }))]
 
-  const clear = (
+  const clear = rows.length === 0 ? (
+    <EmptyState title="No posts this day" description="Choose another day above." />
+  ) : (
     <EmptyState
       title="No posts match"
       description="Try another word, filter or account."
@@ -105,12 +102,11 @@ export function ActivityPosts({
         <PostFeed
           entries={entries}
           now={now}
-          filters={FILTERS}
+          filters={POST_TABS}
           filter={filter}
           onFilterChange={(value) => onFilterChange(value as PostFilter)}
           onOpen={open}
           resetKey="activity"
-          older={older}
           empty={clear}
           title="Guru posts"
         />
@@ -118,7 +114,7 @@ export function ActivityPosts({
         <div className={styles.tablePanel}>
           <header>
             <h2>Guru posts</h2>
-            <SegmentedControl label="Filter posts" options={FILTERS} value={filter} onValueChange={(value) => onFilterChange(value as PostFilter)} />
+            <SegmentedControl label="Filter posts" options={POST_TABS} value={filter} onValueChange={(value) => onFilterChange(value as PostFilter)} />
           </header>
           <div className={styles.tableScroll}>
             <SortableDataTable
@@ -132,19 +128,11 @@ export function ActivityPosts({
               itemName={{ one: "post", other: "posts" }}
             />
           </div>
-          {(kept.length > count || older) && (
+          {kept.length > count && (
             <div className={styles.more}>
-              {kept.length > count ? (
-                <Button variant="secondary" size="sm" onClick={() => setCount(count + STEP)}>
-                  Show more
-                </Button>
-              ) : (
-                older && (
-                  <Button variant="secondary" size="sm" loading={older.loading} onClick={older.show}>
-                    Show older
-                  </Button>
-                )
-              )}
+              <Button variant="secondary" size="sm" onClick={() => setCount(count + STEP)}>
+                Show more
+              </Button>
             </div>
           )}
         </div>

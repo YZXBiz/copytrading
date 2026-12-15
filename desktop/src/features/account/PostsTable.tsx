@@ -11,7 +11,7 @@ import SegmentedControl from "@/components/arc/segmented-control/segmented-contr
 import { Skeleton } from "@/components/arc/skeleton/skeleton"
 import SortableDataTable from "@/components/arc/sortable-data-table/sortable-data-table"
 import type { UndoToastHandle } from "@/components/arc/undo-toast/undo-toast"
-import { endOfTradingDay, untilText } from "@/features/activity/deadline"
+import { endOfTradingDay, expiresText } from "@/features/activity/deadline"
 import { PostPicture } from "@/features/activity/PostPicture"
 import { pictureOf, readableText } from "@/features/activity/reading"
 import { navigate } from "@/features/shell/route"
@@ -21,6 +21,7 @@ import styles from "./account.module.css"
 import { type OutcomeTone } from "./model"
 import { type PostFilter, type PostTableRow, POST_FILTERS, postRows, sourceKey } from "./post-rows"
 import { RegionNote } from "./RegionNote"
+import { unskipCalls } from "./skipped-calls"
 import { type WaitingCall, callGain } from "./waiting"
 import { WaitingQueue } from "./WaitingQueue"
 
@@ -105,7 +106,17 @@ export function PostsTable({
       sortable: false,
       width: 230,
       render: (_: unknown, { row }: Row) => {
-        if (!row.meaning) return <span className={styles.muted}>None</span>
+        if (!row.meaning) return <span className={styles.muted}>{row.post.decision === "ignore" ? "Not a trade" : "None"}</span>
+        // A skip places nothing, so until the call expires it can come back to the queue.
+        if (row.skipped)
+          return (
+            <span className={styles.meaning}>
+              <span className={styles.meaningText}>{row.meaning}</span>
+              <Button type="button" size="sm" variant="secondary" onClick={() => unskipCalls([sourceKey(row.post)])}>
+                Bring back
+              </Button>
+            </span>
+          )
         const gain = row.call ? callGain(row.call) : null
         return (
           <span className={styles.meaning}>
@@ -134,7 +145,7 @@ export function PostsTable({
       render: (_: unknown, { row }: Row) => (
         <span className={styles.time}>
           <span>{dateTime(row.post.source_at)}</span>
-          {row.call && <span className={styles.muted}>{untilText(endOfTradingDay(row.call.source.source_at), now)}</span>}
+          {row.call && <span className={styles.muted}>{expiresText(endOfTradingDay(row.call.source.source_at), now)}</span>}
         </span>
       ),
     },
@@ -150,14 +161,15 @@ export function PostsTable({
           <div className={styles.metaRow}>
             <p className={styles.panelMeta}>{calls.length === 0 ? "Nothing is waiting for you" : calls.length === 1 ? "1 waiting for you" : `${calls.length} waiting for you`}</p>
             {calls.length > 1 && (
-              <Button type="button" size="sm" variant="ghost" onClick={() => calls.forEach((call) => queue.current?.remove(sourceKey(call.source), "skip"))}>
+              <Button type="button" size="sm" variant="secondary" onClick={() => calls.forEach((call) => queue.current?.remove(sourceKey(call.source), "skip"))}>
                 Skip all
               </Button>
             )}
           </div>
         </div>
         <div className={styles.tools}>
-          <SearchField
+          <span className={styles.quietLabel}>
+            <SearchField
             label="Search posts"
             value={query}
             onValueChange={(value) => {
@@ -165,7 +177,8 @@ export function PostsTable({
               setPage(1)
             }}
             placeholder="Search posts"
-          />
+            />
+          </span>
           <SegmentedControl
             label="Filter posts"
             value={filter}

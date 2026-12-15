@@ -15,14 +15,11 @@ export interface TextField {
   hint: string
   /** A dollar amount or percent, kept as the decimal string the engine takes. */
   min: "positive" | "zero"
-  /** What one press of a stepper adds. */
-  step: number
 }
 export interface CountField {
   key: CountKey
   title: string
   hint: string
-  step: number
 }
 export interface FlagField {
   key: FlagKey
@@ -31,12 +28,12 @@ export interface FlagField {
 }
 
 export const POSITION_LIMITS: TextField[] = [
-  { key: "max_order_usd", title: "Largest single buy", hint: "The most one buy spends, and what a call with no size buys.", min: "positive", step: 10 },
-  { key: "max_symbol_usd", title: "Maximum per stock", hint: "Shares CopyTrading bought. Your own aren't counted.", min: "positive", step: 10 },
-  { key: "max_total_usd", title: "Maximum total exposure", hint: "Every stock CopyTrading bought. Your own aren't counted.", min: "positive", step: 10 },
-  { key: "daily_loss_cap_usd", title: "Daily loss cap", hint: "Stops buying for the day. Still sells.", min: "positive", step: 10 },
-  { key: "max_above_signal_pct", title: "Maximum above signal price (%)", hint: "0 means never more than the guru paid.", min: "zero", step: 0.5 },
-  { key: "max_below_signal_pct", title: "Lowest sell price (% under the guru's)", hint: "A sell waits at this price or better until it fills.", min: "zero", step: 0.5 },
+  { key: "max_order_usd", title: "Largest single buy", hint: "The most one buy spends, and what a call with no size buys.", min: "positive" },
+  { key: "max_symbol_usd", title: "Maximum per stock", hint: "Shares CopyTrading bought. Your own aren't counted.", min: "positive" },
+  { key: "max_total_usd", title: "Maximum in total", hint: "Every stock CopyTrading bought. Your own aren't counted.", min: "positive" },
+  { key: "daily_loss_cap_usd", title: "Daily loss cap", hint: "Stops buying for the day. Still sells.", min: "positive" },
+  { key: "max_above_signal_pct", title: "Highest buy price (% over the guru's)", hint: "0 means never more than the guru paid.", min: "zero" },
+  { key: "max_below_signal_pct", title: "Lowest sell price (% under the guru's)", hint: "A sell waits at this price or better until it fills.", min: "zero" },
 ]
 
 /** The four dollar limits the sheet always shows; every other limit sits under More limits. */
@@ -44,9 +41,9 @@ export const MAIN_LIMITS = POSITION_LIMITS.filter((f) => f.key.endsWith("_usd"))
 export const MORE_POSITION_LIMITS = POSITION_LIMITS.filter((f) => !f.key.endsWith("_usd"))
 
 export const TIMING_LIMITS: CountField[] = [
-  { key: "max_entries_per_day", title: "Entries per day", hint: "Sells don't count.", step: 1 },
-  { key: "max_signal_age_seconds", title: "Maximum signal age (seconds)", hint: "Older buys aren't copied. A sell always is.", step: 5 },
-  { key: "order_timeout_seconds", title: "Order timeout (seconds)", hint: "An unfilled buy is cancelled. A sell keeps waiting.", step: 5 },
+  { key: "max_entries_per_day", title: "Buys per day", hint: "Sells don't count." },
+  { key: "max_signal_age_seconds", title: "Oldest post to copy (seconds)", hint: "Older buys aren't copied. A sell always is." },
+  { key: "order_timeout_seconds", title: "Order timeout (seconds)", hint: "An unfilled buy is cancelled. A sell keeps waiting." },
 ]
 
 export const FOLLOW_STOPS_TITLE = "Follow the guru's stops"
@@ -55,14 +52,14 @@ export const FOLLOW_STOPS_HINT = "Places a stop order when the guru posts one. R
 export const BEHAVIORS: FlagField[] = [
   { key: "extended_hours", title: "Trade in extended hours", hint: "4:00 AM–9:30 AM and 4:00 PM–8:00 PM New York time, with limit orders." },
   { key: "overnight", title: "Trade overnight", hint: "8:00 PM–4:00 AM New York time. Needs extended hours." },
-  { key: "copy_exits", title: "Copy exits", hint: "Off means you sell copied shares yourself." },
+  { key: "copy_exits", title: "Copy sells", hint: "Off means you sell copied shares yourself." },
   { key: "approve_orders", title: "Ask me before sending orders", hint: "Each order waits for your approval." },
   { key: "follow_stops", title: FOLLOW_STOPS_TITLE, hint: FOLLOW_STOPS_HINT },
 ]
 
 export const RECOVERY_HINT: Record<RecoveryPreference, string> = {
   automatic: "Buys again once its checks pass.",
-  manual: "Buys wait until you resume them.",
+  manual: "Buys wait until you start them again on this account's page.",
 }
 export const RECOVERY_TITLE: Record<RecoveryPreference, string> = { manual: "Wait for me", automatic: "Carry on by itself" }
 
@@ -83,8 +80,8 @@ export function draftFromPolicy(policy: AccountPolicy): LimitsDraft {
   } as LimitsDraft
 }
 
-/** Overnight runs only with extended hours, so turning those off ends it too and turning it on starts them. */
-export function setFlag(draft: LimitsDraft, key: FlagKey, on: boolean): LimitsDraft {
+/** Overnight runs only with extended hours, so turning those off ends it too and turning it on starts them. Works on a draft or a saved policy. */
+export function setFlag<T extends Partial<Record<FlagKey, boolean>>>(draft: T, key: FlagKey, on: boolean): T {
   const next = { ...draft, [key]: on }
   if (key === "extended_hours" && !on) next.overnight = false
   if (key === "overnight" && on) next.extended_hours = true

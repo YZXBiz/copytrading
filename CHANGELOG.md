@@ -4,7 +4,7 @@ User-visible changes for each release are recorded here. Every GitHub release's 
 
 ## 0.1.0-beta.13 — developer preview
 
-Copying that comes back by itself, a screen that says when it is off, and older setups carried over.
+Copying that comes back by itself, a screen that says when it is off, one set of words for every button, and older setups carried over.
 
 - **Copying comes back by itself.** After a reboot, a crash or a quit, copying starts again at launch when it was on before. The app can open at login and restarts its engine after a crash. A live account set to **Carry on by itself** resumes too; one set to **Wait for me** still waits, and the update dialog names it before you agree. An account whose buys you paused stays paused.
 - **Copying off is said on every page.** A line above every page says copying is off and since when, with **Start copying**; a problem that stopped it gets the same line with a link to where it is fixed. **Pause all** is in the top bar, the menu bar reads "Paused", and ⌥⌘P pauses or starts with the same confirmation as the buttons.
@@ -17,6 +17,13 @@ Copying that comes back by itself, a screen that says when it is off, and older 
 - **Alerts when a call starts waiting.** One macOS notification per call, in the account page's words; clicking it opens the account. Telegram alerts can be set up in Connections (optional).
 - **Alpaca's reason on a refused order.** A refused order shows what Alpaca said (not enough buying power, an asset that can't be traded) instead of only "HTTP 403".
 - **Plainer words and labels.** Holdings say "Value" and "since bought"; the account card, the limits sheet and the confirmations use one set of limit names; limit usage is a plain bar; Getting Started's buttons are named for their steps; Connections says "Check again" on a row that already passed; the backup screens are in plain words; the assistant uses the app's words and has **Ask again** when an answer does not arrive. A **Help** menu opens the guide and the issue tracker.
+- **One set of words.** **Pause all** and **Start copying** stop and start everything; **Pause buys** and **Resume buys** are for one account. The menu bar, search, the footer, alerts, the Assistant and the reasons a call was skipped all use them, and the same limit names as **Edit limits**.
+- **Activity is one day at a time.** Arrows step to the day before and after. The four count tiles, the 30-day chart and the outcome flow chart are gone; the day's sentence and its posts are the page. A post's steps are a plain list with times, and a stop resting at Alpaca reads "Stop placed".
+- **The same five tabs for posts everywhere.** All, Waiting, Traded, Skipped and Ignored on Activity, the account page and a guru's page. A call you skipped has **Bring back** until it expires.
+- **A paused account says why.** The alert names the account, since when and why, and opens it. Rejected keys get **Update keys**, which opens that account in Connections. If copying could not start again at launch, the line above the page says why, and a reminder comes once a day while it stays paused.
+- **Guru pages in plain figures.** "Made so far" and "Held now" for one account at a time, and **Stop copying this guru** opens their sheet in Connections.
+- **Copying a call yourself.** Sell sizes are a quarter, half, three quarters and all, with the guru's own share preselected. A price far from the market is flagged before you send.
+- **Fixed:** a dollar or percent limit typed in **Edit limits** was rounded to the stepper's step, so $237 saved as $240 and 0.25% as 0.5%. What you type is what is saved.
 - **Fixed:** approving a start request, and **Start copying** on an account page, did nothing after a restart.
 - **Fixed:** a forwarding bot's late batch was dated by when Discord got it, so old buys were copied as fresh. Posts are dated by the guru's own time.
 - **Fixed:** a ticker spelled letter by letter ("t q q q") was refused; a late post of only buys stayed pending forever instead of being skipped.

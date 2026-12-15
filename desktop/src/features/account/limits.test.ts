@@ -81,6 +81,9 @@ describe("overnight needs extended hours", () => {
     expect(setFlag(overnight, "extended_hours", false)).toMatchObject({ extended_hours: false, overnight: false })
     expect(setFlag({ ...draftFromPolicy(policy), extended_hours: false }, "overnight", true)).toMatchObject({ extended_hours: true, overnight: true })
   })
+  it("does the same on a saved policy, as Connections edits it", () => {
+    expect(setFlag({ ...policy, extended_hours: true, overnight: true }, "extended_hours", false)).toEqual({ ...policy, extended_hours: false, overnight: false })
+  })
 })
 
 describe("limitErrors", () => {

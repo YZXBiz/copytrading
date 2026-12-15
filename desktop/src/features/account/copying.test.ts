@@ -49,7 +49,7 @@ describe("accountCopying", () => {
     expect(accountCopying(account({ readiness: "processing_stopped" }), status("running")).word).toBe("paused")
   })
 
-  it("is sells only when the owner paused buys or a restart waits for them", () => {
+  it("is buys paused when the owner paused buys or a restart waits for them", () => {
     expect(accountCopying(account({ entry_permission: "paused" }), status("running"))).toMatchObject({
       word: "sellsOnly",
       detail: "You paused new buys; sells still go through",

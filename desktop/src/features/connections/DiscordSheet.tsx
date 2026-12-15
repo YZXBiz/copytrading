@@ -27,7 +27,7 @@ export function DiscordSheet({ onClose }: { onClose: () => void }) {
       <div className={styles.fields}>
         <TextField
           label="Channel IDs"
-          hint="The channel each guru posts in. Separate several with commas."
+          hint="In Discord, turn on Developer Mode, then right-click a channel and choose Copy Channel ID. Separate several with commas."
           value={draft.channels}
           onChange={(channels) => edit((d) => ({ ...d, channels }))}
           placeholder="1517754775674949742"
@@ -35,7 +35,7 @@ export function DiscordSheet({ onClose }: { onClose: () => void }) {
         />
         <TextField
           label="Discord token"
-          hint={saved ? "Kept encrypted on this Mac. Leave blank to keep the saved token." : "Kept encrypted on this Mac, never in the setup file."}
+          hint={saved ? "Kept encrypted on this Mac. Leave blank to keep the saved token." : "Open discord.com/app in a browser, press ⌥⌘I, choose Network, click a request named messages, and copy its authorization value. Kept encrypted on this Mac."}
           value={draft.discord_token}
           onChange={(discord_token) => edit((d) => ({ ...d, discord_token }))}
           type="password"

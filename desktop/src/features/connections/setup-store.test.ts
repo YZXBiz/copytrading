@@ -373,7 +373,7 @@ describe("learnPlaybook", () => {
     edit((d) => ({ ...d, discord_token: "t", provider: "deepseek", provider_api_key: "k" }))
     const result = await learnPlaybook(setupState().draft.gurus[0]!.uid)
     expect(calls.filter((c) => c === "setSecrets" || c === "learnGuruPlaybook")).toEqual(["setSecrets", "setSecrets", "learnGuruPlaybook"])
-    expect(result).toEqual({ ok: true, text: "Read 12 posts with deepseek-flash. Short calls. The playbook is drafted; read it over before you start copying." })
+    expect(result).toEqual({ ok: true, text: "Read 12 posts with deepseek-flash. Short calls. The reading rules are drafted; read them over before you start copying." })
     expect(setupState().draft.gurus[0]!.playbook).toBe("买 X")
   })
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import type { AccountOverview, MarketQuote } from "../../../shared/contract"
 import { decText } from "./decimal"
-import { canQuote, holdings, isLive, livePrice, quoteDetail, quotePrice, quoteProblem } from "./quote"
+import { canQuote, guruGap, holdings, isLive, livePrice, quoteDetail, quotePrice, quoteProblem } from "./quote"
 
 const NOW = new Date("2026-11-03T16:30:00Z")
 const quote = (over: Partial<MarketQuote> = {}): MarketQuote => ({ feed: "iex", bid: "40.10", ask: "40.20", timestamp: "2026-11-03T16:29:00Z", ...over })
@@ -14,6 +14,13 @@ describe("quote", () => {
     expect(canQuote("")).toBe(false)
     expect(canQuote("soxs")).toBe(false)
     expect(canQuote("1X")).toBe(false)
+  })
+
+  it("names a guru's price far from a live quote", () => {
+    expect(guruGap("7.95", quote(), false, NOW)).toBe("80% below market")
+    expect(guruGap("45", quote(), false, NOW)).toBe("12% above market")
+    expect(guruGap("41", quote(), false, NOW)).toBeNull()
+    expect(guruGap("7.95", quote({ timestamp: "2026-11-03T16:27:00Z" }), false, NOW)).toBeNull()
   })
 
   it("pays the ask and gets the bid, from the other side when the book has one", () => {

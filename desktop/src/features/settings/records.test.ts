@@ -23,6 +23,7 @@ describe("recordSummary", () => {
     expect(recordSummary(account("a"))).toBe("Alpaca paper account ending 0f11\nNo copied shares")
     expect(recordSummary(account("a", { environment: "live", positions: [position(1), position(1)] }))).toBe("Alpaca live account ending 0f11\n2 copied buys")
     expect(recordSummary(account("a", { positions: [position(1)] }))).toBe("Alpaca paper account ending 0f11\n1 copied buy")
+    expect(recordSummary(account("a", { broker_identity: "" }))).toBe("Alpaca paper account\nNo copied shares")
   })
 
   it("adds when it was last active, never as a raw timestamp", () => {

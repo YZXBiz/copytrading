@@ -1,4 +1,4 @@
-import { useMemo } from "react"
+import { type ReactNode, useMemo } from "react"
 import { ChartLineIcon } from "@/components/icons/ChartLineIcon"
 import { Button } from "@/components/arc/button/button"
 import { EmptyState } from "@/components/arc/empty-state/empty-state"
@@ -15,7 +15,7 @@ const day = (key: string) => monthDay(`${key}T12:00:00Z`)
 const axisMoney = (value: number) => `${value < 0 ? "−" : ""}$${Math.abs(value).toLocaleString("en-US", { notation: "compact", maximumFractionDigits: 1 })}`
 const RANGES = TREND_RANGES.map((r) => ({ value: r.value, label: r.label }))
 
-/** The guru's cumulative realized profit by day against break-even, over the range chosen. */
+/** What the guru's sales made, added up by day against break-even, over the range chosen; `children` (the best and worst call) under it. */
 export function GuruTrendChart({
   rows,
   state,
@@ -25,6 +25,7 @@ export function GuruTrendChart({
   onRangeChange,
   onShowAll,
   onRetry,
+  children,
 }: {
   rows: TrendRow[]
   state: { status: "loading" } | { status: "error"; error: string } | { status: "ready" }
@@ -35,12 +36,13 @@ export function GuruTrendChart({
   onRangeChange: (range: TrendRange) => void
   onShowAll: () => void
   onRetry: () => void
+  children?: ReactNode
 }) {
   const up = (rows.at(-1)?.value ?? 0) >= 0
   const color = up ? "var(--success)" : "var(--danger)"
   const series = useMemo(
     () => [
-      { key: "realized", label: "Realized", color, area: true },
+      { key: "realized", label: "Made so far", color, area: true },
       { key: "breakeven", label: "Break-even", color: "var(--text-muted)", dashed: true, area: false },
     ],
     [color],
@@ -55,8 +57,8 @@ export function GuruTrendChart({
     <section className={styles.panel} aria-labelledby="realized-title">
       <div className={styles.panelHeader}>
         <div className={styles.panelHead}>
-          <h2 id="realized-title">Realized P&amp;L</h2>
-          <p>Cumulative profit by day against break-even</p>
+          <h2 id="realized-title">Made so far</h2>
+          <p>What sales made, added up by day</p>
         </div>
         <SegmentedControl label="Chart range" options={RANGES} value={range} onValueChange={(value) => onRangeChange(value as TrendRange)} />
       </div>
@@ -80,13 +82,14 @@ export function GuruTrendChart({
         <LineChart
           data={data}
           series={series}
-          label={`Realized profit by day, ${formatSignedUsd(rows.at(-1)!.value)} to date`}
+          label={`Made so far by day, ${formatSignedUsd(rows.at(-1)!.value)} to date`}
           height={260}
           categoryLabel="Day"
           formatTick={axisMoney}
           formatValue={(value) => formatSignedUsd(value)}
         />
       )}
+      {state.status === "ready" && children}
     </section>
   )
 }

@@ -1,11 +1,13 @@
-// Times as a person reads them on a post: to the second, since calls land seconds apart.
+// Times as a person reads them on a post: to the minute. A post's steps, seconds apart, keep their seconds (`stepTime`).
 
-/** Nov 3, 1:41:33 PM */
-export const postTime = (iso: string) =>
-  new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" })
+/** Nov 3, 1:41 PM */
+export const postTime = (iso: string) => new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
 
-/** 1:41:33 PM */
-export const clockTime = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", second: "2-digit" })
+/** 1:41 PM */
+export const clockTime = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
+
+/** 1:41:33 PM: one step of a post, where steps land seconds apart. */
+export const stepTime = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", second: "2-digit" })
 
 const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate())
 
