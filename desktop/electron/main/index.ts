@@ -1,8 +1,8 @@
 import { join } from "node:path"
-import { BrowserWindow, Menu, Notification, app, dialog, ipcMain, nativeTheme, protocol, safeStorage, session } from "electron"
+import { BrowserWindow, Menu, Notification, app, dialog, ipcMain, nativeTheme, protocol, safeStorage, session, shell } from "electron"
 import { autoUpdater } from "electron-updater"
-import { CHANNELS, type EngineState, type FillAlert, type Theme } from "../../shared/contract"
-import { ASSISTANT_EVENT, ASSISTANT_SHORTCUT, SCREEN_SHORTCUTS } from "../../shared/shortcuts"
+import { CHANNELS, type EngineState, type FillAlert, type Theme, type TradingStatus } from "../../shared/contract"
+import { ASSISTANT_EVENT, ASSISTANT_SHORTCUT, COPYING_SHORTCUT, SCREEN_SHORTCUTS } from "../../shared/shortcuts"
 import { AgentAccessStore } from "./agents/access"
 import { AgentAccessController } from "./agents/controller"
 import { AlertMonitor } from "./alerts/monitor"
@@ -18,6 +18,7 @@ import { fixtureApi, seedFixturePictures } from "./fixtures"
 import { moveKeychainSecrets, securityReader } from "./keychain-move"
 import { LOGO_SCHEME, LogoCache } from "./logos"
 import { MenuBar } from "./menubar/menubar"
+import { toggleAction } from "./menubar/words"
 import { PICTURE_SCHEME, PictureIndex } from "./pictures"
 import { Prefs } from "./prefs"
 import { AccountReaders } from "./readers"
@@ -26,7 +27,7 @@ import { ResumeMarker, resumeCopying, waitsForOwner } from "./resume"
 import { SecretStore, redact, redactState } from "./secrets"
 import { SetupFile } from "./setup-file"
 import { upgradeSavedSetup } from "./setup-upgrade"
-import { CHECK_EVERY_MS, Updates } from "./update"
+import { CHECK_EVERY_MS, HELP_URL, ISSUES_URL, Updates } from "./update"
 
 // COPYTRADING_CAPTURE_DIR + COPYTRADING_CAPTURE_NAME: save PNGs of the window and quit (npm run capture).
 // COPYTRADING_CAPTURE_HASH opens a screen, for example #/gurus.
@@ -354,9 +355,18 @@ function buildAppMenu(checkForUpdates?: () => void): void {
           ...SCREEN_SHORTCUTS.filter((s) => s.key !== ",").map((s) => ({ label: s.title, accelerator: `Command+${s.key}`, click: () => openWindow(s.hash) })),
           { type: "separator" },
           { label: "Assistant", accelerator: `Command+${ASSISTANT_SHORTCUT.toUpperCase()}`, click: assistant },
+          { type: "separator" },
+          { label: "Pause or Start Copying", accelerator: COPYING_SHORTCUT.accelerator, click: () => void toggleCopying() },
         ],
       },
       { role: "windowMenu" },
+      {
+        role: "help",
+        submenu: [
+          { label: "CopyTrading Help", click: () => void shell.openExternal(HELP_URL) },
+          { label: "Report a problem", click: () => void shell.openExternal(ISSUES_URL) },
+        ],
+      },
     ]),
   )
 }
@@ -422,6 +432,21 @@ async function report(what: string, result: { ok: boolean; error?: string; cance
   if (!result.ok && !result.cancelled) await sheet({ type: "error", message: what, detail: result.error })
 }
 
+// Pause all and Start copying's own requests, so main asks with the same native confirmations the window's buttons show.
+const pauseCopying = async () => report("Copying did not pause", await api.act("pauseTrading", undefined))
+const startCopying = async () => report("Copying did not start", await api.act("startCopying", undefined))
+
+/** ⌥⌘P: Pause while copying runs, Start while it is off, decided by the engine's own reading as the menu bar item's toggle is. */
+async function toggleCopying(): Promise<void> {
+  const engine = publicState()
+  const status = engine.state === "running" ? await api.read("getStatus", undefined).catch(() => null) : null
+  const action = toggleAction(engine, status?.ok ? (status.value as TradingStatus) : null)
+  if (!action) return
+  // The confirmation is a sheet on the window, so the window comes forward first.
+  openWindow()
+  await (action === "pause" ? pauseCopying() : startCopying())
+}
+
 /** The menu bar item. It asks through the same api, and so the same native confirmations, as the window's own buttons. */
 function createMenuBar(): MenuBar {
   return new MenuBar({
@@ -429,10 +454,17 @@ function createMenuBar(): MenuBar {
     engine: publicState,
     mode: () => services?.prefs.get("menu_bar") ?? "balance",
     skipped: () => skippedCalls,
+    hasSetup: () => {
+      try {
+        return Boolean(services?.setup.load())
+      } catch {
+        return false
+      }
+    },
     redact: (text) => redact(text, secrets?.values() ?? []),
     open: openWindow,
-    pause: async () => report("Copying did not pause", await api.act("pauseTrading", undefined)),
-    start: async () => report("Copying did not start", await api.act("startCopying", undefined)),
+    pause: pauseCopying,
+    start: startCopying,
     quit: () => app.quit(),
   })
 }

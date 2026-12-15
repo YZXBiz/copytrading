@@ -25,7 +25,7 @@ import { derive } from "./derive"
 import { split } from "./draft"
 import { healthOf } from "./health"
 import { addAccount, addGuru, connect, refreshStatus, useSetup } from "./setup-store"
-import { type Status, type Subject, accountStatus, accountSubject, discordStatus, draftStatus, guruStatus, interpreterStatus, resultFor } from "./state"
+import { type Status, type Subject, accountStatus, accountSubject, connectLabel, discordStatus, draftStatus, guruStatus, interpreterStatus, resultFor } from "./state"
 import { connectionProblem } from "./words"
 import styles from "./connections.module.css"
 
@@ -72,7 +72,7 @@ export function ConnectionsScreen({ sheet }: { sheet: string | null }) {
   const connectProps = (subject: Subject) => {
     const result = resultFor(s.checks, draft, subject)
     const connection = result?.check === null ? "connecting" : result?.check?.state === "ready" ? "connected" : "idle"
-    return { onConnect: () => void connect(subject), connectLabel: result ? "Check" : "Connect", connection: connection as "idle" | "connecting" | "connected", problem: problemOf(subject) }
+    return { onConnect: () => void connect(subject), connection: connection as "idle" | "connecting" | "connected", problem: problemOf(subject) }
   }
 
   const channels = split(draft.channels)
@@ -102,7 +102,7 @@ export function ConnectionsScreen({ sheet }: { sheet: string | null }) {
       problem,
       status: healthOf(o.status, check?.connection, problem),
       statusLabel: o.status.text,
-      actions: <ConnectionActions label={o.label} onEdit={o.onEdit} onConnect={check?.onConnect} connectLabel={check?.connectLabel} connection={check?.connection} />,
+      actions: <ConnectionActions label={o.label} onEdit={o.onEdit} onConnect={check?.onConnect} connectLabel={connectLabel(o.status)} connection={check?.connection} />,
     }
   }
   const add = (label: string, make: () => Open) => (

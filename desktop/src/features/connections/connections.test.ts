@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
 import { describe, expect, it } from "vitest"
-import type { CapabilityCheck, SecretStatus } from "../../../shared/contract"
+import type { CapabilityCheck, SecretStatus, TradingStatus } from "../../../shared/contract"
 import { startFailure } from "../../../shared/start-failure"
 import {
   DEFAULT_POLICY,
@@ -18,7 +18,7 @@ import {
 } from "./draft"
 import { baseUrlProblem } from "../../../shared/providers"
 import { type Fraction, copiedBudget, decimal, sizing } from "./sizing"
-import { type Facts, STEPS, accountStatus, discordStatus, guruStatus, keyFacts, recordChecks, resultFor, setupProgress } from "./state"
+import { type Facts, STEPS, accountStatus, accountSubject, checklistDone, connectLabel, discordStatus, guruStatus, keyFacts, recordChecks, resultFor, setupProgress, subjectStatus } from "./state"
 import { checkDetail, connectionProblem, stocks } from "./words"
 
 const ready = (): SetupDraft => ({
@@ -294,6 +294,16 @@ describe("progress and status", () => {
     expect(STEPS).toHaveLength(5)
   })
 
+  it("ticks Getting Started's last step only while copying runs, not just because the setup is saved", () => {
+    const draft = ready()
+    const saved = setupProgress(draft, facts(draft), true)
+    const trading = (state: TradingStatus["state"]) => ({ state }) as TradingStatus
+    expect(checklistDone(saved, trading("paused")).has("start")).toBe(false)
+    expect(checklistDone(saved, trading("running")).size).toBe(5)
+    expect(checklistDone(saved, trading("degraded")).has("start")).toBe(true)
+    expect(checklistDone(saved, null).has("start")).toBe(false)
+  })
+
   it("counts saved keys, but a failed check keeps its step from ticking", () => {
     const draft = { ...ready(), discord_token: "", provider_api_key: "", accounts: [{ ...ready().accounts[0]!, key: "", secret: "" }] }
     const saved: SecretStatus = { discord_token: true, provider_api_key: true, notification_token: false, brokers: { primary: true } }
@@ -334,5 +344,11 @@ describe("progress and status", () => {
     expect(guruStatus(saved, savedDraft.gurus[0]!)).toEqual({ text: "Copying", tone: "positive" })
     expect(discordStatus(saved)).toEqual({ text: "Connected", tone: "positive" })
     expect(accountStatus(saved, savedDraft.accounts[0]!)).toEqual({ text: "Connected", tone: "positive" })
+    // Its check is Connect until the row reads Connected or Ready, then Check again; a failed check is Connect again.
+    expect(connectLabel(subjectStatus(saved, "discord"))).toBe("Check again")
+    expect(connectLabel(subjectStatus(saved, accountSubject("primary")))).toBe("Check again")
+    expect(connectLabel(subjectStatus(saved, "interpreter"))).toBe("Connect")
+    expect(connectLabel(subjectStatus({ ...base, checks }, "discord"))).toBe("Connect")
+    expect(connectLabel(subjectStatus(base, "alerts"))).toBe("Connect")
   })
 })

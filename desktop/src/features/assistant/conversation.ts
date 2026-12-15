@@ -65,6 +65,12 @@ export function apply(conversation: Conversation, event: Event): Conversation {
 /** Marks the answer being written as failed, so the panel shows why instead of waiting. */
 export const fail = (conversation: Conversation, text: string): Conversation => patchLast(conversation, (m) => ({ ...m, errorText: text }))
 
+/** The question to send again: the owner's last one, while the answer to it is a failure. Null otherwise. */
+export function questionToRetry(messages: Message[]): string | null {
+  const [question, answer] = messages.slice(-2)
+  return question?.author === "owner" && answer?.errorText ? question.text : null
+}
+
 /** Each place once, however often the assistant pointed at it. */
 export const uniqueLinks = (links: Link[]): Link[] => links.filter((link, i) => links.findIndex((l) => l.kind === link.kind && l.id === link.id) === i)
 

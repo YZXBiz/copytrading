@@ -60,7 +60,7 @@ export function useCopyingStatus(engine: EngineState): { rail: RailStatus; statu
   } else if (engine.state === "stopped") {
     text = `Engine stopped: ${engine.reason}`
     tone = "destructive"
-    title = engine.reason
+    title = text
     sentence = true
   } else if (!read) {
     text = "Checking the engine"
@@ -68,14 +68,15 @@ export function useCopyingStatus(engine: EngineState): { rail: RailStatus; statu
   } else if ("error" in read) {
     text = "Engine not reachable"
     tone = "destructive"
-    title = read.error
+    title = `${text}: ${read.error}`
   } else {
     const state = COPYING_STATES[read.status.state]
     tone = state.tone
     // With problems, the banner above the page says which; here the sentence is only the hover text.
     const problem = read.status.state === "degraded" ? copyingProblem(read.status) : undefined
     text = state.label
-    title = problem
+    // Off: the folded rail shows only the dot, so its tip and spoken name say so in a sentence.
+    title = read.status.state === "paused" ? "Copying is off" : problem
     // Off: since when, not how fresh the reading is. "just now" under "Not copying" reads as "stopped just now".
     const offSince = read.status.state === "paused" ? read.status.last_copying_at : undefined
     if (offSince) note = `since ${dateTime(offSince)}`

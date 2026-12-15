@@ -29,12 +29,12 @@ function outcomeNote(outcome: RestoreOutcome): NoteState | null {
 function PreviewRows({ preview, busy, onRestore }: { preview: RestorePreview; busy: boolean; onRestore: () => void }) {
   return (
     <SettingsSection title="Restore preview">
-      <SettingsRow title="Same installation">
+      <SettingsRow title="Made by this copy of CopyTrading">
         <Badge tone={preview.matches_installation ? "info" : "danger"}>{preview.matches_installation ? "Yes" : "No"}</Badge>
       </SettingsRow>
       <SettingsRow title="Accounts">{preview.account_ids.length ? joined(preview.account_ids) : "None"}</SettingsRow>
-      <SettingsRow title="Environments">{preview.environment_ids.length ? joined(preview.environment_ids) : "None"}</SettingsRow>
-      <SettingsRow title="Backup identity">
+      <SettingsRow title="Paper or live">{preview.environment_ids.length ? joined(preview.environment_ids) : "None"}</SettingsRow>
+      <SettingsRow title="Backup ID">
         <Tooltip content={`Installation ${preview.installation_id}\nStaging ${preview.staging_id}`}>
           <button type="button" className={`${styles.mono} ${styles.value}`} style={{ border: 0, background: "none", padding: 0, cursor: "help" }}>
             {preview.installation_id.slice(0, 12)}
@@ -54,27 +54,27 @@ function PendingRows({ pending, busy, onResume, onRollBack }: { pending: Pending
   return (
     <SettingsSection title="Restore in progress">
       <SettingsRow
-        title="Restore candidate"
+        title="Restored records"
         description={
           pending.candidate_valid
-            ? "Resume with a read-only broker check, or roll back to the previous generation."
-            : "Roll back to the previous generation."
+            ? "Carry on with a read-only check against your broker, or go back to the records you had before."
+            : "Go back to the records you had before."
         }
       >
-        <Tooltip content={`Candidate ${pending.candidate_id}\nPrevious generation ${pending.previous_generation}\nActive generation ${pending.active_generation}`}>
+        <Tooltip content={`Restored ${pending.candidate_id}\nBefore ${pending.previous_generation}\nIn use ${pending.active_generation}`}>
           <button type="button" style={{ border: 0, background: "none", padding: 0, cursor: "help" }}>
-            <Badge tone={pending.candidate_valid ? "warning" : "danger"}>{pending.candidate_valid ? "Passed validation" : "Failed validation"}</Badge>
+            <Badge tone={pending.candidate_valid ? "warning" : "danger"}>{pending.candidate_valid ? "Passed its checks" : "Failed its checks"}</Badge>
           </button>
         </Tooltip>
       </SettingsRow>
-      <SettingsRow title="Resume restore">
+      <SettingsRow title="Carry on with the restore">
         <Button type="button" size="sm" disabled={busy || !pending.candidate_valid} onClick={onResume}>
-          Resume
+          Carry on
         </Button>
       </SettingsRow>
-      <SettingsRow title="Roll back restore">
+      <SettingsRow title="Go back to the records you had">
         <Button type="button" size="sm" variant="danger" disabled={busy} onClick={onRollBack}>
-          Roll back
+          Go back
         </Button>
       </SettingsRow>
     </SettingsSection>

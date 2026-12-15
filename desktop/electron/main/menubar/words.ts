@@ -13,6 +13,8 @@ export interface Reading {
   posts: SourceActivity[]
   /** The ids the window says were skipped; null until it has said (the count is then left out, not guessed). */
   skipped: ReadonlySet<string> | null
+  /** Whether a setup is saved, so a pause reads "Paused" and an app never set up does not. */
+  hasSetup: boolean
   now: Date
 }
 
@@ -73,12 +75,19 @@ export type MenuAction = "waiting" | "pause" | "start" | "open" | "quit"
 export type Item = { type: "separator" } | { label: string; enabled?: boolean; action?: MenuAction }
 
 export interface View {
-  /** The text beside the dot, empty for "Dot only". */
+  /** The text beside the dot: the balance (none for "Dot only"), after "Paused" while a saved setup is not copying. */
   title: string
   tone: Tone
   items: Item[]
   /** The account page "N waiting for you" opens. */
   waitingRoute: string | null
+}
+
+/** Pause while copying runs, Start once it is off, nothing while it is on its way or the engine is not up: the menu's toggle and ⌥⌘P. */
+export function toggleAction(engine: EngineState, status: TradingStatus | null): "pause" | "start" | null {
+  if (status?.state === "running" || status?.state === "degraded") return "pause"
+  if (engine.state !== "running" || !status || status.state === "starting" || status.state === "pausing") return null
+  return "start"
 }
 
 /** The item and its menu, from one reading. */
@@ -88,16 +97,19 @@ export function view(reading: Reading, mode: MenuBarMode): View {
   const wait = waiting(reading)
   const trade = lastTrade(reading.posts)
   const state = status ? COPYING_STATES[status.state] : null
-  const copying = status?.state === "running" || status?.state === "degraded"
-  const pending = engine.state === "starting" || status?.state === "starting" || status?.state === "pausing"
-  const toggle: Item = copying
-    ? { label: "Pause Copying", action: "pause" }
-    : pending || engine.state !== "running" || !status
-      ? { label: status?.state === "pausing" ? "Pausing…" : "Start Copying", enabled: false }
-      : { label: "Start Copying", action: "start" }
+  const action = toggleAction(engine, status)
+  const toggle: Item =
+    action === "pause"
+      ? { label: "Pause Copying", action }
+      : action === "start"
+        ? { label: "Start Copying", action }
+        : { label: status?.state === "pausing" ? "Pausing…" : "Start Copying", enabled: false }
+  // A saved setup with copying off says so in words: a grey dot alone reads the same as an app never set up.
+  const paused = status?.state === "paused" && reading.hasSetup
+  const balance = mode === "balance" ? title(accounts) : ""
   const headline = engine.state === "stopped" ? "Engine stopped" : engine.state === "starting" ? "Engine starting" : (state?.label ?? "Checking the engine")
   return {
-    title: mode === "balance" ? title(accounts) : "",
+    title: paused ? (balance ? `Paused · ${balance}` : "Paused") : balance,
     tone: tone(reading),
     waitingRoute: wait?.accountId ? `#/accounts/${encodeURIComponent(wait.accountId)}` : null,
     items: [

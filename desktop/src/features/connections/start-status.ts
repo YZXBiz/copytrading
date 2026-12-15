@@ -1,6 +1,6 @@
 import type { TradingStatus } from "../../../shared/contract"
 import { joinAnd } from "../../../shared/start-failure"
-import { STEPS, type Progress } from "./state"
+import { STEPS, type Progress, checklistDone } from "./state"
 import type { Start } from "./setup-store"
 
 export interface StartStatus {
@@ -60,7 +60,7 @@ export function startStatus(input: {
   }
   if (!progress.isReadyToCheck) {
     const next = STEPS.find((s) => s.id === progress.next)
-    return { text: `${progress.done.size} of ${STEPS.length} steps done`, detail: next ? `Next: ${next.title}.` : null, tone: "neutral" }
+    return { text: `${checklistDone(progress, trading).size} of ${STEPS.length} steps done`, detail: next ? `Next: ${next.title}.` : null, tone: "neutral" }
   }
   if (hasSaved && hasUnsaved) return { text: "You have unsaved changes", detail: "Starting checks and saves them.", tone: "neutral" }
   return { text: "Ready to start", detail: "Every connection is checked first. Nothing is saved or traded before that.", tone: "neutral" }

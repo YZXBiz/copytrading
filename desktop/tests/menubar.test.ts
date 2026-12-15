@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { AccountOverview, EngineState, SourceActivity, TradingStatus } from "../shared/contract"
-import { type Reading, lastTrade, title, tone, view, waiting } from "../electron/main/menubar/words"
+import { type Reading, lastTrade, title, toggleAction, tone, view, waiting } from "../electron/main/menubar/words"
 import { drawMark } from "../electron/main/menubar/mark"
 
 const running: EngineState = { state: "running" }
@@ -13,7 +13,7 @@ const post = (orders: object[], over: Partial<SourceActivity> = {}) =>
   ({ sequence: 1, source_at: "2026-11-03T14:00:00Z", text: "", decision: "trade", guru_id: "g", instructions: [], destinations: [{ account_id: "a", status: "sent", instruction_outcomes: [], orders }], ...over }) as unknown as SourceActivity
 const waitingPost = (sequence: number) =>
   post([], { sequence, decision: "review", instructions: [{ action: "buy", symbol: "F", price: "10" }], destinations: [{ account_id: "zhap", status: "review_required", instruction_outcomes: [] }] } as never)
-const reading = (over: Partial<Reading> = {}): Reading => ({ engine: running, status: status("running"), accounts: [account("2681.4", "-11.2", "2692.6")], posts: [], skipped: new Set(), now: NOW, ...over })
+const reading = (over: Partial<Reading> = {}): Reading => ({ engine: running, status: status("running"), accounts: [account("2681.4", "-11.2", "2692.6")], posts: [], skipped: new Set(), hasSetup: true, now: NOW, ...over })
 
 describe("the dot", () => {
   it("says what the sidebar footer says, and a stopped engine is red", () => {
@@ -72,6 +72,25 @@ describe("the menu", () => {
     expect(view(down, "balance").items).toContainEqual({ label: "Start Copying", enabled: false })
     expect(view(reading(), "dot").title).toBe("")
     expect(view(reading(), "balance").title).toBe("$2,681 ▼0.4%")
+  })
+  it("says Paused while a saved setup is not copying, and nothing extra before any setup", () => {
+    expect(view(reading({ status: status("paused") }), "balance").title).toBe("Paused · $2,681 ▼0.4%")
+    expect(view(reading({ status: status("paused") }), "dot").title).toBe("Paused")
+    expect(view(reading({ status: status("paused"), hasSetup: false }), "balance").title).toBe("$2,681 ▼0.4%")
+    expect(view(reading({ status: status("paused"), hasSetup: false }), "dot").title).toBe("")
+  })
+})
+
+describe("pause or start (the menu's toggle and ⌥⌘P)", () => {
+  it("pauses while copying, starts once it is off, and does nothing on the way or with the engine down", () => {
+    expect(toggleAction(running, status("running"))).toBe("pause")
+    expect(toggleAction(running, status("degraded"))).toBe("pause")
+    expect(toggleAction(running, status("paused"))).toBe("start")
+    expect(toggleAction(running, status("failed"))).toBe("start")
+    expect(toggleAction(running, status("starting"))).toBeNull()
+    expect(toggleAction(running, status("pausing"))).toBeNull()
+    expect(toggleAction(running, null)).toBeNull()
+    expect(toggleAction({ state: "stopped", reason: "x" }, null)).toBeNull()
   })
 })
 

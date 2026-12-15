@@ -1,4 +1,7 @@
 export const RELEASES_URL = "https://github.com/YZXBiz/copytrading/releases/latest"
+/** The Help menu's two pages: fixed addresses, the only ones the app opens in the browser. */
+export const HELP_URL = "https://github.com/YZXBiz/copytrading#readme"
+export const ISSUES_URL = "https://github.com/YZXBiz/copytrading/issues"
 /** Sparkle's SUScheduledCheckInterval was a day; the owner leaves the app open for days, so check more often. */
 export const CHECK_EVERY_MS = 6 * 60 * 60 * 1000
 

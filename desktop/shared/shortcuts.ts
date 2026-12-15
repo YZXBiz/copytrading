@@ -9,6 +9,9 @@ export const SCREEN_SHORTCUTS = [
 
 export const ASSISTANT_SHORTCUT = "j"
 
+/** Pauses copying while it runs, starts it while it is off: the app menu registers it and ⌘K shows it beside both. */
+export const COPYING_SHORTCUT = { accelerator: "Alt+Command+P", label: "⌥⌘P" } as const
+
 /** What the app menu tells the page to do for ⌘J, since main cannot reach the Assistant's state. */
 export const ASSISTANT_EVENT = "copytrading:assistant"
 

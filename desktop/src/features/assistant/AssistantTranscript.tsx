@@ -7,7 +7,7 @@ import styles from "./assistant.module.css"
 const FOLLOW_PX = 80
 
 /** The thread: the newest turn stays in view while an answer is written, unless the reader scrolled up. */
-export function AssistantTranscript({ messages, answering }: { messages: Message[]; answering: boolean }) {
+export function AssistantTranscript({ messages, answering, onAskAgain }: { messages: Message[]; answering: boolean; onAskAgain?: () => void }) {
   const viewport = useRef<HTMLDivElement>(null)
   const following = useRef(true)
   const last = messages[messages.length - 1]
@@ -34,7 +34,7 @@ export function AssistantTranscript({ messages, answering }: { messages: Message
       <ol className={`${styles.threadInner} ${styles.turns}`}>
         {messages.map((message, index) => (
           <li key={message.id} className={styles.turn}>
-            <AssistantMessageRow message={message} writing={answering && index === messages.length - 1} />
+            <AssistantMessageRow message={message} writing={answering && index === messages.length - 1} onAskAgain={index === messages.length - 1 ? onAskAgain : undefined} />
           </li>
         ))}
       </ol>

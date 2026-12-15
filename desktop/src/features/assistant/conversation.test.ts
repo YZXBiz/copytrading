@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { type Event, apply, ask, empty, fail, isRefusal, uniqueLinks } from "./conversation"
+import { type Event, apply, ask, empty, fail, isRefusal, questionToRetry, uniqueLinks } from "./conversation"
 
 const event = (over: Partial<Event>): Event => ({ seq: 1, kind: "text", text: null, link: null, proposal_id: null, code: null, ...over })
 const answering = () => ask(empty, "Why was the last post skipped?", "t1")
@@ -57,5 +57,15 @@ describe("helpers", () => {
   it("knows a refused step", () => {
     expect(isRefusal("Couldn't read a1's history")).toBe(true)
     expect(isRefusal("Read a1's history")).toBe(false)
+  })
+})
+
+describe("questionToRetry", () => {
+  it("is the last question while its answer failed, and nothing once it answered or before any question", () => {
+    const failed = fail(answering(), "The model did not answer in time. Ask again in a moment.")
+    expect(questionToRetry(failed.messages)).toBe("Why was the last post skipped?")
+    expect(questionToRetry(apply(answering(), event({ text: "Because." })).messages)).toBeNull()
+    expect(questionToRetry(answering().messages)).toBeNull()
+    expect(questionToRetry(empty.messages)).toBeNull()
   })
 })
