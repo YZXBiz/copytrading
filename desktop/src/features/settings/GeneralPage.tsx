@@ -1,6 +1,7 @@
 import type { MenuBarMode, Theme } from "../../../shared/contract"
 import { Button } from "@/components/arc/button/button"
 import { navigate } from "@/features/shell/route"
+import { AlertsSection } from "./AlertsSection"
 import { ChoiceField } from "./ChoiceField"
 import { FillAlerts } from "./FillAlerts"
 import { SettingsRow } from "./SettingsRow"
@@ -37,6 +38,7 @@ export function GeneralPage() {
           </Button>
         </SettingsRow>
       </SettingsSection>
+      <AlertsSection />
       <FillAlerts />
     </div>
   )

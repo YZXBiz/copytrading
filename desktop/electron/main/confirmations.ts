@@ -59,7 +59,9 @@ function routeLines(configuration: TradingConfiguration): { lines: string[]; liv
 
 export function startText(configuration: TradingConfiguration): string {
   const { lines, live } = routeLines(configuration)
-  return `Start copying?\n\n${lines.join("\n")}\n\n${live ? "This places real orders with real money." : "This places paper orders."}`
+  // Real money with no way to reach the owner: said before they start, not found out after a pause.
+  const unreachable = live && !configuration.notification ? "\n\nPhone alerts are off: if copying stops while you are away, only this Mac will say so. Connections has Telegram alerts." : ""
+  return `Start copying?\n\n${lines.join("\n")}\n\n${live ? "This places real orders with real money." : "This places paper orders."}${unreachable}`
 }
 
 /** Applying an edited setup while copying: what will copy where, which limits change, and what happens to copying meanwhile. */
