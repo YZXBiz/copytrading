@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { SourceActivity } from "../../../shared/contract"
-import { bucketOf, dayCounts, dayKey, dayRows, guruMix, outcomeFlow, shiftDay, skipReasons } from "./post-bucket"
+import { bucketOf, dayCounts, dayKey, dayRows, daySummary, guruMix, outcomeFlow, shiftDay, skipReasons } from "./post-bucket"
 
 const NOW = new Date("2026-11-04T19:00:00Z")
 const ZONE = "America/New_York"
@@ -44,6 +44,33 @@ describe("days", () => {
     expect(rows[29]).toMatchObject({ key: "2026-11-04", traded: 1, ignored: 1 })
     expect(rows[0]!.key).toBe("2026-10-06")
     expect(rows.reduce((n, r) => n + r.ignored, 0)).toBe(1)
+  })
+})
+
+describe("daySummary", () => {
+  const fill = (over: object) => ({ ...order("filled"), ...over })
+  const bought = post({ sequence: 10, destinations: [dest({ orders: [fill({ filled_quantity: "2", average_fill_price: "49.97" })] })] })
+  const partlySold = post({ sequence: 11, destinations: [dest({ orders: [fill({ side: "sell", status: "partially_filled", quantity: "10", filled_quantity: "4", average_fill_price: "13.30" })] })] })
+  const ownSale = post({ sequence: 12, destinations: [dest({ orders: [fill({ client_id: "lotsale-1", side: "sell" })] })] })
+  const otherDay = post({ sequence: 13, source_at: "2026-11-03T15:00:00Z", destinations: [dest({ orders: [fill({})] })] })
+  const day = (posts: SourceActivity[], now = NOW) => daySummary(posts, "2026-11-04", ZONE, now)
+
+  it("says the day's buys and sells by what filled, and the calls that wait", () => {
+    expect(day([bought, partlySold, ownSale, otherDay, cancelled, held])).toEqual({
+      trades: "Bought $99.94 in 1 order, sold $53.20 in 1 order.",
+      waiting: { text: "1 call is waiting for you", accountId: "a" },
+    })
+  })
+
+  it("counts orders and calls in the plural, and one side alone", () => {
+    const more = day([bought, { ...bought, sequence: 14 }, held, { ...held, sequence: 15 }])
+    expect(more.trades).toBe("Bought $199.88 in 2 orders.")
+    expect(more.waiting?.text).toBe("2 calls are waiting for you")
+    expect(day([partlySold]).trades).toBe("Sold $53.20 in 1 order.")
+  })
+
+  it("says nothing traded, and stops counting a call once its trading day is over", () => {
+    expect(day([chat, refused, cancelled, held], new Date("2026-11-06T19:00:00Z"))).toEqual({ trades: "Nothing was bought or sold.", waiting: null })
   })
 })
 

@@ -21,7 +21,7 @@ import { type Mix, MixChart } from "./MixChart"
 import { PostsChart } from "./PostsChart"
 import { RegionAlert } from "./RegionAlert"
 import { activityRows, followedPosts } from "./activity-rows"
-import { dayCounts, dayKey, dayRows, guruMix, shiftDay, skipReasons } from "./post-bucket"
+import { dayCounts, dayKey, dayRows, daySummary, guruMix, shiftDay, skipReasons } from "./post-bucket"
 import { usePosts } from "./use-posts"
 import styles from "./activity.module.css"
 
@@ -58,6 +58,7 @@ export function ActivityScreen({ selectedSequence, accounts }: { selectedSequenc
   // Chart and card data change only with the posts, the day or the zone: the screen re-renders every few seconds
   // (the accounts refresh), and a fresh array would make every chart animate again.
   const counts = useMemo(() => dayCounts(items ?? [], day, zone, now), [items, day, zone]) // eslint-disable-line react-hooks/exhaustive-deps
+  const summary = useMemo(() => daySummary(items ?? [], day, zone, now), [items, day, zone]) // eslint-disable-line react-hooks/exhaustive-deps
   const before = useMemo(() => dayCounts(items ?? [], shiftDay(day, -1), zone, now), [items, day, zone]) // eslint-disable-line react-hooks/exhaustive-deps
   const mix: Mix = useMemo(() => (gurus.length > 1 ? { kind: "gurus", rows: guruMix(month, now, nameOf) } : { kind: "reasons", rows: skipReasons(month, now) }), [month, gurus]) // eslint-disable-line react-hooks/exhaustive-deps
   const postsPerDay = useMemo(() => (items ? dayRows(items, today, zone, now, DAYS) : []), [items, today, zone]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -72,8 +73,6 @@ export function ActivityScreen({ selectedSequence, accounts }: { selectedSequenc
   }, [])
 
   const open = items?.find((p) => p.sequence === selectedSequence)
-  const waiting = counts.total.waiting
-  const status = waiting > 0 ? `${waiting} waiting for you` : "Nothing needs you"
 
   if (posts.status === "loading") return <ActivitySkeleton />
   if (posts.status === "error") return <RegionAlert title="Posts did not load" message={posts.error} onRetry={posts.retry} />
@@ -97,7 +96,7 @@ export function ActivityScreen({ selectedSequence, accounts }: { selectedSequenc
   return (
     <section className={styles.page} aria-labelledby="activity-title">
       <CatchUpCard posts={items!} now={now} nameOf={nameOf} />
-      <ActivityHeader day={day} today={today} status={status} onDayChange={setDay} />
+      <ActivityHeader day={day} today={today} summary={summary} onDayChange={setDay} />
       <ActivityMetrics today={counts} before={before} />
       <div className={styles.charts}>
         {monthLoaded ? <PostsChart rows={postsPerDay} /> : <Skeleton label="Reading the month" lines={5} className={styles.tall} />}
