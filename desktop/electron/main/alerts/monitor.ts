@@ -98,6 +98,6 @@ export class AlertMonitor {
       this.deps.notify(copyingPausedNote())
     }
     if (this.stoppedWithQuit && ["running", "degraded", "starting"].includes(status.state)) this.stoppedWithQuit = false
-    this.deps.memory.observe(status.state)
+    this.deps.memory.observe(status.state, now)
   }
 }

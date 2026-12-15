@@ -46,6 +46,8 @@ export interface TradingStatus {
   processed_signals?: number
   error_code: string | null
   accounts?: { id: string; state: string; error_code: string | null }[]
+  /** Added by the app, not the engine: when copying was last seen on. While it is off, that is since when. */
+  last_copying_at?: string | null
 }
 
 export type TradingActivationPhase = "not_found" | "starting" | "ready" | "failed" | "stopped" | "interrupted"

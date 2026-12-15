@@ -11,6 +11,8 @@ import { useSetup } from "@/features/connections/setup-store"
 import { Skeleton } from "@/components/arc/skeleton/skeleton"
 import { type Loaded } from "@/lib/use-result"
 import { AppHeader } from "./AppHeader"
+import { CopyingBanner } from "./CopyingBanner"
+import { PauseAll } from "./PauseAll"
 import { type Route, type ScreenId, href } from "./route"
 import { SearchPalette, useSearchShortcut } from "./SearchPalette"
 import { SCREENS } from "./screens"
@@ -64,14 +66,17 @@ function accountsSection(accounts: Props["accounts"], live: AccountOverview[]): 
   }
 }
 
-function Frame({ route, selectedAccountId, children }: Pick<Props, "route" | "selectedAccountId" | "children">) {
+type Copying = Pick<ReturnType<typeof useCopyingStatus>, "status" | "reload">
+
+function Frame({ route, selectedAccountId, copying, hasSetup, children }: Pick<Props, "route" | "selectedAccountId" | "children"> & { copying: Copying; hasSetup: boolean }) {
   const { fold } = useSidebarRail()
   const makeRoom = useCallback(() => {
     if (window.innerWidth < ROOMY) fold()
   }, [fold])
   return (
     <AssistantFrame onOpen={makeRoom}>
-      <AppHeader route={route} selectedAccountId={selectedAccountId} />
+      <AppHeader route={route} selectedAccountId={selectedAccountId} before={<PauseAll status={copying.status} onChanged={copying.reload} />} />
+      <CopyingBanner status={copying.status} hasSetup={hasSetup} onChanged={copying.reload} />
       <main className="min-h-0 flex-1 overflow-auto px-4 pb-4">{children}</main>
     </AssistantFrame>
   )
@@ -82,7 +87,7 @@ export function AppFrame({ children, ...props }: Props) {
   const { route, accounts, live, old, setup, selectedAccountId, engine } = props
   const [searching, setSearching] = useState(false)
   useSearchShortcut(useCallback(() => setSearching(true), []))
-  const status = useCopyingStatus(engine)
+  const copying = useCopyingStatus(engine)
 
   // Settings, with Getting Started above it until setup is complete: every step of its checklist done, which includes
   // copying started once (the setup saved). It stays while its own page is open, and #/getting-started and ⌘K reach it after.
@@ -105,9 +110,9 @@ export function AppFrame({ children, ...props }: Props) {
         sections={sections}
         footer={footer}
         active={active}
-        status={status}
+        status={copying.rail}
       >
-        <Frame route={route} selectedAccountId={selectedAccountId}>
+        <Frame route={route} selectedAccountId={selectedAccountId} copying={copying} hasSetup={Boolean(setup)}>
           {children}
         </Frame>
       </SidebarRail>

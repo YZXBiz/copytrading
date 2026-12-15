@@ -12,6 +12,7 @@ import {
   type RestorePreview,
   type Result,
   type TradingConfiguration,
+  type TradingStatus,
   type TradingValidation,
 } from "../../shared/contract"
 import {
@@ -176,7 +177,8 @@ async function pausedOrRefuse(ctx: Ctx) {
 const READ_HANDLERS: Record<ReadName, Handler> = {
   getStatus: async (params, ctx) => {
     await settleOnce(ctx).catch(() => {}) // a start a crash left pending; its failure shows in the status
-    return ask("get_trading_status", value("trading"))(params, ctx)
+    const trading = (await ask("get_trading_status", value("trading"))(params, ctx)) as TradingStatus
+    return { ...trading, last_copying_at: ctx.prefs.get("copying_seen_at") }
   },
   getEngineStatus: ask("get_status", value("status")),
   getTradingActivation: ask("get_trading_activation", value("activation")),

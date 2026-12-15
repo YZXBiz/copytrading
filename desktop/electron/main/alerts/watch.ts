@@ -101,17 +101,25 @@ export class StoppedWatch {
  * is paused (the owner pressed Stop) clears it. No status, and a failed start, change nothing.
  */
 export class CopyingMemory {
+  private seenSavedAt = 0
+
   constructor(
     private on: boolean,
     private readonly save: (on: boolean) => void,
+    /** Told about once a minute while copying is on, so a crash or quit still leaves when it last ran. */
+    private readonly seen: (at: Date) => void = () => {},
   ) {}
 
   get wasOn(): boolean {
     return this.on
   }
 
-  observe(state: TradingRunState | null): void {
+  observe(state: TradingRunState | null, now = new Date()): void {
     const next = state === "running" || state === "degraded" || state === "starting" ? true : state === "paused" || state === "pausing" ? false : this.on
+    if (next && state !== null && now.getTime() - this.seenSavedAt >= 60_000) {
+      this.seenSavedAt = now.getTime()
+      this.seen(now)
+    }
     if (next === this.on) return
     this.on = next
     this.save(next)

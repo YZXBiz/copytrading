@@ -68,6 +68,7 @@ const trading = (): TradingStatus => {
     source_connected: true,
     model_ready: true,
     error_code: degraded ? "broker_unreachable" : null,
+    last_copying_at: state === "paused" ? "2026-11-01T14:24:00Z" : null,
     ...(degraded ? { accounts: [{ id: "zhap-account-2", state: "failed", error_code: "broker_unreachable" }] } : {}),
   }
 }

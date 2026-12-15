@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { TradingStatus } from "../../../shared/contract"
-import { copyingProblem } from "./copying-problem"
+import { copyingProblem, problemRoute } from "./copying-problem"
 
 const status = (changes: Partial<TradingStatus>): TradingStatus => ({
   state: "degraded",
@@ -46,5 +46,12 @@ describe("copyingProblem", () => {
     expect(copyingProblem(status({ model_ready: false }))).toContain("model service isn't answering")
     expect(copyingProblem(status({ error_code: "notification_unavailable" }))).toContain("notification channel")
     expect(copyingProblem(status({ error_code: "something_new" }))).not.toContain("something_new")
+  })
+})
+
+describe("problemRoute", () => {
+  it("opens the stopped account, else Connections", () => {
+    expect(problemRoute(status({ accounts: [{ id: "paper", state: "running", error_code: null }, { id: "real", state: "failed", error_code: "broker_unreachable" }] }))).toEqual({ label: "Open real", href: "#/accounts/real" })
+    expect(problemRoute(status({ source_connected: false }))).toEqual({ label: "Open Connections", href: "#/settings/connections" })
   })
 })

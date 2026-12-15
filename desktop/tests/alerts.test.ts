@@ -127,6 +127,18 @@ describe("CopyingMemory", () => {
     expect(m.wasOn).toBe(true)
     expect(saves).toEqual([])
   })
+
+  it("notes when copying was last on, at most once a minute, and never while it is off", () => {
+    const seen: string[] = []
+    const m = new CopyingMemory(false, () => {}, (at) => seen.push(at.toISOString()))
+    m.observe("paused", new Date("2026-11-03T15:00:00Z"))
+    m.observe("running", new Date("2026-11-03T15:00:10Z"))
+    m.observe("running", new Date("2026-11-03T15:00:40Z"))
+    m.observe("degraded", new Date("2026-11-03T15:01:10Z"))
+    m.observe("paused", new Date("2026-11-03T15:05:00Z"))
+    m.observe(null, new Date("2026-11-03T15:09:00Z"))
+    expect(seen).toEqual(["2026-11-03T15:00:10.000Z", "2026-11-03T15:01:10.000Z"])
+  })
 })
 
 describe("trading hours", () => {

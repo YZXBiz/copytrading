@@ -2,7 +2,7 @@ import { useEffect, useState } from "react"
 import type { RailStatus } from "@/components/arc/blocks/sidebar-rail/sidebar-rail"
 import type { EngineState, TradingStatus } from "../../../shared/contract"
 import { COPYING_STATES, type Tone } from "../../../shared/copying-state"
-import { ago } from "@/lib/format"
+import { ago, dateTime } from "@/lib/format"
 import { copyingProblem } from "./copying-problem"
 import styles from "./copying-status.module.css"
 
@@ -16,6 +16,8 @@ type Read = { status: TradingStatus; at: string } | { error: string } | null
 function useCopyingRead(running: boolean) {
   const [read, setRead] = useState<Read>(null)
   const [now, setNow] = useState(() => new Date())
+  // Bumped to read again at once, after Start or Pause is pressed.
+  const [turn, setTurn] = useState(0)
 
   useEffect(() => {
     if (!running) return
@@ -36,14 +38,14 @@ function useCopyingRead(running: boolean) {
       current = false
       clearInterval(timer)
     }
-  }, [running])
+  }, [running, turn])
 
-  return { read, now }
+  return { read, now, reload: () => setTurn((n) => n + 1) }
 }
 
-/** The sidebar's status line: the engine starting or stopped (with why), else whether copying is on. */
-export function useCopyingStatus(engine: EngineState): RailStatus {
-  const { read, now } = useCopyingRead(engine.state === "running")
+/** The sidebar's status line (the engine starting or stopped, with why, else whether copying is on), and the reading behind it for the banner and Pause all. */
+export function useCopyingStatus(engine: EngineState): { rail: RailStatus; status: TradingStatus | null; reload: () => void } {
+  const { read, now, reload } = useCopyingRead(engine.state === "running")
 
   let text: string
   // How fresh the reading is, set apart on a second line.
@@ -70,15 +72,18 @@ export function useCopyingStatus(engine: EngineState): RailStatus {
   } else {
     const state = COPYING_STATES[read.status.state]
     tone = state.tone
-    // With problems, the line says which: the account or service, what happened, what to do. A sentence has no room for the age.
+    // With problems, the banner above the page says which; here the sentence is only the hover text.
     const problem = read.status.state === "degraded" ? copyingProblem(read.status) : undefined
-    text = problem ?? state.label
+    text = state.label
     title = problem
-    sentence = problem !== undefined
-    if (!problem) note = ago(read.at, now)
+    // Off: since when, not how fresh the reading is. "just now" under "Not copying" reads as "stopped just now".
+    const offSince = read.status.state === "paused" ? read.status.last_copying_at : undefined
+    if (offSince) note = `since ${dateTime(offSince)}`
+    else if (!problem && read.status.state !== "paused") note = ago(read.at, now)
   }
 
   // The dot pulses only while copying runs; every other state is a still dot.
   const live = engine.state === "running" && read !== null && !("error" in read) && read.status.state === "running"
-  return { marker: <span className={styles.dot} data-tone={tone} data-live={live || undefined} />, text, note, title, sentence }
+  const status = engine.state === "running" && read !== null && !("error" in read) ? read.status : null
+  return { rail: { marker: <span className={styles.dot} data-tone={tone} data-live={live || undefined} />, text, note, title, sentence }, status, reload }
 }
