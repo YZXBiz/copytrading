@@ -147,7 +147,7 @@ function SearchResults({ live, old, setup, close }: Props & { close: () => void 
         <p className={styles.note}>
           Posts did not load.{" "}
           <button type="button" onClick={posts.retry}>
-            Retry
+            Try again
           </button>
         </p>
       )}
