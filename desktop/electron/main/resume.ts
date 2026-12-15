@@ -56,7 +56,7 @@ export async function resumeCopying(api: Api, load: () => { configuration: Tradi
       reason = "The setup check did not pass. Connections shows what to fix."
       continue
     }
-    const started = await api.act("startTrading", { activation_id: randomUUID(), validation_token: activation_token })
+    const started = await api.act("startTrading", { activation_id: randomUUID(), validation_token: activation_token, resume: true })
     if (started.ok) return null
     reason = started.error
   }

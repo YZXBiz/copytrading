@@ -1010,7 +1010,8 @@ export interface ActOperations {
   confirmManualOrders: Op<{ commands: ManualConfirmation[] }, ManualCommandsOutcome>
   confirmLotSale: Op<{ sale: LotSaleConfirmation }, LotSaleResult>
   /** Starts the saved setup; `validate` first, then `saveSetup` with its revision. */
-  startTrading: Op<{ activation_id: string; validation_token: string }, TradingStatus>
+  /** `resume` marks a start nobody confirmed account by account (a relaunch): an account whose buys the owner paused stays paused. */
+  startTrading: Op<{ activation_id: string; validation_token: string; resume?: boolean }, TradingStatus>
   /**
    * An edited setup while copying runs (AppModel.applyChangesWhileCopying): pauses copying, checks every connection, saves
    * and starts the new setup; if a check fails or the start does not take, the saved setup is started again. One
