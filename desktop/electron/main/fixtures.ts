@@ -1,5 +1,6 @@
 import type { AccountOverview, Bar, DailyRange, EquityHistory, GuruPerformance, HistoryRange, Result } from "../../shared/contract"
 import type { Api } from "./api"
+import { TIMED_OUT } from "./engine/bridge"
 import { setupActs, setupReads } from "./fixtures-setup"
 import account from "./fixtures/account.json"
 import bars from "./fixtures/bars.json"
@@ -192,7 +193,7 @@ const notCaptured = async (name: string): Promise<Result<never>> => ({ ok: false
 
 // COPYTRADING_FIXTURE_STATE=reads-error makes every read fail, reads-loading makes every read wait forever, for the capture of those states.
 const readsState = process.env.COPYTRADING_FIXTURE_STATE
-const failing = async (): Promise<Result<never>> => ({ ok: false, error: "The engine did not answer in time. Check that it is running, then try again." })
+const failing = async (): Promise<Result<never>> => ({ ok: false, error: TIMED_OUT })
 
 // COPYTRADING_FIXTURE_STATE=figures-error / figures-loading fail or hold only today's counts and the performance, so a list of gurus shows its figures failed or loading.
 const FIGURES = ["getGuruDayStats", "getGuruPerformance"]

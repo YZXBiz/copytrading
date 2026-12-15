@@ -1,5 +1,4 @@
 import { Badge } from "@/components/arc/badge/badge"
-import { Tooltip } from "@/components/arc/tooltip/tooltip"
 import { useResult } from "@/lib/use-result"
 import { SectionError } from "./SectionError"
 import { SettingsRow } from "./SettingsRow"
@@ -21,15 +20,16 @@ export function LogHealth({ journalBytes }: { journalBytes: number | null }) {
       </SettingsRow>
       {engine.telemetry_error_code && <SettingsRow title="Last problem" description={humanCode(engine.telemetry_error_code)} tone="caution" />}
       <SettingsRow title="Records dropped"><span className={styles.value}>{engine.telemetry_dropped.toLocaleString("en-US")}</span></SettingsRow>
-      {gaps && (
-        <SettingsRow title="Left out (posts, requests, replies)">
-          <Tooltip content="A record too large to keep, or one that could not be cleaned of keys safely.">
-            <button type="button" className={styles.value} style={{ border: 0, background: "none", padding: 0, cursor: "help" }}>
-              {`${gaps.source_event_gaps} / ${gaps.model_request_gaps} / ${gaps.model_response_gaps}`}
-            </button>
-          </Tooltip>
-        </SettingsRow>
-      )}
+      {gaps &&
+        ([
+          ["Posts left out", gaps.source_event_gaps],
+          ["Requests left out", gaps.model_request_gaps],
+          ["Replies left out", gaps.model_response_gaps],
+        ] as const).map(([title, n]) => (
+          <SettingsRow key={title} title={title}>
+            <span className={styles.value}>{n.toLocaleString("en-US")}</span>
+          </SettingsRow>
+        ))}
       {journalBytes !== null && <SettingsRow title="On disk"><span className={styles.value}>{bytes(journalBytes)}</span></SettingsRow>}
     </SettingsSection>
   )

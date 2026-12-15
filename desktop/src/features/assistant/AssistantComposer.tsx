@@ -5,6 +5,8 @@ import { Button } from "@/components/arc/button/button"
 import { Kbd } from "@/components/arc/kbd/kbd"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/arc/popover/popover"
 import { Tooltip } from "@/components/arc/tooltip/tooltip"
+import type { ProviderName } from "../../../shared/contract"
+import { providerShortTitle } from "../../../shared/providers"
 import styles from "./assistant.module.css"
 
 const COMPOSER_ID = "assistant-composer"
@@ -95,7 +97,7 @@ export function AssistantComposer({ open, answering, enabled, provider, onSend, 
       <div className={styles.meta}>
         <span className={styles.model}>
           {provider ? (
-            <span>{provider.name}</span>
+            <span>{providerShortTitle(provider.name as ProviderName) ?? provider.name}</span>
           ) : (
             "No model chosen"
           )}

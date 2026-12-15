@@ -60,7 +60,8 @@ export function StockLots({ symbol, position, price, onSell }: { symbol: string;
     },
     {
       key: "sell",
-      label: "Sell",
+      // The button says what it does; a header over it would say it twice.
+      label: "",
       sortable: false,
       width: 110,
       render: (_: unknown, { lot }: Row) => (

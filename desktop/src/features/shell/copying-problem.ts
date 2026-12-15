@@ -23,7 +23,7 @@ export function copyingProblem(status: TradingStatus): string {
   }
   if (!status.model_ready) return "The model service isn't answering, so posts aren't being read. Check its API key and your internet connection in Connections."
   if (status.error_code === "notification_unavailable") return "Alerts aren't reaching your notification channel. Check it in Connections."
-  return "The engine reports a problem but named no cause. If it stays, pause copying and start it again."
+  return "The engine reports a problem but named no cause. If it stays, press Pause all, then Start copying."
 }
 
 /** Where the fix for `copyingProblem` is: the stopped account's page, else Connections. */

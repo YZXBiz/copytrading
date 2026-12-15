@@ -17,7 +17,7 @@ export function InterpreterSheet({ onClose }: { onClose: () => void }) {
   const address = draft.base_url ? baseUrlProblem(draft.provider, draft.base_url) : null
   return (
     <EditorSheet
-      title="Interpreter"
+      title="AI model"
       description="A service uses your own key and bills you for what it reads; a model on this Mac costs nothing."
       onClose={onClose}
       footer={
@@ -57,7 +57,7 @@ export function InterpreterSheet({ onClose }: { onClose: () => void }) {
           />
         )}
       </div>
-      <ConnectionCheck subject="interpreter" name={draft.model.trim() ? PROVIDER_TITLES[draft.provider] : "Interpreter"} icon={SparklesIcon} description="Asks the model a short question to see that it answers." modelName={draft.model} useModel={(model) => edit((d) => ({ ...d, model }))} />
+      <ConnectionCheck subject="interpreter" name={draft.model.trim() ? PROVIDER_TITLES[draft.provider] : "AI model"} icon={SparklesIcon} description="Asks the model a short question to see that it answers." modelName={draft.model} useModel={(model) => edit((d) => ({ ...d, model }))} />
     </EditorSheet>
   )
 }

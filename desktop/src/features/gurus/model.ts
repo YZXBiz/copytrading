@@ -1,8 +1,10 @@
 import type { AccountOverview, GuruDayStats, GuruPerformance, SourceActivity, TradingConfiguration, TradingEnvironment } from "../../../shared/contract"
 import { num } from "../activity/amounts"
 import { isOpenCall, orderOutcome, isOwnerSale, cardOutcome, partOutcomes, shownOrders } from "../activity/outcome"
+import { type Bucket, type Skipped, bucketOf } from "../activity/post-bucket"
 import { readAsLine } from "../activity/reading"
 import { groupByDay } from "../activity/time"
+import { signedMoney } from "@/lib/format"
 
 // The gurus a saved setup copies, and what their pages show (GuruDirectory, GuruFeed, GuruStats, GuruHoldings).
 
@@ -11,14 +13,16 @@ export interface Guru {
   name: string
   /** The accounts their calls go to, once each, with whether each is paper or live. */
   accounts: { id: string; environment: TradingEnvironment | null }[]
+  /** Where their sheet opens in Connections (`guru:<n>`): the setup's first route for them. */
+  setupIndex: number
 }
 
 /** One entry per guru the setup routes, named by their profile and sorted by name. */
 export function guruDirectory(config: TradingConfiguration | null | undefined): Guru[] {
   const byId = new Map<string, Guru>()
-  for (const route of config?.routes ?? []) {
+  for (const [index, route] of (config?.routes ?? []).entries()) {
     const profile = config!.profiles.find((p) => p.profile_revision === route.profile_revision)
-    const guru = byId.get(route.guru_id) ?? { id: route.guru_id, name: profile?.display_name ?? route.guru_id, accounts: [] }
+    const guru = byId.get(route.guru_id) ?? { id: route.guru_id, name: profile?.display_name ?? route.guru_id, accounts: [], setupIndex: index }
     for (const { account_id } of route.connections) {
       if (!guru.accounts.some((a) => a.id === account_id)) {
         guru.accounts.push({ id: account_id, environment: config!.accounts.find((a) => a.id === account_id)?.environment ?? null })
@@ -68,8 +72,10 @@ export interface Entry {
   post: SourceActivity
   readAs: string
   accounts: GuruAccountOutcome[]
-  /** A call of the post still waits for the owner, and its trading day is not over. */
-  isWaiting: boolean
+  /** The owner skipped its call: it reads as skipped, not as waiting, as in Activity. */
+  skipped: boolean
+  /** How the post ended, in Activity's words; null while it is not read yet. */
+  bucket: Bucket | null
 }
 
 export interface Day {
@@ -84,36 +90,20 @@ export interface Feed {
 
 /**
  * One guru's posts, newest first, grouped by day. `day` is the engine's count for the guru: the posts it holds
- * as waiting are listed whether or not they are among the pages loaded, and they are the only ones that read as waiting.
+ * as waiting are listed whether or not they are among the pages loaded. A call the owner `skipped` is not waiting.
  */
-export function buildFeed(guruId: string, loaded: SourceActivity[], day: GuruDayStats | undefined, now: Date): Feed {
+export function buildFeed(guruId: string, loaded: SourceActivity[], day: GuruDayStats | undefined, now: Date, skipped: Skipped = () => false): Feed {
   const waiting = (day?.waiting ?? []).filter((p) => isOpenCall(p, now))
   const waitingIds = new Set(waiting.map((p) => p.sequence))
   const posts = [...waiting, ...loaded.filter((p) => !waitingIds.has(p.sequence))]
     .filter((p) => p.guru_id === guruId)
     .sort((a, b) => Date.parse(b.source_at) - Date.parse(a.source_at) || b.sequence - a.sequence)
-  const entries = posts.map((post): Entry => ({ post, readAs: readAsLine(post), accounts: guruAccountOutcomes(post, now), isWaiting: waitingIds.has(post.sequence) }))
+  const entries = posts.map((post): Entry => {
+    const isSkipped = skipped(post)
+    return { post, readAs: readAsLine(post), accounts: guruAccountOutcomes(post, now, isSkipped), skipped: isSkipped, bucket: bucketOf(post, now, isSkipped) }
+  })
   const days = groupByDay(entries, (e) => e.post.source_at, now).map(({ label, items }): Day => ({ label, entries: items }))
-  return { days, waitingCount: posts.filter((p) => waitingIds.has(p.sequence)).length }
-}
-
-export type PostFilter = "all" | "traded" | "waiting" | "notTraded"
-
-export const POST_FILTERS: { id: PostFilter; label: string }[] = [
-  { id: "all", label: "All" },
-  { id: "traded", label: "Traded" },
-  { id: "waiting", label: "Waiting" },
-  { id: "notTraded", label: "Not traded" },
-]
-
-export function includesEntry(filter: PostFilter, entry: Entry): boolean {
-  const kinds = entry.accounts.map((a) => a.kind)
-  switch (filter) {
-    case "all": return true
-    case "traded": return kinds.includes("traded")
-    case "waiting": return entry.isWaiting
-    case "notTraded": return !kinds.includes("traded") && !entry.isWaiting && !kinds.includes("working")
-  }
+  return { days, waitingCount: entries.filter((e) => e.bucket === "waiting").length }
 }
 
 // ── Today's numbers and what is held ──
@@ -136,6 +126,9 @@ export interface Holdings {
   gain: number
   stocks: number
 }
+
+/** "−$156.74 in 2 stocks": how what is held stands against what it cost. */
+export const heldLine = (h: Holdings) => `${signedMoney(h.gain)} in ${h.stocks === 1 ? "1 stock" : `${h.stocks} stocks`}`
 
 /** What the owner holds from one guru's calls, in the accounts the setup copies into; none while nothing is held. */
 export function guruHoldings(guruId: string, accounts: AccountOverview[], setUpIds: Set<string>): Holdings | null {

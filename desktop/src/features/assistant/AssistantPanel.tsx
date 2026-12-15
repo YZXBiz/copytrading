@@ -50,8 +50,9 @@ export function AssistantPanel({ model, ready, provider, suggestions, assistant,
     </>
   )
 
+  // The model is named once, by its service, under the composer.
   return (
-    <AiSidePanel open={open} onOpenChange={onOpenChange} width={width} model={provider?.model} actions={actions}>
+    <AiSidePanel open={open} onOpenChange={onOpenChange} width={width} actions={actions}>
       {model.status === "error" ? (
         <div className={styles.state}>
           <SectionError title="The assistant's model did not load" message={model.error} onRetry={model.retry} />

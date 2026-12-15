@@ -31,13 +31,19 @@ describe("postRows", () => {
     expect(rows[0]).toMatchObject({ label: "Waiting", filter: "waiting", meaning: "Buy SOXS at $40.45" })
   })
 
-  it("sorts the rest into Ignored and Traded", () => {
+  it("sorts the rest into Ignored, Skipped and Traded", () => {
     expect(rows[1]).toMatchObject({ label: "Ignored", filter: "ignored", meaning: "" })
     expect(rows[2]).toMatchObject({ label: "Traded", filter: "traded" })
   })
 
   it("names a call the owner skipped for what it is", () => {
     const skipped = postRows([waits], [], "a", NOW, () => true)
-    expect(skipped[0]).toMatchObject({ label: "Skipped", filter: "ignored", call: null })
+    expect(skipped[0]).toMatchObject({ label: "Skipped", filter: "skipped", call: null, skipped: true })
+  })
+
+  it("files a cancelled order under Skipped", () => {
+    const order = { client_id: "c", symbol: "SOXS", side: "buy", status: "canceled", quantity: "1", filled_quantity: "0", budget_usd: "40" }
+    const cancelled = post({ destinations: [{ account_id: "a", status: "done", instruction_outcomes: ["order_linked"], orders: [order] }] as never })
+    expect(postRows([cancelled], [], "a", NOW, () => false)[0]).toMatchObject({ label: "Cancelled", filter: "skipped" })
   })
 })

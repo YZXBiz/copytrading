@@ -52,7 +52,7 @@ describe("startStatus", () => {
     expect(startStatus({ ...running, hasUnsaved: false }).text).toBe("Copying is running")
     expect(startStatus({ ...running, hasUnsaved: true })).toMatchObject({
       text: "You changed the setup",
-      detail: "Apply changes to use it. Copying restarts in a few seconds, and any post sent meanwhile is still copied.",
+      detail: "Applying pauses copying briefly.",
     })
     expect(startStatus({ ...running, start: { phase: "applying" } }).text).toBe("Applying your changes…")
   })

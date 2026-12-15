@@ -8,6 +8,6 @@ export const COPYING_STATES: Record<TradingRunState, { label: string; tone: Tone
   starting: { label: "Starting", tone: "warning" },
   degraded: { label: "Copying, with problems", tone: "warning" },
   pausing: { label: "Pausing", tone: "warning" },
-  paused: { label: "Not copying", tone: "idle" },
+  paused: { label: "Paused", tone: "idle" },
   failed: { label: "Stopped by an error", tone: "destructive" },
 }

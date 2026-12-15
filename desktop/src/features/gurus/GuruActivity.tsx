@@ -6,14 +6,12 @@ import { EmptyState } from "@/components/arc/empty-state/empty-state"
 import { PostFeed, type PostFeedEntry } from "@/features/activity/PostFeed"
 import { PostsSkeleton } from "@/features/activity/PostsSkeleton"
 import { RegionAlert } from "@/features/activity/RegionAlert"
+import { POST_TABS, type PostFilter } from "@/features/activity/post-bucket"
 import type { Posts } from "@/features/activity/use-posts"
 import { navigate } from "@/features/shell/route"
-import { type Entry, POST_FILTERS, type PostFilter, includesEntry } from "./model"
-import styles from "./gurus.module.css"
+import type { Entry } from "./model"
 
-const FILTERS = POST_FILTERS.map(({ id, label }) => ({ value: id, label }))
-
-/** One guru's posts, newest first by day, under the All, Traded, Waiting and Not traded filter. */
+/** One guru's posts, newest first by day, under the same tabs as Activity. */
 export function GuruActivity({
   guruName,
   now,
@@ -35,7 +33,7 @@ export function GuruActivity({
   onOpen: (sequence: number) => void
 }) {
   const feed = useMemo<PostFeedEntry[]>(
-    () => entries.map((entry) => ({ post: entry.post, guru: guruName, readAs: entry.readAs, accounts: entry.accounts, kinds: POST_FILTERS.filter(({ id }) => id !== "all" && includesEntry(id, entry)).map(({ id }) => id) })),
+    () => entries.map((entry) => ({ post: entry.post, guru: guruName, readAs: entry.readAs, accounts: entry.accounts, kinds: entry.bucket ? [entry.bucket] : [], skipped: entry.skipped })),
     [entries, guruName],
   )
   if (posts.status === "loading") return <PostsSkeleton />
@@ -45,7 +43,7 @@ export function GuruActivity({
     <PostFeed
       entries={feed}
       now={now}
-      filters={FILTERS}
+      filters={POST_TABS}
       filter={filter}
       onFilterChange={(value) => onFilterChange(value as PostFilter)}
       onOpen={onOpen}

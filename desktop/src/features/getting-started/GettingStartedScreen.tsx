@@ -4,8 +4,8 @@ import { Button } from "@/components/arc/button/button"
 import { Skeleton } from "@/components/arc/skeleton/skeleton"
 import { StartControls } from "@/features/connections/StartBar"
 import { derive } from "@/features/connections/derive"
-import { refreshStatus, useSetup } from "@/features/connections/setup-store"
-import { STEPS, checklistDone } from "@/features/connections/state"
+import { addAccount, addGuru, refreshStatus, useSetup } from "@/features/connections/setup-store"
+import { STEPS, type StepId, checklistDone } from "@/features/connections/state"
 import { SectionError } from "@/features/settings/SectionError"
 import { navigate } from "@/features/shell/route"
 import { BEFORE_YOU_GO } from "./before-you-go"
@@ -25,6 +25,12 @@ export function GettingStartedScreen() {
   if (!derived) return <div className={styles.page}><Skeleton label="Loading setup steps" lines={5} /></div>
 
   const { progress } = derived
+  // Each step's button opens its own editor in Connections; an account or guru step with none yet adds one to fill in.
+  const sheetFor = (step: StepId): string => {
+    if (step === "account") return `account:${s.draft.accounts.length ? 0 : (addAccount(), s.draft.accounts.length)}`
+    if (step === "guru") return `guru:${s.draft.gurus.length ? 0 : (addGuru(), s.draft.gurus.length)}`
+    return step
+  }
   const ticked = checklistDone(progress, derived.facts.trading)
   const done = STEPS.filter((step) => ticked.has(step.id)).length
   const left = STEPS.length - done
@@ -65,7 +71,7 @@ export function GettingStartedScreen() {
                   <span className={styles.taskDetail}>{step.detail}</span>
                 </div>
                 {!isDone && step.id !== "start" && (
-                  <Button type="button" variant="secondary" size="sm" onClick={() => navigate("settings", "connections")}>
+                  <Button type="button" variant="secondary" size="sm" onClick={() => navigate("settings", "connections", sheetFor(step.id))}>
                     {step.title}
                   </Button>
                 )}

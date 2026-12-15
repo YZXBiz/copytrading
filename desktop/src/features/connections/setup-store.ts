@@ -307,7 +307,7 @@ export async function learnPlaybook(uid: string): Promise<{ ok: boolean; text: s
   const channel = effectiveChannel(draft, guru)
   if (!channel) return { ok: false, text: "Choose the guru's Discord channel first." }
   const missing = missingToConnect("discord", draft, keys) ?? missingToConnect("interpreter", draft, keys)
-  if (missing) return { ok: false, text: `${missing.replace(/ to connect\.$/, "")} first, under Discord and Interpreter.` }
+  if (missing) return { ok: false, text: `${missing.replace(/ to connect\.$/, "")} first, under Discord and AI model.` }
   for (const subject of ["discord", "interpreter"] as const) {
     const typed = secretsFor(subject, draft)
     const saved = typed && (await window.copytrading.act.setSecrets(typed))
@@ -320,7 +320,7 @@ export async function learnPlaybook(uid: string): Promise<{ ok: boolean; text: s
   const learned = await window.copytrading.act.learnGuruPlaybook({ channel_id: channel, ...(author ? { author_id: author } : {}), provider })
   if (!learned.ok) return { ok: false, text: learned.error }
   editGuru(uid, { playbook: learned.value.playbook })
-  const sentences = [`Read ${learned.value.posts_read} posts with ${learned.value.model}.`, learned.value.summary.trim(), "The playbook is drafted; read it over before you start copying."]
+  const sentences = [`Read ${learned.value.posts_read} posts with ${learned.value.model}.`, learned.value.summary.trim(), "The reading rules are drafted; read them over before you start copying."]
   return { ok: true, text: sentences.filter(Boolean).join(" ") }
 }
 

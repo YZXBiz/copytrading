@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { deadlineText, endOfTradingDay, tradingDay, untilText } from "./deadline"
+import { deadlineText, endOfTradingDay, tradingDay, expiresText } from "./deadline"
 
 const LA = "America/Los_Angeles"
 
@@ -25,27 +25,27 @@ describe("endOfTradingDay", () => {
 describe("deadlineText", () => {
   it("says today, in the owner's zone with its name", () => {
     const deadline = endOfTradingDay("2026-11-03T17:00:00Z")
-    expect(deadlineText(deadline, new Date("2026-11-03T21:00:00Z"), LA)).toBe("Deadline today: 5:00 PM PST")
-    expect(deadlineText(deadline, new Date("2026-11-03T21:00:00Z"), "America/New_York")).toBe("Deadline today: 8:00 PM EST")
+    expect(deadlineText(deadline, new Date("2026-11-03T21:00:00Z"), LA)).toBe("Today, 5:00 PM PST")
+    expect(deadlineText(deadline, new Date("2026-11-03T21:00:00Z"), "America/New_York")).toBe("Today, 8:00 PM EST")
   })
 
   it("says tomorrow for a post made after 20:00 New York time, not today", () => {
     // Posted 20:30 EST Nov 3 (5:30 PM PST); the deadline is 5:00 PM PST on Nov 4.
     const deadline = endOfTradingDay("2026-11-04T01:30:00Z")
-    expect(deadlineText(deadline, new Date("2026-11-04T01:30:00Z"), LA)).toBe("Deadline tomorrow: 5:00 PM PST")
+    expect(deadlineText(deadline, new Date("2026-11-04T01:30:00Z"), LA)).toBe("Tomorrow, 5:00 PM PST")
   })
 
   it("names the weekday further out", () => {
     const deadline = endOfTradingDay("2026-11-03T17:00:00Z")
-    expect(deadlineText(deadline, new Date("2026-11-01T12:00:00Z"), LA)).toBe("Deadline on Tue 5:00 PM PST")
+    expect(deadlineText(deadline, new Date("2026-11-01T12:00:00Z"), LA)).toBe("Tue, 5:00 PM PST")
   })
 })
 
-describe("untilText", () => {
+describe("expiresText", () => {
   it("says the deadline alone", () => {
     const today = endOfTradingDay("2026-11-03T17:00:00Z")
-    expect(untilText(today, new Date("2026-11-03T21:00:00Z"), LA)).toBe("Until 5:00 PM PST")
-    expect(untilText(today, new Date("2026-11-02T21:00:00Z"), LA)).toBe("Until tomorrow 5:00 PM PST")
-    expect(untilText(today, new Date("2026-11-01T12:00:00Z"), LA)).toBe("Until Tue 5:00 PM PST")
+    expect(expiresText(today, new Date("2026-11-03T21:00:00Z"), LA)).toBe("Expires 5:00 PM PST")
+    expect(expiresText(today, new Date("2026-11-02T21:00:00Z"), LA)).toBe("Expires tomorrow 5:00 PM PST")
+    expect(expiresText(today, new Date("2026-11-01T12:00:00Z"), LA)).toBe("Expires Tue 5:00 PM PST")
   })
 })

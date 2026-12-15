@@ -50,17 +50,22 @@ function Row({ accountId, position, livePrice, bars, onSell }: { accountId: stri
       <div className={styles.holdingValue}>
         {value === null ? (
           <span className={styles.muted}>No price</span>
-        ) : livePrice !== null ? (
-          <Tooltip content={`The price shown is live, read every ${TICK_MS / 1000} seconds`} side="top">
-            <span>
-              <AnimatedCounter value={value} prefix="$" decimals={2} />
-            </span>
-          </Tooltip>
         ) : (
-          <AnimatedCounter value={value} prefix="$" decimals={2} />
+          <span className={styles.holdingFigure}>
+            <span className={styles.holdingShares}>Value</span>
+            {livePrice !== null ? (
+              <Tooltip content={`The price shown is live, read every ${TICK_MS / 1000} seconds`} side="top">
+                <span>
+                  <AnimatedCounter value={value} prefix="$" decimals={2} />
+                </span>
+              </Tooltip>
+            ) : (
+              <AnimatedCounter value={value} prefix="$" decimals={2} />
+            )}
+          </span>
         )}
         <Badge tone={down ? "danger" : "success"} icon={down ? <ArrowDown02Icon width={16} height={16} /> : <ArrowUp02Icon width={16} height={16} />}>
-          {signedPercent(row.gainFraction)}
+          {`${signedPercent(row.gainFraction)} since bought`}
         </Badge>
       </div>
       <div className={styles.holdingSell}>

@@ -4,7 +4,7 @@ import { ArrowLeft01Icon } from "@/components/icons/ArrowLeft01Icon"
 import { ArrowUpRight01Icon } from "@/components/icons/ArrowUpRight01Icon"
 import type { AccountOverview, AccountOverviewPage, DailyRange, Position } from "../../../shared/contract"
 import { AnimatedCounter } from "@/components/arc/animated-counter/animated-counter"
-import { formatPercent, formatPrice, formatSigned, formatVolume } from "@/components/arc/blocks/market-terminal/market-terminal-data"
+import { formatPercent, formatSigned } from "@/components/arc/blocks/market-terminal/market-terminal-data"
 import terminal from "@/components/arc/blocks/market-terminal/market-terminal.module.css"
 import { Button } from "@/components/arc/button/button"
 import { EmptyState } from "@/components/arc/empty-state/empty-state"
@@ -44,7 +44,9 @@ function StockPage({ symbol, account, onRefresh }: { symbol: string; account: Ac
   const session = sessionOf(candles)
   const position: Position | undefined = account.positions.find((p) => p.symbol === symbol)
   const live = prices[symbol] ?? null
-  const price = live ?? session?.close ?? (position?.current_price ? Number(position.current_price) : null)
+  const read = live ?? session?.close ?? (position?.current_price ? Number(position.current_price) : null)
+  // A quote's midpoint can fall on a half cent ($40.425): rounded once here, the header and the chart cannot round it two ways.
+  const price = read === null ? null : Number(read.toFixed(2))
   const change = price !== null && session ? price - session.previousClose : null
   const up = (change ?? 0) >= 0
   const guru = limits.status === "ready" && limits.data ? limits.data.guru : null
@@ -66,7 +68,7 @@ function StockPage({ symbol, account, onRefresh }: { symbol: string; account: Ac
             <p className={terminal.exchange}>{`${accountId}, ${account.environment === "live" ? "live" : "paper"}, USD`}</p>
           </div>
           <div className={terminal.quote}>
-            <span className={terminal.price}>{price === null ? <span className={styles.muted}>No price</span> : <AnimatedCounter value={Number(price.toFixed(2))} prefix="$" decimals={2} />}</span>
+            <span className={terminal.price}>{price === null ? <span className={styles.muted}>No price</span> : <AnimatedCounter value={price} prefix="$" decimals={2} />}</span>
             {change !== null && session && (
               <span className={terminal.change} data-direction={up ? "up" : "down"}>
                 {up ? <ArrowUpRight01Icon width={16} height={16} aria-hidden="true" /> : <ArrowDownRight01Icon width={16} height={16} aria-hidden="true" />}
@@ -77,28 +79,9 @@ function StockPage({ symbol, account, onRefresh }: { symbol: string; account: Ac
               </span>
             )}
           </div>
-          {session && (
-            <dl className={terminal.stats}>
-              <div className={terminal.stat}>
-                <dt>Open</dt>
-                <dd className={terminal.num}>{formatPrice(session.open)}</dd>
-              </div>
-              <div className={terminal.stat}>
-                <dt>High</dt>
-                <dd className={terminal.num}>{formatPrice(session.high)}</dd>
-              </div>
-              <div className={terminal.stat}>
-                <dt>Low</dt>
-                <dd className={terminal.num}>{formatPrice(session.low)}</dd>
-              </div>
-              <div className={terminal.stat}>
-                <dt>Volume</dt>
-                <dd className={terminal.num}>{formatVolume(session.volume)}</dd>
-              </div>
-            </dl>
-          )}
         </header>
-        <StockChart symbol={symbol} data={data} range={range} onRangeChange={setRange} live={live} />
+        {/* The chart's price tag and readout take the header's rounded price, so the page shows one price. The day's open, high and low are in the chart's readout. */}
+        <StockChart symbol={symbol} data={data} range={range} onRangeChange={setRange} live={price} />
       </section>
       </div>
 
@@ -106,7 +89,7 @@ function StockPage({ symbol, account, onRefresh }: { symbol: string; account: Ac
         <StockLots
           symbol={symbol}
           position={position}
-          price={price}
+          price={read}
           onSell={(lot) => setSale({ accountId, environment: account.environment, symbol, lot, guruName: guru, currentPrice: position?.current_price ?? null })}
         />
         <StockCalls symbol={symbol} accountId={accountId} posts={posts} now={now} skipped={(id) => skipped.has(id)} />

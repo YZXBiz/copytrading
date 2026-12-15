@@ -32,3 +32,13 @@
 .rows dd { margin: 0; font-weight: 500; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .nobody { display: flex; align-items: center; gap: 8px; margin: 0; border-top: 1px solid var(--border-subtle); padding-top: 12px; color: var(--text-secondary); font-size: var(--text-xs); }
 .nobody svg { flex: none; width: 16px; height: 16px; }
+
+.stepsTitle { margin: 0 0 4px; font-size: var(--text-sm); font-weight: 500; }
+.stepGroup { display: grid; gap: 4px; }
+.stepGroup + .stepGroup { margin-top: 8px; }
+.stepWho { color: var(--text-secondary); font-size: var(--text-xs); }
+.steps { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.steps li { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; font-variant-numeric: tabular-nums; }
+.steps li[data-failed] { color: var(--danger); }
+.stepAt { color: var(--text-secondary); white-space: nowrap; }
+.stepWait { margin-left: 8px; color: var(--text-muted); font-size: var(--text-xs); }

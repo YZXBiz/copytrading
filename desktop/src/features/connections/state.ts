@@ -17,7 +17,7 @@ export type StepId = "discord" | "interpreter" | "account" | "guru" | "start"
 
 export const STEPS: { id: StepId; title: string; detail: string }[] = [
   { id: "discord", title: "Connect Discord", detail: "The channels your gurus post in, and the token CopyTrading reads them with." },
-  { id: "interpreter", title: "Choose an interpreter", detail: "The AI model that turns each post into an exact order." },
+  { id: "interpreter", title: "Choose an AI model", detail: "The AI that turns each post into an exact order." },
   {
     id: "account",
     title: "Add a broker account",

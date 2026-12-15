@@ -1,4 +1,5 @@
-import type { AgentProposal } from "./contract"
+import { BEHAVIORS, POSITION_LIMITS, TIMING_LIMITS } from "../src/features/account/limits"
+import type { AgentProposal, TradingEnvironment } from "./contract"
 
 // What an agent or the assistant asked for, in plain words (AgentProposal+Display.swift, AgentCallerName.swift).
 // Shared because the page lists these and main announces them with the same words.
@@ -13,22 +14,10 @@ export function humanCode(raw: string | null | undefined): string {
 export const ASSISTANT = "CopyTrading Assistant"
 export const isAssistant = (path: string | null): boolean => path === ASSISTANT
 
+// The Edit limits sheet's names, so a request, a dialog and the account page name a limit as the sheet does.
 const LIMIT_TITLES: Record<string, string> = {
-  max_order_usd: "Largest single buy",
-  max_symbol_usd: "Maximum per stock",
-  max_total_usd: "Maximum total exposure",
-  daily_loss_cap_usd: "Daily loss cap",
-  max_above_signal_pct: "Maximum above signal price (%)",
-  max_below_signal_pct: "Lowest sell price (% under the guru's)",
-  max_entries_per_day: "Entries per day",
-  max_signal_age_seconds: "Maximum signal age (seconds)",
-  order_timeout_seconds: "Order timeout (seconds)",
+  ...Object.fromEntries([...POSITION_LIMITS, ...TIMING_LIMITS, ...BEHAVIORS].map((f) => [f.key, f.title])),
   poll_seconds: "Check for posts every (seconds)",
-  extended_hours: "Trade in extended hours",
-  overnight: "Trade overnight",
-  copy_exits: "Copy exits",
-  approve_orders: "Ask me before sending orders",
-  follow_stops: "Follow the guru's stops",
 }
 const DOLLAR_LIMITS = new Set(["max_order_usd", "max_symbol_usd", "max_total_usd", "daily_loss_cap_usd"])
 
@@ -45,6 +34,17 @@ export function limitValue(field: string, value: string): string {
   if (value === "true") return "On"
   if (value === "false") return "Off"
   return DOLLAR_LIMITS.has(field) ? dollars(value) : value
+}
+
+/**
+ * Whose money a request touches, as the order dialogs end: the account it names, or for a start every saved account.
+ * Only accounts known to be paper read as paper; anything else is real money.
+ */
+export function moneyOf(proposal: AgentProposal, accounts: { id: string; environment: TradingEnvironment }[]): "Paper money" | "Real money" {
+  const s = proposal.subject
+  const environments =
+    s.kind === "confirm_manual_order" ? [s.environment] : "account_id" in s ? [accounts.find((a) => a.id === s.account_id)?.environment] : accounts.map((a) => a.environment)
+  return environments.length > 0 && environments.every((e) => e === "paper") ? "Paper money" : "Real money"
 }
 
 /** What approving would do, in plain words. */

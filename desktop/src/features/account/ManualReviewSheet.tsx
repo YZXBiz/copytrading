@@ -242,7 +242,7 @@ export function ManualReviewSheet({
         </div>
         <div className={styles.footer}>
           <Button type="button" variant="secondary" onClick={onClose}>
-            {sent ? "Done" : "Close"}
+            {sent ? "Done" : "Cancel"}
           </Button>
           {!correctionId ? (
             <Button type="button" disabled={!canSave} onClick={check}>

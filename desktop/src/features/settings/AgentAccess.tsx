@@ -40,7 +40,7 @@ export function AgentAccess() {
   return (
     <>
       {note && <Note note={note} />}
-      <SettingsSection title="Allow agents to" hint="Agents connect while the app runs.">
+      <SettingsSection title="Allow agents to" hint="Agents are programs such as Claude Code that use the copytrading command or MCP server.">
         <SettingsRow title="Access" description={chosen.detail} stacked>
           <SegmentedControl label="Agent access" options={CHOICES.map(({ value, label }) => ({ value, label }))} value={access} onValueChange={(next) => !busy && next !== access && void choose(next as Access)} />
         </SettingsRow>

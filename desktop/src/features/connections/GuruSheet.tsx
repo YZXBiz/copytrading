@@ -4,7 +4,6 @@ import { Alert } from "@/components/arc/alert/alert"
 import { Button } from "@/components/arc/button/button"
 import { Textarea } from "@/components/arc/textarea/textarea"
 import { EditorSheet } from "./EditorSheet"
-import { MoneyField } from "./MoneyField"
 import { SelectField } from "./SelectField"
 import { SwitchField } from "./SwitchField"
 import { TextField } from "./TextField"
@@ -58,9 +57,7 @@ export function GuruSheet({ uid, onClose }: { uid: string; onClose: () => void }
     <EditorSheet
       title={guru.display_name.trim() || "New guru"}
       description={
-        channel && selectedIds.length
-          ? `Copies channel ${channel.length > 10 ? `${channel.slice(0, 4)}…${channel.slice(-4)}` : channel} into ${joinAnd(selectedIds)}.`
-          : "Needs a Discord channel and an account."
+channel && selectedIds.length ? `Copies into ${joinAnd(selectedIds)}.` : "Needs a Discord channel and an account."
       }
       onClose={onClose}
       footer={
@@ -133,11 +130,12 @@ export function GuruSheet({ uid, onClose }: { uid: string; onClose: () => void }
           const sized = accountId ? sizing(connection.full_position_usd, policy) : null
           return (
             <div key={accountId} className={styles.fields}>
-              <MoneyField
-                label={guru.connections.length > 1 ? `Full position (${accountId})` : "Full position"}
-                hint={`The guru's whole position, in dollars. A 1/6 call buys a sixth.${policy?.max_symbol_usd.trim() ? ` Blank uses ${accountId}'s maximum per stock, $${policy.max_symbol_usd.trim()}.` : ""}`}
+              <TextField
+                label={guru.connections.length > 1 ? `Full position in ${accountId} ($)` : "Full position ($)"}
+                hint={`The guru's whole position. A 1/6 call buys a sixth.${policy?.max_symbol_usd.trim() ? ` Blank uses ${accountId}'s maximum per stock, $${policy.max_symbol_usd.trim()}.` : ""}`}
                 value={connection.full_position_usd}
                 onChange={(value) => setFullPosition(accountId, value)}
+                inputMode="decimal"
               />
               {sized ? (
                 <dl className={styles.figures} aria-label={`What this guru's calls buy in ${accountId}`}>
@@ -161,12 +159,12 @@ export function GuruSheet({ uid, onClose }: { uid: string; onClose: () => void }
       </fieldset>
 
       <fieldset className={styles.fieldset}>
-        <legend>Playbook</legend>
+        <legend>Reading rules</legend>
         <div className={styles.labelRow}>
-          <span className={styles.fieldHint}>One rule per line, such as “英伟达 means NVDA”.</span>
+          <span className={styles.fieldHint}>One per line, like “英伟达 means NVDA”.</span>
           <Button type="button" size="sm" variant="secondary" loading={learning} onClick={() => void learn()}>
             {!learning && <SparklesIcon width={16} height={16} aria-hidden="true" />}
-            {guru.playbook.trim() ? "Learn again" : "Learn from channel"}
+            {guru.playbook.trim() ? "Rebuild from posts" : "Learn from posts"}
           </Button>
         </div>
         <Textarea label="How the model should read this guru" value={guru.playbook} onChange={(event) => editGuru(uid, { playbook: event.target.value })} spellCheck={false} rows={8} />
@@ -177,7 +175,7 @@ export function GuruSheet({ uid, onClose }: { uid: string; onClose: () => void }
           </span>
         </div>
         {learned && (
-          <Alert tone={learned.ok ? "info" : "danger"} title={learned.ok ? "Playbook drafted" : "Could not learn"}>
+          <Alert tone={learned.ok ? "info" : "danger"} title={learned.ok ? "Reading rules drafted" : "Could not learn"}>
             {learned.text}
           </Alert>
         )}
@@ -193,7 +191,7 @@ export function GuruSheet({ uid, onClose }: { uid: string; onClose: () => void }
         />
         {guru.repeat_window_minutes !== null && (
           <NumberInput
-            label="Re-post window (minutes)"
+            label="Ignore repeats within (minutes)"
             hint={`From ${REPEAT_WINDOW_RANGE[0]} minute to a day (${REPEAT_WINDOW_RANGE[1].toLocaleString("en-US")}).`}
             value={guru.repeat_window_minutes}
             // A typed value outside a minute to a day is held to the nearest end.

@@ -35,6 +35,14 @@ export function isLive(quote: MarketQuote | null, now: Date): boolean {
 /** The price only while the quote is live: the market a buy at the market pays. */
 export const livePrice = (quote: MarketQuote | null, isSell: boolean, now: Date) => (isLive(quote, now) ? quotePrice(quote, isSell) : null)
 
+/** "80% below market" when the guru's price is a tenth or more away from a live quote, so the gap shows before the check; else null. */
+export function guruGap(postPrice: string, quote: MarketQuote | null, isSell: boolean, now: Date): string | null {
+  const [guru, market] = [Number(postPrice), Number(livePrice(quote, isSell, now))]
+  if (!(guru > 0) || !(market > 0)) return null
+  const gap = (guru - market) / market
+  return Math.abs(gap) < 0.1 ? null : `${Math.round(Math.abs(gap) * 100)}% ${gap < 0 ? "below" : "above"} market`
+}
+
 /** When it was quoted: "8:19 AM" today, "Oct 14, 7:19 PM" before. */
 const when = (iso: string, now: Date) => (new Date(iso).toDateString() === now.toDateString() ? timeOfDay(iso) : dateTime(iso))
 

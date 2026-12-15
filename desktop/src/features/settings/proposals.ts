@@ -45,6 +45,13 @@ export function limitRows(proposal: AgentProposal, setup: TradingConfiguration |
   }))
 }
 
+/** A request's one-line title: a limits change says how many limits and where, and its rows below list each change in full. */
+export function requestTitle(proposal: AgentProposal): string {
+  const s = proposal.subject
+  if (s.kind !== "set_account_limits" || s.changes.length < 2) return summary(proposal)
+  return `Change ${s.changes.length} limits in ${s.account_id}`
+}
+
 /** Where a request stands, for the assistant's card and the list: waiting, or how it ended. */
 export function statusLine(proposal: AgentProposal): string {
   switch (proposal.state) {

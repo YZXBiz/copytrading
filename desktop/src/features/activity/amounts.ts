@@ -1,6 +1,6 @@
 import type { OrderActivity } from "../../../shared/contract"
 import { money } from "@/lib/format"
-import { dollars } from "@/lib/quantity"
+import { dollars, isCoin } from "@/lib/quantity"
 
 // What an order cost, as a person says it (OrderAmount.swift). Share counts and plain dollars are in lib/quantity.
 
@@ -10,8 +10,8 @@ export const num = (value: string | number | null | undefined): number | null =>
   return Number.isFinite(n) ? n : null
 }
 
-/** An amount of a stock, dollar first: "$200 of PM stock". */
-export const amountOf = (amount: string, symbol: string) => `${amount} of ${symbol} stock`
+/** An amount of a stock, dollar first: "$200 of PM stock"; a coin is not a stock: "$99.90 of SOL/USD". */
+export const amountOf = (amount: string, symbol: string) => `${amount} of ${symbol}${isCoin(symbol) ? "" : " stock"}`
 
 /** Whole dollars without cents, otherwise to the cent, after rounding to the cent. */
 export const orderDollars = (value: number) => dollars(String(Math.round(value * 100) / 100))

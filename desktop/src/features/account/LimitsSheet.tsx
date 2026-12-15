@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/arc/skeleton/skeleton"
 import { Switch } from "@/components/arc/switch/switch"
 import { useResult } from "@/lib/use-result"
 import { BEHAVIORS, MAIN_LIMITS, MORE_POSITION_LIMITS, RECOVERY_HINT, RECOVERY_TITLE, TIMING_LIMITS, type LimitsDraft, draftFromPolicy, draftNumber, limitErrors, limitsChanged, moreLimitsTouched, numberDraft, policyFromDraft, setFlag, withLimits } from "./limits"
+import { TextField } from "@/features/connections/TextField"
 import { RegionNote } from "./RegionNote"
 import styles from "./sheet.module.css"
 
@@ -19,6 +20,7 @@ function Form({ setup, accountId, policy, onClose }: { setup: SetupView; account
   const [error, setError] = useState<string | null>(null)
   const errors = limitErrors(draft)
   const changed = limitsChanged(draft, policy)
+  const canSave = changed && Object.keys(errors).length === 0
   const [more, setMore] = useState(false)
   // A changed limit, or one that cannot be saved, is never folded away.
   const moreHeld = moreLimitsTouched(draft, policy)
@@ -33,18 +35,28 @@ function Form({ setup, accountId, policy, onClose }: { setup: SetupView; account
     else if (!result.cancelled) setError(`${accountId}: ${result.error}`)
   }
 
-  // Steppers and scrubbing move a number; the draft stays the decimal text the checks and the save read, and a field that was not touched keeps its saved text.
-  const field = (key: Extract<keyof LimitsDraft, keyof typeof errors>, title: string, hint: string, step: number) => (
-    <div key={key} className={styles.field}>
+  // A dollar amount or percent is kept exactly as typed (a stepper would round it to its step), as Connections keeps it.
+  const amount = ({ key, title, hint }: (typeof MAIN_LIMITS)[number]) => (
+    <TextField
+      key={key}
+      id={`limit-${key}`}
+      label={key.endsWith("_usd") ? `${title} ($)` : title}
+      hint={hint}
+      error={errors[key]}
+      value={draft[key]}
+      onChange={(value) => setDraft((d) => ({ ...d, [key]: value }))}
+      inputMode="decimal"
+    />
+  )
+  // A count or a number of seconds is whole, so a stepper suits it; a field that was not touched keeps its saved text.
+  const count = ({ key, title, hint }: (typeof TIMING_LIMITS)[number]) => (
+    // The field spans the sheet, so a long name stays on one line instead of wrapping to the stepper's width.
+    <div key={key} className={styles.field} style={{ ["--number-field-width" as string]: "100%" }}>
       <NumberField
         id={`limit-${key}`}
         label={title}
         min={0}
-        step={step}
-        prefix={key.endsWith("_usd") ? "$" : undefined}
-        suffix={key.endsWith("_pct") ? "%" : undefined}
-        scrub
-        formatOptions={{ useGrouping: false, maximumFractionDigits: 6 }}
+        step={1}
         value={draftNumber(draft[key]) ?? undefined}
         description={errors[key] ? undefined : hint}
         onValueChange={(value) => setDraft((d) => (draftNumber(d[key]) === value ? d : { ...d, [key]: numberDraft(value) }))}
@@ -61,7 +73,7 @@ function Form({ setup, accountId, policy, onClose }: { setup: SetupView; account
     <>
       <div className={styles.sections}>
         <div className={styles.group}>
-          {MAIN_LIMITS.map((f) => field(f.key, f.title, f.hint, f.step))}
+          {MAIN_LIMITS.map(amount)}
           <div className={styles.field}>
             <span className={styles.fieldLabel}>After a restart</span>
             <SegmentedControl
@@ -79,16 +91,22 @@ function Form({ setup, accountId, policy, onClose }: { setup: SetupView; account
             More limits
           </summary>
           <div className={styles.sections}>
-            <fieldset className={styles.group}>
-              <legend>Position limits</legend>
-              {MORE_POSITION_LIMITS.map((f) => field(f.key, f.title, f.hint, f.step))}
-            </fieldset>
-            <fieldset className={styles.group}>
-              <legend>Timing</legend>
-              {TIMING_LIMITS.map((f) => field(f.key, f.title, f.hint, f.step))}
-            </fieldset>
-            <fieldset className={styles.group}>
-              <legend>Behavior</legend>
+            <div role="group" aria-labelledby="limits-position" className={styles.group}>
+              <span id="limits-position" className={styles.groupTitle}>
+                Position limits
+              </span>
+              {MORE_POSITION_LIMITS.map(amount)}
+            </div>
+            <div role="group" aria-labelledby="limits-timing" className={styles.group}>
+              <span id="limits-timing" className={styles.groupTitle}>
+                Timing
+              </span>
+              {TIMING_LIMITS.map(count)}
+            </div>
+            <div role="group" aria-labelledby="limits-behavior" className={styles.group}>
+              <span id="limits-behavior" className={styles.groupTitle}>
+                Behavior
+              </span>
               {BEHAVIORS.map((f) => (
                 <div key={f.key} className={styles.switchRow}>
                   <div>
@@ -103,7 +121,7 @@ function Form({ setup, accountId, policy, onClose }: { setup: SetupView; account
                 </div>
               ))}
               <p className={styles.hint}>Only shares CopyTrading bought are ever sold. Your own shares are never touched.</p>
-            </fieldset>
+            </div>
           </div>
         </details>
         {error && (
@@ -116,7 +134,8 @@ function Form({ setup, accountId, policy, onClose }: { setup: SetupView; account
         <Button type="button" variant="secondary" disabled={saving} onClick={() => onClose(false)}>
           Cancel
         </Button>
-        <Button type="button" loading={saving} disabled={!changed || Object.keys(errors).length > 0} onClick={save}>
+        {/* Primary only once there is something to save: a disabled primary is the brightest thing in a dark footer. */}
+        <Button type="button" variant={canSave ? "primary" : "secondary"} loading={saving} disabled={!canSave} onClick={save}>
           Save limits
         </Button>
       </div>

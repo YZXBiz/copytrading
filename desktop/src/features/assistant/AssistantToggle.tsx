@@ -4,7 +4,7 @@ import { Tooltip } from "@/components/arc/tooltip/tooltip"
 import { SparklesIcon } from "@/components/icons/SparklesIcon"
 import { useAssistantPanel } from "./AssistantFrame"
 
-/** The header's one control for the Assistant: shows the panel, and presses in while it is open. */
+/** The header's one control for the Assistant: quiet beside the page's own actions, and pressed in while the panel is open. */
 export function AssistantToggle() {
   const { open, toggle } = useAssistantPanel()
   return (
@@ -16,7 +16,7 @@ export function AssistantToggle() {
         </span>
       }
     >
-      <Button type="button" variant={open ? "secondary" : "primary"} size="sm" aria-pressed={open} onClick={toggle}>
+      <Button type="button" variant={open ? "secondary" : "ghost"} size="sm" aria-pressed={open} onClick={toggle}>
         <SparklesIcon width={16} height={16} aria-hidden="true" />
         Assistant
       </Button>

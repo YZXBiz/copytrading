@@ -17,6 +17,9 @@ export interface MonitorDeps {
   hasSetup: () => boolean
   /** Why copying did not start again at launch, or null. */
   whyPaused: () => string | null
+  /** When copying was last seen on, and the saved setup's accounts: what the paused note names. */
+  lastCopyingAt: () => string | null
+  accountIds: () => string[]
   memory: CopyingMemory
   now?: () => Date
 }
@@ -94,10 +97,13 @@ export class AlertMonitor {
 
   private trackStatus(status: TradingStatus): void {
     const now = (this.deps.now ?? (() => new Date()))()
-    for (const account of this.stopped.stopped(status)) this.deps.notify(accountStoppedNote(account, String(now.getTime())))
+    for (const account of this.stopped.stopped(status)) {
+      const reason = status.accounts?.find((a) => a.id === account)?.error_code ?? null
+      this.deps.notify(accountStoppedNote(account, String(now.getTime()), reason))
+    }
     if (this.stoppedWithQuit && this.deps.hasSetup() && status.state === "paused" && copyingStoppedDue(this.copyingStoppedAt, now)) {
       this.copyingStoppedAt = now
-      this.deps.notify(copyingPausedNote(this.deps.whyPaused()))
+      this.deps.notify(copyingPausedNote(this.deps.whyPaused(), this.deps.lastCopyingAt(), this.deps.accountIds()))
     }
     if (this.stoppedWithQuit && ["running", "degraded", "starting"].includes(status.state)) this.stoppedWithQuit = false
     this.deps.memory.observe(status.state, now)

@@ -45,10 +45,10 @@ export function ownershipFix(incident: OwnershipIncident, position: Position | u
           }
         : {
             headline: `${sharesOf(external, symbol)} of ${symbol} that CopyTrading didn't buy`,
-            detail: `${symbol} calls wait until you say whose they are.`,
-            action: "They're mine",
+            detail: `If you bought them yourself, mark them as yours. Until then, ${symbol} calls wait.`,
+            action: "I bought these",
             confirmation: `CopyTrading will leave these shares alone and copy ${symbol} calls again. Nothing is bought or sold.`,
-            confirm: "Count as mine",
+            confirm: "Mark as mine",
           }
   } else {
     let missing = copied - broker

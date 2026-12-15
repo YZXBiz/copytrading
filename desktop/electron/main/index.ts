@@ -105,7 +105,8 @@ function notify(note: Note): void {
     if (windows().some((w) => w.isFocused())) return
   }
   if (!Notification.isSupported()) return
-  const notification = new Notification({ title: note.title, body: note.body })
+  // The note's id replaces an earlier banner with the same id instead of stacking another; the thread groups them.
+  const notification = new Notification({ id: note.id, groupId: note.thread, title: note.title, body: note.body })
   shown.add(notification)
   notification.on("click", () => openWindow(note.route))
   notification.on("close", () => shown.delete(notification))
@@ -219,7 +220,19 @@ async function startServices(): Promise<Api> {
       },
     }
     agents = new AgentAccessController(new AgentAccessStore(paths.owner), paths.controlSocket, request)
-    const memory = new CopyingMemory(prefs.get("copying_was_on"), (on) => prefs.set("copying_was_on", on), (at) => prefs.set("copying_seen_at", at.toISOString()))
+    const memory = new CopyingMemory(
+      prefs.get("copying_was_on"),
+      (on) => {
+        prefs.set("copying_was_on", on)
+        // Once copying runs again, why it did not resume at launch no longer applies.
+        if (on) notResumed = null
+      },
+      (at) => {
+        // Seen running, even when it was never seen paused in between (a Start pressed before the first check).
+        notResumed = null
+        prefs.set("copying_seen_at", at.toISOString())
+      },
+    )
     monitor = new AlertMonitor({
       request,
       notify,
@@ -227,6 +240,8 @@ async function startServices(): Promise<Api> {
       guruName: (id) => setup.load()?.configuration.profiles.find((p) => p.guru_id === id)?.display_name ?? null,
       hasSetup: () => setup.load() !== null,
       whyPaused: () => notResumed,
+      lastCopyingAt: () => prefs.get("copying_seen_at"),
+      accountIds: () => setup.load()?.configuration.accounts.map((a) => a.id) ?? [],
       memory,
     })
     // An engine that dies while the app runs is started again, as ProcessSupervisor does; copying resumes if it was on.
@@ -236,9 +251,9 @@ async function startServices(): Promise<Api> {
       wasCopying: () => memory.wasOn,
       onRestarted: (copying) => {
         if (!copying) return
-        void resumeSaved().then((why) => why && notify({ id: "copying-not-resumed", thread: "copying-stopped", title: "Copying is paused", body: `The engine restarted after a problem, but copying did not resume: ${why}` }))
+        void resumeSaved().then((why) => why && notify({ id: "copying-not-resumed", thread: "copying-stopped", route: "#/accounts", title: "Copying is paused", body: `The engine restarted after a problem, but copying did not resume: ${why}` }))
       },
-      onGaveUp: (reason) => notify({ id: "engine-stopped", thread: "engine", title: "The engine stopped", body: `${redact(reason, store.values())}\n\nCopying is paused. Quit and reopen CopyTrading to try again.` }),
+      onGaveUp: (reason) => notify({ id: "engine-stopped", thread: "engine", route: "#/accounts", title: "The engine stopped", body: `${redact(reason, store.values())}\n\nCopying is paused. Quit and reopen CopyTrading to try again.` }),
     })
     // Agents and notifications start with the engine, and the engine starts in the background so the window is not kept waiting.
     const wasCopying = memory.wasOn
@@ -247,7 +262,7 @@ async function startServices(): Promise<Api> {
       .then(() => resumeAtLaunch(wasCopying))
       .then(() => monitor?.start())
       .catch((error: unknown) => engine.fail(error instanceof Error ? error.message : String(error)))
-    services = { engine, setup, secrets, confirm, diagnosticsDir: paths.logs, pick, agents, restore, prefs, readers, upgradeSetup, skipped: { set: (ids) => void (skippedCalls = new Set(ids)) } }
+    services = { engine, setup, secrets, confirm, diagnosticsDir: paths.logs, pick, agents, restore, prefs, readers, upgradeSetup, whyPaused: () => notResumed, skipped: { set: (ids) => void (skippedCalls = new Set(ids)) } }
     return createApi(services)
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error)
@@ -356,7 +371,7 @@ function buildAppMenu(checkForUpdates?: () => void): void {
           { type: "separator" },
           { label: "Assistant", accelerator: `Command+${ASSISTANT_SHORTCUT.toUpperCase()}`, click: assistant },
           { type: "separator" },
-          { label: "Pause or Start Copying", accelerator: COPYING_SHORTCUT.accelerator, click: () => void toggleCopying() },
+          { label: "Pause All or Start Copying", accelerator: COPYING_SHORTCUT.accelerator, click: () => void toggleCopying() },
         ],
       },
       { role: "windowMenu" },

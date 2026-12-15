@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import type { PostReading, SourceActivity } from "../../../shared/contract"
 import { duration, fraction } from "./amounts"
-import { callHeadline, callNote, headline, instructionPhrase, isLabelOnly, readAsLine, readableText, readingText } from "./reading"
+import { callHeadline, callNote, headline, instructionPhrase, isLabelOnly, portion, readAsLine, readableText, readingText } from "./reading"
 import { dayWindow } from "./time"
 
 const post = (p: Partial<SourceActivity> = {}): SourceActivity => ({
@@ -28,6 +28,10 @@ describe("amounts", () => {
 })
 
 describe("reading", () => {
+  it("says a share the way the account page does", () => {
+    expect([portion("0.5"), portion("0.1"), portion("0.2"), portion("0.375")]).toEqual(["half", "10%", "20%", "3/8"])
+  })
+
   it("words a call: headline, size, and what it leaves out", () => {
     const buy = { action: "buy", action_words: "buy", stock, price: { kind: "exact", value: "110", words: "110" }, size: { kind: "fraction", value: "0.16666666666666666", words: "1/6" } } as const
     expect(callHeadline(buy)).toEqual({ title: "Buy WMT at $110", detail: "A sixth of a full position" })

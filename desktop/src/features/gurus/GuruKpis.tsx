@@ -1,14 +1,14 @@
 import type { GuruPerformance } from "../../../shared/contract"
 import { MetricCard } from "@/components/arc/metric-card/metric-card"
-import { monthDay, signedMoney } from "@/lib/format"
-import type { Holdings, Stats } from "./model"
+import { monthDay } from "@/lib/format"
+import { type Holdings, type Stats, heldLine } from "./model"
 import styles from "./gurus.module.css"
 
 /** A money figure as the counter shows it: the sign goes in front, the amount is the absolute value. */
 const money = (value: number, signed: boolean) => ({ value: Math.abs(value), prefix: `${value < 0 ? "−" : signed && value > 0 ? "+" : ""}$`, decimals: 2 })
 
 /**
- * Posts today, win rate, realized profit and what is held. Before a figure is read it is a quiet bar, never a zero that was not
+ * Posts today, win rate, what sales made so far and what is held now. Before a figure is read it is a quiet bar, never a zero that was not
  * counted; nothing held reads as "None" with its line saying so.
  */
 export function GuruKpis({ stats, performance, holdings }: { stats: Stats; performance: GuruPerformance | null; holdings: Holdings | null | undefined }) {
@@ -31,7 +31,7 @@ export function GuruKpis({ stats, performance, holdings }: { stats: Stats; perfo
         context={performance ? (closed > 0 ? `${performance.winning_trades} of ${closed} closed trades` : "No closed trades yet") : "Reading trades"}
       />
       <MetricCard
-        label="Realized P&L"
+        label="Made so far"
         value={realizedMoney?.value ?? null}
         prefix={realizedMoney?.prefix}
         decimals={2}
@@ -40,12 +40,12 @@ export function GuruKpis({ stats, performance, holdings }: { stats: Stats; perfo
         context={first ? `Since ${monthDay(`${first.day}T12:00:00Z`)}` : performance ? "No sales closed yet" : "Reading trades"}
       />
       <MetricCard
-        label="Holding value"
+        label="Held now"
         value={heldMoney?.value ?? null}
         prefix={heldMoney?.prefix}
         decimals={2}
         pending={holdings === undefined}
-        context={holdings ? `${signedMoney(holdings.gain)} in ${holdings.stocks === 1 ? "1 stock" : `${holdings.stocks} stocks`}` : holdings === null ? "Nothing held from this guru" : "Reading holdings"}
+        context={holdings ? heldLine(holdings) : holdings === null ? "Nothing held from this guru" : "Reading holdings"}
       />
     </div>
   )

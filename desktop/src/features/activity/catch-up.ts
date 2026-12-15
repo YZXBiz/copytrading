@@ -18,10 +18,14 @@ export interface CatchUpSummary {
 /** The posts that arrived after `since`, sorted into what waits for the owner, what was copied (and how much of it filled) and what was skipped and why. Null when none did. `accountId` keeps one account's; a call the owner `skipped` is among the skipped. */
 export function catchUp(posts: SourceActivity[], since: Date, now: Date, nameOf: (id: string | null) => string, accountId: string | null = null, skipped: Skipped = () => false): CatchUpSummary | null {
   const items: CatchUpItem[] = []
-  const count = { copied: 0, filled: 0, waiting: 0, skipped: 0 }
+  const count = { copied: 0, waiting: 0, skipped: 0 }
+  // Every call still waiting, old or new: the page's own line counts them all, so the card says how its new ones fit in.
+  let waitingInAll = 0
   for (const post of posts) {
-    if (Date.parse(post.source_at) <= since.getTime()) continue
     const bucket = bucketOf(post, now, skipped(post))
+    const waitsHere = bucket === "waiting" && (waitingCall(post)?.accountIds ?? []).some((id) => accountId === null || id === accountId)
+    if (waitsHere) waitingInAll++
+    if (Date.parse(post.source_at) <= since.getTime()) continue
     const at = { when: timeOfDay(post.source_at), people: [{ name: nameOf(post.guru_id) }] }
     const mine = post.destinations.filter((d) => accountId === null || d.account_id === accountId)
     if (bucket === "waiting") {
@@ -39,7 +43,6 @@ export function catchUp(posts: SourceActivity[], since: Date, now: Date, nameOf:
           const context = accountId === null ? d.account_id : undefined
           if (["filled", "partly", "working", "stop"].includes(outcome.kind)) {
             count.copied++
-            if (outcome.kind === "filled") count.filled++
             items.push({ id: `${post.sequence}:${order.client_id}`, section: "copied", text: outcome.detail, context, ...at })
           } else {
             count.skipped++
@@ -54,10 +57,10 @@ export function catchUp(posts: SourceActivity[], since: Date, now: Date, nameOf:
     }
   }
   if (items.length === 0) return null
+  // One count per section the card lists, in its order.
   const parts = [
+    count.waiting && `${count.waiting} new waiting for you${waitingInAll > count.waiting ? ` (${waitingInAll} in all)` : ""}`,
     count.copied && `${count.copied} copied`,
-    count.filled && `${count.filled} filled`,
-    count.waiting && `${count.waiting} waiting for you`,
     count.skipped && `${count.skipped} skipped`,
   ].filter(Boolean)
   const sameDay = dayKey(since, getTimeZone()) === dayKey(now, getTimeZone())

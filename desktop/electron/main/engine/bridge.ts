@@ -5,6 +5,10 @@ import type { Readable, Writable } from "node:stream"
 export const REQUEST_TIMEOUT_MS = 10_000
 const MAX_REQUEST_BYTES = 1_048_576
 
+// What a read that failed tells the owner: the one thing they can do is try again.
+export const TIMED_OUT = "The engine did not answer in time. Try again in a moment."
+const STOPPED = "The engine stopped. Try again in a moment."
+
 export class EngineError extends Error {
   constructor(
     readonly code: "timed_out" | "disconnected" | "too_large" | "malformed" | "engine",
@@ -32,12 +36,12 @@ export class EngineBridge {
   ) {
     output.setEncoding("utf8")
     output.on("data", (chunk: string) => this.read(chunk))
-    input.on("error", () => this.failAll(new EngineError("disconnected", "The engine stopped.")))
+    input.on("error", () => this.failAll(new EngineError("disconnected", STOPPED)))
   }
 
   /** Sends one operation and resolves with the `ok` payload of its reply. */
   request(operation: string, params: Record<string, unknown> = {}): Promise<unknown> {
-    if (this.closed) return Promise.reject(new EngineError("disconnected", "The engine stopped."))
+    if (this.closed) return Promise.reject(new EngineError("disconnected", STOPPED))
     const requestId = randomUUID()
     // The envelope comes after the params so a caller's own `operation` can never replace the one that was gated.
     const line = JSON.stringify({ ...params, version: 1, request_id: requestId, operation })
@@ -47,7 +51,7 @@ export class EngineBridge {
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         this.pending.delete(requestId)
-        reject(new EngineError("timed_out", "The engine did not answer in time."))
+        reject(new EngineError("timed_out", TIMED_OUT))
       }, this.timeoutMs)
       this.pending.set(requestId, { resolve, reject, timer })
       this.input.write(`${line}\n`)

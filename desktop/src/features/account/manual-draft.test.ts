@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import type { SourceActivity } from "../../../shared/contract"
-import { draftAction, draftFromCall, guessDraft, isValid, newDraft, priceIn, reviewMode, sameShare, share, shareTitle, symbolIn, toInstruction } from "./manual-draft"
+import { SALE_PARTS } from "./lot-sale"
+import { SELL_SHARES, draftAction, draftFromCall, guessDraft, isValid, newDraft, priceIn, reviewMode, sameShare, share, shareTitle, symbolIn, toInstruction } from "./manual-draft"
 import { waitingCall } from "./waiting"
 
 describe("draft to instruction", () => {
@@ -57,7 +58,12 @@ describe("shares", () => {
     expect(shareTitle("1", true)).toBe("All")
     expect(shareTitle("1", false)).toBe("Full")
     expect(shareTitle("", false)).toBe("No size")
-    expect(shareTitle("0.4", true)).toBe("2/5")
+    expect(shareTitle("0.4", true)).toBe("40%")
+    expect(shareTitle("0.1", true)).toBe("10%")
+  })
+
+  it("offers a sell the Sell sheet's own parts", () => {
+    expect(SELL_SHARES.map((s) => shareTitle(s, true))).toEqual(SALE_PARTS.map((p) => p.title))
   })
 })
 

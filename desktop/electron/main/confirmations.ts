@@ -11,6 +11,7 @@ import type {
   PendingRestoreCandidate,
   TradingConfiguration,
 } from "../../shared/contract"
+import { limitTitle, limitValue } from "../../shared/proposal-words"
 
 // The words of every confirmation dialog. They come from what the engine told main (a preview it
 // planned, the proposal it holds, the saved setup), never from text the renderer sends, so the
@@ -35,14 +36,23 @@ function seenPreview<T extends { request: { account_id: string } }>(seen: Map<st
   return preview
 }
 
+/** The last line of a dialog that places orders. Only an account known to be paper reads as paper; anything else is real money. */
+function moneyLine(environments: (string | null | undefined)[], one = false): string {
+  const paper = environments.every((e) => e === "paper")
+  if (one) return paper ? "This places a paper order." : "This places a real order with real money."
+  return paper ? "This places paper orders." : "This places real orders with real money."
+}
+
 export function lotSaleText(sale: LotSaleConfirmation, seen: Map<string, unknown>): string {
   const preview = seenPreview<LotSalePreview>(seen, sale.preview_id, sale.account_id)
-  return `${orderText(preview.plan, sale.account_id)}?`
+  return `${orderText(preview.plan, sale.account_id)}?\n\n${moneyLine([preview.environment], true)}`
 }
 
 export function manualOrdersText(commands: ManualConfirmation[], seen: Map<string, unknown>): string {
-  const lines = commands.map((c) => orderText(seenPreview<ManualOrderPreview>(seen, c.preview_id, c.account_id).plan, c.account_id))
-  return commands.length === 1 ? `${lines[0]}?` : `Place ${plural(lines.length, "order")}?\n\n${lines.join("\n")}`
+  const previews = commands.map((c) => seenPreview<ManualOrderPreview>(seen, c.preview_id, c.account_id))
+  const lines = previews.map((p, i) => orderText(p.plan, commands[i].account_id))
+  const money = moneyLine(previews.map((p) => p.environment), commands.length === 1)
+  return commands.length === 1 ? `${lines[0]}?\n\n${money}` : `Place ${plural(lines.length, "order")}?\n\n${lines.join("\n")}\n\n${money}`
 }
 
 const joinAnd = (items: string[]) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`)
@@ -59,7 +69,7 @@ function routeLines(configuration: TradingConfiguration): { lines: string[]; liv
 
 export function startText(configuration: TradingConfiguration): string {
   const { lines, live } = routeLines(configuration)
-  return `Start copying?\n\n${lines.join("\n")}\n\n${live ? "This places real orders with real money." : "This places paper orders."}`
+  return `Start copying?\n\n${lines.join("\n")}\n\n${moneyLine([live ? "live" : "paper"])}`
 }
 
 /** Applying an edited setup while copying: what will copy where, which limits change, and what happens to copying meanwhile. */
@@ -71,7 +81,7 @@ export function applyText(saved: TradingConfiguration, requested: TradingConfigu
     lines.join("\n"),
     ...(changes.length ? [changes.join("\n")] : []),
     "Copying pauses for a few seconds, checks every connection, and starts with the new setup. A post sent meanwhile is still copied. If a check fails, your saved setup starts again.",
-    live ? "This places real orders with real money." : "This places paper orders.",
+    moneyLine([live ? "live" : "paper"]),
   ].join("\n\n")
 }
 
@@ -83,29 +93,22 @@ function alertLines(saved: TradingConfiguration, requested: TradingConfiguration
 
 type Show = (value: string | number | boolean) => string
 const USD: Show = (v) => `$${v}`
-const PCT: Show = (v) => `${v}%`
 const FLAG: Show = (v) => (v ? "on" : "off")
-const SECONDS: Show = (v) => `${v} seconds`
-// How the owner reads each account limit, as Settings words it, and how its value is written.
-// A limit missing here still shows, under its own name, so no change goes unnamed.
-const LIMITS: Partial<Record<keyof AccountPolicy, [label: string, show: Show]>> = {
-  max_order_usd: ["Each order", USD],
-  max_symbol_usd: ["Each stock", USD],
-  max_total_usd: ["Invested in total", USD],
-  daily_loss_cap_usd: ["Loss per day", USD],
-  max_entries_per_day: ["Buys per day", String],
-  max_signal_age_seconds: ["Oldest post to copy", SECONDS],
-  order_timeout_seconds: ["Order timeout", SECONDS],
-  poll_seconds: ["Check for orders every", SECONDS],
-  extended_hours: ["Extended hours", FLAG],
-  overnight: ["Overnight", FLAG],
-  copy_exits: ["Copy sells", FLAG],
-  approve_orders: ["Approve each order", FLAG],
-  follow_stops: ["Follow the guru's stops", FLAG],
-  max_above_signal_pct: ["Buy above the guru's price by up to", PCT],
-  max_below_signal_pct: ["Sell below the guru's price by up to", PCT],
-  recovery_preference: ["After a restart", (v) => (v === "automatic" ? "resume by itself" : "wait for you")],
+// How each account limit's value is written; it is named as the Edit limits sheet names it, whose seconds and percent
+// titles carry their unit. A limit missing here still shows, so no change goes unnamed.
+const SHOW: Partial<Record<keyof AccountPolicy, Show>> = {
+  max_order_usd: USD,
+  max_symbol_usd: USD,
+  max_total_usd: USD,
+  daily_loss_cap_usd: USD,
+  extended_hours: FLAG,
+  overnight: FLAG,
+  copy_exits: FLAG,
+  approve_orders: FLAG,
+  follow_stops: FLAG,
+  recovery_preference: (v) => (v === "automatic" ? "resume by itself" : "wait for you"),
 }
+const limitLabel = (key: keyof AccountPolicy) => (key === "recovery_preference" ? "After a restart" : limitTitle(key))
 
 /** What changing the saved limits to the requested ones does, account by account. */
 function limitLines(saved: TradingConfiguration, requested: TradingConfiguration): string[] {
@@ -116,8 +119,8 @@ function limitLines(saved: TradingConfiguration, requested: TradingConfiguration
     const changes = [...keys]
       .filter((key) => before[key] !== account.policy[key])
       .map((key) => {
-        const [label, show] = LIMITS[key] ?? [key, String]
-        return `${label} ${show(before[key])} → ${show(account.policy[key])}`
+        const show = SHOW[key] ?? String
+        return `${limitLabel(key)} ${show(before[key])} → ${show(account.policy[key])}`
       })
     return changes.length ? [`${account.id}: ${changes.join("; ")}`] : []
   })
@@ -129,7 +132,7 @@ export function limitsText(saved: TradingConfiguration, requested: TradingConfig
   return `Change copying limits now?\n\n${lines.join("\n")}\n\nCopying uses them from the next post.`
 }
 
-export const PAUSE_TEXT = "Pause copying? No new posts are copied until you start again."
+export const PAUSE_TEXT = "Pause all copying? No new posts are copied into any account until you press Start copying."
 
 export function controlText(command: AccountControlCommand): string {
   return command.action === "pause"
@@ -177,10 +180,10 @@ export function proposalText(proposal: AgentProposal): string {
     case "confirm_manual_order": {
       const sell = s.side === "sell"
       const price = s.limit_price ? `at $${s.limit_price} or better` : "at the market price"
-      return `${sell ? "Sell" : "Buy"} ${s.quantity} ${s.symbol} ${price} ${sell ? "from" : "in"} ${s.account_id}?`
+      return `${sell ? "Sell" : "Buy"} ${s.quantity} ${s.symbol} ${price} ${sell ? "from" : "in"} ${s.account_id}?\n\n${moneyLine([s.environment], true)}`
     }
     case "set_account_limits":
-      return `Change ${s.account_id}: ${s.changes.map((c) => `${c.field} to ${c.value}`).join(", ")}?`
+      return `Change ${s.account_id}: ${s.changes.map((c) => `${limitTitle(c.field)} to ${limitValue(c.field, c.value)}`).join(", ")}?`
     case "start_processing":
       return "Start copying the saved setup?"
     case "apply_setup":

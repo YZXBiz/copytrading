@@ -23,13 +23,13 @@ const Dollars = ({ value }: { value: number | null }) => (value === null ? <span
 export function Figures({ account, waiting, onShowWaiting }: { account: AccountOverview; waiting: number; onShowWaiting: () => void }) {
   const balance = account.balance
   const equity = Number(balance?.equity)
-  const share = (part: string | null | undefined) => (equity > 0 && part != null ? `${percent(Number(part) / equity, 0)} of equity` : "In the account")
+  const share = (part: string | null | undefined) => (equity > 0 && part != null ? `${percent(Number(part) / equity, 0)} of the balance` : "In the account")
   return (
     <ul className={styles.figures} aria-label="Account figures">
       <Figure label="Cash" context={share(balance?.cash)}>
         <Dollars value={money(balance?.cash)} />
       </Figure>
-      <Figure label="Buying power" context="Available to spend">
+      <Figure label="Buying power" context={Number(balance?.buying_power) > equity ? "Includes margin" : "Available to spend"}>
         <Dollars value={money(balance?.buying_power)} />
       </Figure>
       <Figure label="Invested by CopyTrading" context={account.pending_orders ? `${account.pending_orders} ${account.pending_orders === 1 ? "order" : "orders"} waiting` : share(account.total_exposure_usd)}>

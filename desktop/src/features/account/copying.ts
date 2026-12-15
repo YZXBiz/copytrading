@@ -16,7 +16,7 @@ export interface CopyingState {
 
 export const COPYING_TITLE: Record<CopyingWord, string> = {
   copying: "Copying",
-  sellsOnly: "Sells only",
+  sellsOnly: "Buys paused",
   paused: "Paused",
   stopped: "Stopped",
   notStarted: "Not started",
@@ -69,7 +69,12 @@ export const badgeTone = (s: CopyingState): "neutral" | "success" | "warning" | 
 
 /** What the owner is told when an account stops on its own: which account, and what to do. */
 export const stoppedTitle = (accountId: string) => `Copying into ${accountId} stopped`
-export const STOPPED_BODY = "CopyTrading hit a problem it couldn't fix. Stop copying everywhere, then start again to reopen it."
+export const STOPPED_BODY = "CopyTrading hit a problem it couldn't fix. Press Pause all, then Start copying, to reopen it."
+/** Rejected keys are not fixed by starting again: the account needs new ones. */
+export const KEYS_BODY = "Paste new API keys for this account in Connections, then start copying again."
+
+/** What to do about an account that stopped, from its reason: new keys when Alpaca turned its keys down, else pause and start again. */
+export const stoppedBody = (reason: string | null | undefined): string => (reason === "broker_keys_rejected" ? KEYS_BODY : STOPPED_BODY)
 
 /** Whether copying itself runs, so an account's button resumes its buys rather than starting the saved setup. */
 export const copyingRuns = (status: TradingStatus | null) => status?.state === "running" || status?.state === "degraded"

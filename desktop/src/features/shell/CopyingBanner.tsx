@@ -51,9 +51,9 @@ export function CopyingBanner({ status, hasSetup, pageStarts, onChanged }: Props
 
   return (
     <div className={styles.banner}>
-      <Alert tone="warning" title={`Copying has been off since ${dateTime(status.last_copying_at)}`}>
+      <Alert tone="warning" title={`Copying has been paused since ${dateTime(status.last_copying_at)}`}>
         <span className={styles.bannerRow}>
-          <span>{error ?? "New posts are not being copied into your accounts."}</span>
+          <span>{error ?? (status.not_resumed ? `CopyTrading reopened and could not start copying again: ${status.not_resumed}` : "New posts are not being copied into your accounts.")}</span>
           {!pageStarts && (
             <Button type="button" size="sm" loading={pending} onClick={start}>
               Start copying

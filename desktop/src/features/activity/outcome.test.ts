@@ -43,6 +43,7 @@ const post = (p: Partial<SourceActivity> = {}): SourceActivity => ({
 describe("orderOutcome", () => {
   it("words a fill dollar first", () => {
     expect(orderOutcome(order({}))).toMatchObject({ title: "Filled", tone: "positive", detail: "Bought $199.80 of PM stock" })
+    expect(orderOutcome(order({ symbol: "SOL/USD" })).detail).toBe("Bought $199.80 of SOL/USD")
   })
 
   it("says a cancelled order's planned amount, and a partial fill what filled", () => {
@@ -131,7 +132,7 @@ describe("cardOutcome", () => {
     const open = cardOutcome(review, NOW)
     expect(open).toMatchObject({ title: "Waiting for you", tone: "caution" })
     expect(open.accounts[0]).toMatchObject({ waits: true })
-    expect(open.accounts[0]!.results[0]).toMatchObject({ headline: "Waiting for you: the guru gave a price range", facts: [{ label: "Copy by", value: expect.stringMatching(/^Deadline (today|tomorrow): \d{1,2}:00 [AP]M /) }] })
+    expect(open.accounts[0]!.results[0]).toMatchObject({ headline: "Waiting for you: the guru gave a price range", facts: [{ label: "Copy by", value: expect.stringMatching(/^(Today|Tomorrow), \d{1,2}:00 [AP]M /) }] })
     const late = cardOutcome(review, new Date("2026-11-05T15:00:00Z"))
     expect(late.title).toBe("Expired")
     expect(late.accounts[0]!.results[0]!.note).toBe("Too late to copy: its trading day is over.")

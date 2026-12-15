@@ -9,7 +9,7 @@ import { EmptyState } from "@/components/arc/empty-state/empty-state"
 import { motionTokens } from "@/components/arc/lib/motion-tokens"
 import SegmentedControl from "@/components/arc/segmented-control/segmented-control"
 import { Skeleton } from "@/components/arc/skeleton/skeleton"
-import { monthDay, timeOfDay } from "@/lib/format"
+import { dateTime, monthDay, timeOfDay } from "@/lib/format"
 import { useResult } from "@/lib/use-result"
 import { balanceAxis } from "../balance-axis"
 import { RegionNote } from "../RegionNote"
@@ -93,7 +93,7 @@ export function BalanceHero({
                 {formatSignedUsd(moved)}
               </span>
             )}
-            <span className={styles.muted}>{scrubbed ? "since the start of the range" : change ? "today" : ""}</span>
+            <span className={styles.muted}>{scrubbed ? "since the start of the range" : change && balance ? `today · as of ${new Date(balance.observed_at).toDateString() === new Date().toDateString() ? timeOfDay(balance.observed_at) : dateTime(balance.observed_at)}` : ""}</span>
           </div>
         </div>
         <SegmentedControl

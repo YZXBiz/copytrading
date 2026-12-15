@@ -3,6 +3,8 @@
 
 /* A guru's page */
 .header { display: grid; gap: 16px; border-bottom: 1px solid var(--border-subtle); padding-bottom: 20px; }
+/* The page the breadcrumb ends on is plain text: only the way back reads as a link. */
+.header nav [aria-current="page"] { color: var(--text-secondary); }
 .identity { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 16px; }
 .title { display: grid; min-width: 0; gap: 8px; }
 .titleRow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
@@ -21,14 +23,9 @@
 .panelHead p { margin: 0; color: var(--text-secondary); font-size: var(--text-sm); }
 .chartBlock { min-height: 260px; }
 
-.columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 24px; }
-@media (max-width: 900px) { .columns { grid-template-columns: minmax(0, 1fr); } }
-.sticky { position: sticky; top: 16px; }
-@media (max-width: 900px) { .sticky { position: static; } }
 
-.rows { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
-.rows li { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; border-top: 1px solid var(--border-subtle); padding-top: 12px; font-size: var(--text-sm); }
-.rows li:first-child { border-top: 0; padding-top: 0; }
+.rows { display: grid; gap: 12px; margin: 0; border-top: 1px solid var(--border-subtle); padding: 12px 0 0; list-style: none; }
+.rows li { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; font-size: var(--text-sm); }
 .rowName { display: grid; min-width: 0; gap: 2px; }
 .rowName > span { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 500; }
 .rowName small { color: var(--text-muted); font-size: var(--text-xs); line-height: 1.5; }
@@ -59,4 +56,4 @@
 .spark { display: block; width: 72px; flex: none; }
 .spark figcaption { display: none; }
 .cellLoading { width: 56px; min-height: 16px; }
-.cellError { color: var(--danger); font-size: var(--text-xs); }
+.cellError, .none { color: var(--text-muted); font-weight: 400; }

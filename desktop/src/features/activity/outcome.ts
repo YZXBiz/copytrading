@@ -395,6 +395,8 @@ export function cardOutcome(post: SourceActivity, now: Date, skippedByOwner = fa
   else if (open && !skippedByOwner) [title, tone] = ["Waiting for you", "caution"]
   else if (unsettled && outcomes.some((o) => o.tone === "positive")) [title, tone] = ["Partly traded", "neutral"]
   else if (unsettled) [title, tone] = [unsettled.title, unsettled.tone]
+  // A stop resting at Alpaca has not traded yet: it is named for what it is (it still counts under Traded).
+  else if (outcomes.length > 0 && outcomes.every((o) => o.kind === "stop")) [title, tone] = ["Stop placed", "positive"]
   else if (outcomes.length > 0) [title, tone] = orders.some(wasTrimmed) ? ["Traded smaller", "neutral"] : ["Traded", "positive"]
   else if (held.length > 0) [title, tone] = [open ? "Skipped" : "Expired", "inactive"]
   else if (skipped) [title, tone] = ["Skipped", "inactive"]

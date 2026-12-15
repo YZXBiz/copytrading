@@ -3,6 +3,8 @@ import { MinusSignIcon } from "@/components/icons/MinusSignIcon"
 import { Tick02Icon } from "@/components/icons/Tick02Icon"
 import { Badge } from "@/components/arc/badge/badge"
 import { Skeleton } from "@/components/arc/skeleton/skeleton"
+import { useSetup } from "@/features/connections/setup-store"
+import { moneyOf } from "../../../shared/proposal-words"
 import { ProposalActions } from "@/features/settings/ProposalActions"
 import { statusLine, summary } from "@/features/settings/proposals"
 import { useResult } from "@/lib/use-result"
@@ -14,6 +16,8 @@ import styles from "./assistant.module.css"
  */
 export function AssistantProposalCard({ proposalId }: { proposalId: string }) {
   const proposals = useResult(() => window.copytrading.read.listProposals(), `proposal:${proposalId}`)
+  const setup = useSetup()
+  const accounts = setup.load.status === "ready" ? (setup.load.data.saved?.configuration.accounts ?? []) : []
   if (proposals.status === "loading") return <Skeleton label="Loading the request" lines={2} />
   if (proposals.status === "error") {
     return (
@@ -34,7 +38,7 @@ export function AssistantProposalCard({ proposalId }: { proposalId: string }) {
     <div className={styles.proposal}>
       <div className={styles.proposalCard}>
         <p>{waiting ? `${summary(proposal)}?` : summary(proposal)}</p>
-        {waiting && <p className={styles.proposalHint}>{statusLine(proposal)}</p>}
+        {waiting && <p className={styles.proposalHint}>{`${statusLine(proposal)} · ${moneyOf(proposal, accounts)}`}</p>}
       </div>
       {waiting ? (
         <ProposalActions proposal={proposal} onDecided={() => proposals.retry()} />

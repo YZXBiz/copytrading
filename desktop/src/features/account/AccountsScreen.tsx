@@ -1,6 +1,7 @@
 import type { AccountOverviewPage } from "../../../shared/contract"
 import { Button } from "@/components/arc/button/button"
 import { EmptyState } from "@/components/arc/empty-state/empty-state"
+import { navigate } from "@/features/shell/route"
 import { type Loaded } from "@/lib/use-result"
 import styles from "./account.module.css"
 import { AccountPage } from "./AccountPage"
@@ -33,10 +34,10 @@ export function AccountsScreen({
       <div className={styles.page}>
         <EmptyState
           title="No accounts yet"
-          description="Connect a broker account to begin."
+          description="Getting Started walks you through connecting a broker account."
           action={
-            <Button type="button" onClick={onOpenConnections}>
-              Open Connections
+            <Button type="button" onClick={() => navigate("getting-started")}>
+              Open Getting Started
             </Button>
           }
         />

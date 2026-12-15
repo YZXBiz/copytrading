@@ -70,6 +70,8 @@ export interface Deps {
   readers: Pick<AccountReaders, "attach">
   /** Upgrades a saved setup from an earlier version (v8/v9) once the engine is running, coalesced across callers. */
   upgradeSetup?: () => Promise<void>
+  /** Why copying did not start again when the app reopened, until it runs again; absent where nothing resumes (fixtures). */
+  whyPaused?: () => string | null
 }
 
 /** The actions that save, replace or drop the setup or its keys. */
@@ -175,14 +177,14 @@ function connection(check: Params, secrets: Secrets, ctx: Ctx): Params {
 
 async function pausedOrRefuse(ctx: Ctx) {
   const state = body(body(await ctx.engine.request("get_trading_status")).trading).state
-  if (state !== "paused") throw new Refusal("Pause copying before changing the setup.")
+  if (state !== "paused") throw new Refusal("Press Pause all before changing the setup.")
 }
 
 const READ_HANDLERS: Record<ReadName, Handler> = {
   getStatus: async (params, ctx) => {
     await settleOnce(ctx).catch(() => {}) // a start a crash left pending; its failure shows in the status
     const trading = (await ask("get_trading_status", value("trading"))(params, ctx)) as TradingStatus
-    return { ...trading, last_copying_at: ctx.prefs.get("copying_seen_at") }
+    return { ...trading, last_copying_at: ctx.prefs.get("copying_seen_at"), not_resumed: trading.state === "paused" ? (ctx.whyPaused?.() ?? null) : null }
   },
   getEngineStatus: ask("get_status", value("status")),
   getTradingActivation: ask("get_trading_activation", value("activation")),

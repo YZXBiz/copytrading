@@ -3,9 +3,10 @@ import type { MarketQuote } from "../../../shared/contract"
 import { Button } from "@/components/arc/button/button"
 import { Input } from "@/components/arc/input/input"
 import SegmentedControl from "@/components/arc/segmented-control/segmented-control"
+import { Tooltip } from "@/components/arc/tooltip/tooltip"
 import { BUY_SIZES, type Draft, type PriceChoice, SELL_SHARES, defaultChoice, sameShare, shareTitle } from "./manual-draft"
 import { dollars, sharesText, usd } from "@/lib/quantity"
-import { type Holding, canQuote, livePrice, quoteDetail, quoteProblem } from "./quote"
+import { type Holding, canQuote, guruGap, livePrice, quoteDetail, quoteProblem } from "./quote"
 import styles from "./sheet.module.css"
 
 /** One choice among a few, as a row of options; a detail rides after its title. */
@@ -75,7 +76,7 @@ export function TradeFields({
 
   const marketDetail = quoteDetail(quote, draft.isSell, now) ?? (draft.isSell ? "At the bid" : null)
   const priceOptions = [
-    ...(draft.postPrice.trim() !== "" ? [{ value: "guru", title: dollars(draft.postPrice), detail: "the guru's price" }] : []),
+    ...(draft.postPrice.trim() !== "" ? [{ value: "guru", title: dollars(draft.postPrice), detail: guruGap(draft.postPrice, quote, draft.isSell, now) ?? "the guru's price" }] : []),
     { value: "market", title: "Market", detail: marketDetail },
     { value: "limit", title: "Limit" },
   ]
@@ -134,9 +135,11 @@ export function TradeFields({
         <div className={styles.priceRow}>
           <Choices label="Price" value={draft.priceChoice} options={priceOptions} onPick={(next) => choosePrice(next as PriceChoice)} />
           {canQuote(symbol) && (
-            <Button type="button" size="sm" variant="ghost" aria-label="Get the latest price" loading={quoting} onClick={onRefreshQuote}>
-              <RotateClockwiseIcon width={16} height={16} aria-hidden="true" />
-            </Button>
+            <Tooltip content="Get the latest price">
+              <Button type="button" size="sm" variant="ghost" aria-label="Get the latest price" loading={quoting} onClick={onRefreshQuote}>
+                <RotateClockwiseIcon width={16} height={16} aria-hidden="true" />
+              </Button>
+            </Tooltip>
           )}
         </div>
         {draft.priceChoice === "limit" && <Input label="Limit price" inputMode="decimal" value={draft.price} onChange={(e) => set({ price: e.target.value })} />}

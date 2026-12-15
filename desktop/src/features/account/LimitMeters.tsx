@@ -1,8 +1,9 @@
 import { useId } from "react"
 import type { AccountLimits, AccountOverview } from "../../../shared/contract"
+import { limitTitle } from "../../../shared/proposal-words"
 import { Button } from "@/components/arc/button/button"
-import { ThresholdBar } from "@/components/arc/blocks/spend-alert/spend-alert"
 import { EmptyState } from "@/components/arc/empty-state/empty-state"
+import { Progress } from "@/components/arc/progress/progress"
 import { Skeleton } from "@/components/arc/skeleton/skeleton"
 import { money } from "@/lib/format"
 import { type Loaded } from "@/lib/use-result"
@@ -14,23 +15,13 @@ function Meter({ label, used, cap, usedText, capText }: { label: string; used: n
   const id = useId()
   const share = cap > 0 ? Math.min(100, (used / cap) * 100) : 0
   return (
-    <div className={styles.meter}>
+    <div className={styles.meter} data-over={cap > 0 && used >= cap ? "" : undefined}>
       <div className={styles.meterHead}>
         <span id={id}>{label}</span>
         <span className={styles.meterShare}>{cap > 0 ? `${Math.round((used / cap) * 100)}%` : "No limit"}</span>
       </div>
-      <ThresholdBar
-        value={100}
-        onChange={() => undefined}
-        spendPct={share}
-        forecastPct={share}
-        markers={[100]}
-        labelId={id}
-        valueText={`${usedText} of ${capText}`}
-        disabled
-        over={cap > 0 && used >= cap}
-      />
-      <div className={styles.meterFoot}>
+      <Progress value={share} aria-labelledby={id} aria-describedby={`${id}-foot`} />
+      <div id={`${id}-foot`} className={styles.meterFoot}>
         <span>{usedText}</span>
         <span>{capText}</span>
       </div>
@@ -68,9 +59,9 @@ export function LimitMeters({ account, limits, onOpenConnections }: { account: A
           <Meter label="Invested" used={Number(account.total_exposure_usd ?? 0)} cap={set.max_total_usd} usedText={`${money(account.total_exposure_usd ?? 0)} invested`} capText={`${money(set.max_total_usd)} total`} />
           <dl className={styles.limitFacts}>
             {[
-              ["Each order", money(set.max_order_usd)],
-              ["Each stock", money(set.max_symbol_usd)],
-              ["Buys per day", String(set.max_entries_per_day)],
+              [limitTitle("max_order_usd"), money(set.max_order_usd)],
+              [limitTitle("max_symbol_usd"), money(set.max_symbol_usd)],
+              [limitTitle("max_entries_per_day"), String(set.max_entries_per_day)],
             ].map(([label, value]) => (
               <div key={label}>
                 <dt>{label}</dt>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { AccountOverview, DestinationActivity, GuruDayStats, OrderActivity, SourceActivity, TradingConfiguration } from "../../../shared/contract"
-import { buildFeed, guruAccountOutcomes, guruDirectory, guruHoldings, guruStats, includesEntry, postSymbol, trendRows, winRate } from "./model"
+import { buildFeed, guruAccountOutcomes, guruDirectory, guruHoldings, guruStats, postSymbol, trendRows, winRate } from "./model"
 
 const NOW = new Date("2026-11-03T21:00:00Z")
 
@@ -51,6 +51,8 @@ describe("guruDirectory", () => {
   it("names each guru by profile, sorted, with each account once", () => {
     const gurus = guruDirectory(config)
     expect(gurus.map((g) => g.name)).toEqual(["Ann", "Zhao"])
+    // Each opens its own sheet in Connections, which lists the setup's routes in order.
+    expect(gurus.map((g) => g.setupIndex)).toEqual(gurus.map((g) => config.routes.findIndex((r) => r.guru_id === g.id)))
     expect(gurus[1]!.accounts).toEqual([
       { id: "paper-1", environment: "paper" },
       { id: "live-1", environment: "live" },
@@ -97,20 +99,22 @@ describe("buildFeed", () => {
     expect(feed.waitingCount).toBe(1)
     const entries = feed.days.flatMap((d) => d.entries)
     expect(entries.map((e) => e.post.sequence)).toEqual([3, 2])
-    expect(entries.find((e) => e.post.sequence === 2)!.isWaiting).toBe(true)
+    expect(entries.find((e) => e.post.sequence === 2)!.bucket).toBe("waiting")
+  })
+
+  it("does not count a call the owner skipped as waiting", () => {
+    const feed = buildFeed("z", [traded], day, NOW, (p) => p.sequence === 2)
+    expect(feed.waitingCount).toBe(0)
+    expect(feed.days.flatMap((d) => d.entries).find((e) => e.post.sequence === 2)).toMatchObject({ skipped: true, bucket: "skipped" })
   })
 
   it("drops a waiting post whose trading day has ended", () => {
     expect(buildFeed("z", [], day, new Date("2026-11-05T15:00:00Z")).waitingCount).toBe(0)
   })
 
-  it("filters entries by what became of them", () => {
+  it("sorts entries by how they ended, in Activity's words", () => {
     const entries = buildFeed("z", [chat, traded], day, NOW).days.flatMap((d) => d.entries)
-    const ids = (filter: Parameters<typeof includesEntry>[0]) => entries.filter((e) => includesEntry(filter, e)).map((e) => e.post.sequence)
-    expect(ids("traded")).toEqual([3])
-    expect(ids("waiting")).toEqual([2])
-    expect(ids("notTraded")).toEqual([1])
-    expect(ids("all")).toHaveLength(3)
+    expect(entries.map((e) => [e.post.sequence, e.bucket])).toEqual([[3, "traded"], [2, "waiting"], [1, "ignored"]])
   })
 })
 

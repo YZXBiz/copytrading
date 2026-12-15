@@ -1,5 +1,8 @@
 import type { AgentProposal } from "../../../shared/contract"
 import { isAssistant, summary } from "../../../shared/proposal-words"
+import { joinAnd } from "../../../shared/start-failure"
+import { dateTime } from "@/lib/format"
+import { stoppedBody, stoppedTitle } from "@/features/account/copying"
 import { type WaitingCall, meaningOf, whyWaits } from "@/features/account/waiting"
 import type { Fill } from "./watch"
 
@@ -75,18 +78,27 @@ export function agentRequestNote(proposal: AgentProposal): Note | null {
   return { id: `agent-${proposal.proposal_id}`, title: "An agent is asking for approval", body: summary(proposal), thread: "agent-requests", route: "#/settings/agents" }
 }
 
-/** Copying was on, the app restarted, and it is still off. `why` is the reason it did not start again, when one is known. */
-export const copyingPausedNote = (why: string | null): Note => ({
-  id: "copying-stopped",
-  title: "Copying is paused",
-  body: `${why ? `CopyTrading restarted and copying did not start again: ${why}` : "Copying paused when CopyTrading quit."} Open CopyTrading and press Start copying.`,
-  thread: "copying-stopped",
-})
+/**
+ * Copying was on, the app restarted (a quit, a crash or an update), and it is still off: which accounts, since when, and
+ * why it did not start again when that is known. The same id replaces the earlier note, so reminders never stack.
+ */
+export function copyingPausedNote(why: string | null, since: string | null, accounts: string[]): Note {
+  const into = accounts.length > 0 ? `Copying into ${joinAnd(accounts)}` : "Copying"
+  const when = since ? ` since ${dateTime(since)}` : ""
+  const cause = why ? `. CopyTrading restarted and could not start it again: ${why}` : ", when CopyTrading restarted."
+  return {
+    id: "copying-stopped",
+    title: "Copying is paused",
+    body: `${into} has been paused${when}${cause} Open CopyTrading and press Start copying.`,
+    thread: "copying-stopped",
+    route: accounts[0] ? `#/accounts/${encodeURIComponent(accounts[0])}` : "#/accounts",
+  }
+}
 
-export const accountStoppedNote = (accountId: string, unique: string): Note => ({
+export const accountStoppedNote = (accountId: string, unique: string, reason: string | null = null): Note => ({
   id: `stopped-${accountId}-${unique}`,
-  title: `Copying into ${accountId} stopped`,
-  body: "CopyTrading hit a problem it couldn't fix. Stop copying everywhere, then start again to reopen it.",
+  title: stoppedTitle(accountId),
+  body: stoppedBody(reason),
   thread: "account-stopped",
   route: `#/accounts/${encodeURIComponent(accountId)}`,
 })

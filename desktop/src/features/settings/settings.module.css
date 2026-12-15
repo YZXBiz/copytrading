@@ -24,10 +24,12 @@
 
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .toolbarEnd { display: flex; align-items: center; gap: 8px; margin-left: auto; }
-.search { width: 192px; }
+.search { width: 168px; }
+/* The placeholder names the field; the label stays for screen readers only, so it does not break the toolbar row. */
+.search > div > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .journal { display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); align-items: start; gap: 16px; }
-.journalList { display: grid; max-height: 512px; margin: 0; padding: 0; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius-panel); list-style: none; }
+.journalList { display: grid; max-height: max(320px, calc(100dvh - 200px)); margin: 0; padding: 0; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius-panel); list-style: none; }
 .journalItem { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 8px; padding: 10px 12px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; content-visibility: auto; contain-intrinsic-size: auto 52px; transition: background-color var(--duration-fast) var(--ease-standard); }
 .journalItem + .journalItem { border-top: 1px solid var(--border-subtle); }
 .journalItem[aria-selected="true"] { background: var(--surface-muted); }

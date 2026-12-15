@@ -2,7 +2,8 @@ import { copyFileSync, mkdtempSync, readFileSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { afterEach, describe, expect, it } from "vitest"
-import { type Engine, createApi } from "../electron/main/api"
+import { type Deps, type Engine, createApi } from "../electron/main/api"
+import { manualOrdersText } from "../electron/main/confirmations"
 import { EngineError } from "../electron/main/engine/bridge"
 import { SecretStore, redactState } from "../electron/main/secrets"
 import { SETUP_FILE, SetupFile } from "../electron/main/setup-file"
@@ -38,17 +39,17 @@ function withLimits(changes: Record<string, unknown>) {
   return config
 }
 
-function harness(answer = true, whileAsking: () => Promise<unknown> = async () => {}) {
+function harness(answer = true, whileAsking: () => Promise<unknown> = async () => {}, over: Partial<Deps> = {}) {
   const requests: { op: string; params: Record<string, unknown> }[] = []
   const replies: Record<string, (params: Record<string, unknown>) => unknown> = {
     get_trading_status: () => ({ type: "trading_status", trading: { state: "paused" } }),
     preview_lot_sale: (p) => ({
       type: "lot_sale_preview",
-      preview: { request: p.preview, symbol: "SOXS", plan: plan("sell", "2.052463", "SOXS", "40.45") },
+      preview: { request: p.preview, symbol: "SOXS", environment: "paper", plan: plan("sell", "2.052463", "SOXS", "40.45") },
     }),
     preview_manual_order: (p) => ({
       type: "manual_preview",
-      preview: { request: p.preview, plan: plan("buy", "10", "F", "12.30") },
+      preview: { request: p.preview, environment: "paper", plan: plan("buy", "10", "F", "12.30") },
     }),
     list_proposals: () => ({
       type: "proposals",
@@ -84,6 +85,7 @@ function harness(answer = true, whileAsking: () => Promise<unknown> = async () =
       return answer
     },
     ...unusedBackground(dir),
+    ...over,
   })
   return { api, setup, secrets, requests, asked, replies, dir, sent: (op: string) => requests.filter((r) => r.op === op) }
 }
@@ -134,12 +136,12 @@ const CONFIRMED: [string, string, (h: Harness) => Promise<unknown>, Record<strin
   [
     "confirmLotSale", "confirm_lot_sale",
     (h) => h.api.read("previewLotSale", { preview: { preview_id: "pv-1", account_id: "zhap-account-2", lot_id: "lot-1", qty: "2.052463" } }),
-    lotSale, "Sell 2.052463 SOXS at $40.45 or better from zhap-account-2?",
+    lotSale, "Sell 2.052463 SOXS at $40.45 or better from zhap-account-2?\n\nThis places a paper order.",
   ],
   [
     "confirmManualOrders", "confirm_manual_orders",
     (h) => h.api.read("previewManualOrder", { preview: { preview_id: "pv-2", account_id: "zhap-account-2", correction_id: "k", instruction_index: 0 } }),
-    order, "Buy 10 F at $12.30 or better in zhap-account-2?",
+    order, "Buy 10 F at $12.30 or better in zhap-account-2?\n\nThis places a paper order.",
   ],
   [
     "startTrading", "start_trading",
@@ -156,14 +158,14 @@ const CONFIRMED: [string, string, (h: Harness) => Promise<unknown>, Record<strin
       h.replies.update_account_limits = () => ({ type: "account_limits", revision: "a".repeat(64) })
     },
     { configuration: withLimits({ max_order_usd: "250", approve_orders: true }) },
-    "Change copying limits now?\n\nzhap-account-2: Each order $100 → $250; Approve each order off → on\n\nCopying uses them from the next post.",
+    "Change copying limits now?\n\nzhap-account-2: Largest single buy $100 → $250; Ask me before sending orders off → on\n\nCopying uses them from the next post.",
   ],
   [
     "applyChanges", "pause_trading", async (h) => void copyingEngine(h),
     { configuration: withLimits({ max_order_usd: "250" }) },
-    "Apply changes?\n\n赵哥 into zhap-account-2 (paper)\nStandard stock alerts into zhap-account-2 (paper) and zhap-account-3 (paper)\n\nzhap-account-2: Each order $100 → $250\n\nCopying pauses for a few seconds, checks every connection, and starts with the new setup. A post sent meanwhile is still copied. If a check fails, your saved setup starts again.\n\nThis places paper orders.",
+    "Apply changes?\n\n赵哥 into zhap-account-2 (paper)\nStandard stock alerts into zhap-account-2 (paper) and zhap-account-3 (paper)\n\nzhap-account-2: Largest single buy $100 → $250\n\nCopying pauses for a few seconds, checks every connection, and starts with the new setup. A post sent meanwhile is still copied. If a check fails, your saved setup starts again.\n\nThis places paper orders.",
   ],
-  ["pauseTrading", "pause_trading", async () => {}, undefined, "Pause copying? No new posts are copied until you start again."],
+  ["pauseTrading", "pause_trading", async () => {}, undefined, "Pause all copying? No new posts are copied into any account until you press Start copying."],
   [
     "controlAccount", "control_account", async () => {},
     { command: { command_id: "c-3", account_id: "zhap-account-2", action: "pause" } },
@@ -314,7 +316,7 @@ describe("confirmation gate", () => {
     const h = harness(true)
     h.replies.get_trading_status = () => ({ type: "trading_status", trading: { state: "running" } })
     const result = await h.api.act("saveSetup", { configuration: saved.configuration, revision: saved.revision })
-    expect(result).toMatchObject({ ok: false, error: expect.stringContaining("Pause copying") })
+    expect(result).toMatchObject({ ok: false, error: expect.stringContaining("Pause all") })
   })
 
   it("answers an unknown or inherited name with an error and sends nothing", async () => {
@@ -608,6 +610,13 @@ describe("start journal", () => {
     activation(h, { ...COMMITTED, candidate_revision: "b".repeat(64), committed_revision: "b".repeat(64) })
     expect(await h.api.act("startTrading", START)).toMatchObject({ ok: true })
     expect(onDisk(h)).not.toHaveProperty("pendingActivation")
+  })
+
+  it("says why copying did not start again at launch, only while it is paused", async () => {
+    const h = harness(true, undefined, { whyPaused: () => "real waits for you." })
+    expect(await h.api.read("getStatus", undefined)).toMatchObject({ ok: true, value: { state: "paused", not_resumed: "real waits for you." } })
+    h.replies.get_trading_status = () => ({ type: "trading_status", trading: { state: "running" } })
+    expect(await h.api.read("getStatus", undefined)).toMatchObject({ ok: true, value: { state: "running", not_resumed: null } })
   })
 
   it("settles a start a crash left pending the next time the engine is asked for its status", async () => {
@@ -919,5 +928,19 @@ describe("apply changes while copying", () => {
     copyingEngine(h)
     expect(await h.api.act("applyChanges", CHANGE)).toMatchObject({ ok: false, error: expect.stringContaining("changed while you were confirming") })
     expect(ops(h)).toEqual([])
+  })
+})
+
+describe("order confirmations", () => {
+  const preview = (id: string, environment: string | undefined) => [id, { request: { account_id: "a" }, environment, plan: plan("buy", "1", "F", "12") }] as const
+  const ask = (...ids: string[]) => ids.map((id) => ({ command_id: id, preview_id: id, account_id: "a", actor: "owner" }) as never)
+
+  it("ends with real money unless every order is known to be paper", () => {
+    const seen = new Map<string, unknown>([preview("paper", "paper"), preview("live", "live"), preview("unknown", undefined)])
+    expect(manualOrdersText(ask("paper"), seen)).toMatch(/\n\nThis places a paper order\.$/)
+    expect(manualOrdersText(ask("live"), seen)).toMatch(/\n\nThis places a real order with real money\.$/)
+    expect(manualOrdersText(ask("unknown"), seen)).toMatch(/real money\.$/)
+    expect(manualOrdersText(ask("paper", "live"), seen)).toMatch(/\n\nThis places real orders with real money\.$/)
+    expect(manualOrdersText(ask("paper", "paper"), seen)).toMatch(/\n\nThis places paper orders\.$/)
   })
 })

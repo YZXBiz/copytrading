@@ -16,7 +16,8 @@ export function ChoiceField<T extends string>({ title, items, read, write }: { t
   if (saved.status === "loading") return <SettingsRow title={title}><SectionSkeleton rows={1} label={`Loading ${title.toLowerCase()}`} /></SettingsRow>
   if (saved.status === "error")
     return (
-      <SettingsRow title={title} description={saved.error} tone="caution">
+      // The reason is the same engine sentence on every row of the page, so a row only says it did not load.
+      <SettingsRow title={title} description="Did not load." tone="caution">
         <Button type="button" size="sm" variant="secondary" onClick={saved.retry}>
           Try again
         </Button>

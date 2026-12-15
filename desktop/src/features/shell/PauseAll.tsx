@@ -17,7 +17,7 @@ export function PauseAll({ status, onChanged }: { status: TradingStatus | null; 
   }
 
   return (
-    <Tooltip content="Stop copying into every account." side="bottom">
+    <Tooltip content="Pause copying into every account until you start copying again." side="bottom">
       <Button type="button" variant="secondary" size="sm" loading={pending} onClick={pause}>
         <PauseIcon width={16} height={16} aria-hidden="true" />
         Pause all

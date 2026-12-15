@@ -48,6 +48,8 @@ export interface TradingStatus {
   accounts?: { id: string; state: string; error_code: string | null }[]
   /** Added by the app, not the engine: when copying was last seen on. While it is off, that is since when. */
   last_copying_at?: string | null
+  /** Added by the app: why copying did not start again when CopyTrading reopened, while it is still paused. */
+  not_resumed?: string | null
 }
 
 export type TradingActivationPhase = "not_found" | "starting" | "ready" | "failed" | "stopped" | "interrupted"

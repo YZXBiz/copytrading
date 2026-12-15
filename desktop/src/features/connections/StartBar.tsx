@@ -30,12 +30,15 @@ export function StartControls({ s, derived }: { s: SetupState; derived: Derived 
           <>
             <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={() => void window.copytrading.act.pauseTrading().then(() => reload({ keepDraft: true }))}>
               <PauseIcon width={16} height={16} aria-hidden="true" />
-              Pause copying
+              Pause all
             </Button>
-            <Button type="button" size="sm" loading={busy} disabled={!canApplyChanges({ start: s.start, progress: derived.progress, isCopying: true, hasUnsaved: derived.hasUnsaved })} onClick={() => void applyChanges()}>
-              <RefreshIcon width={16} height={16} aria-hidden="true" />
-              Apply changes
-            </Button>
+            {/* With nothing changed there is nothing to apply, so the button is left out rather than shown off. */}
+            {(derived.hasUnsaved || busy) && (
+              <Button type="button" size="sm" loading={busy} disabled={!canApplyChanges({ start: s.start, progress: derived.progress, isCopying: true, hasUnsaved: derived.hasUnsaved })} onClick={() => void applyChanges()}>
+                <RefreshIcon width={16} height={16} aria-hidden="true" />
+                Apply changes
+              </Button>
+            )}
           </>
         ) : (
           <Button type="button" size="sm" loading={busy} disabled={!canStartCopying({ start: s.start, progress: derived.progress, trading })} onClick={() => void startCopying()}>

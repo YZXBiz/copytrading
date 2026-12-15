@@ -155,7 +155,9 @@ describe("buildConfiguration", () => {
     await refuses((d) => (d.gurus[0]!.connections = []), "needs an account to copy into")
     await refuses((d) => (d.gurus[0]!.connections = [{ account_id: "other", full_position_usd: "1000" }]), "isn't one of your broker accounts")
     await refuses((d) => (d.gurus[0]!.connections[0]!.full_position_usd = "0"), "full position")
-    await refuses((d) => (d.gurus[0]!.playbook = "x".repeat(8001)), "playbook under 8,000 characters")
+    await refuses((d) => (d.gurus[0]!.playbook = "x".repeat(8001)), "reading rules under 8,000 characters")
+    await refuses((d) => (d.accounts[0]!.policy.max_order_usd = "abc"), /^Largest single buy in .+: Enter a number, like 250\.$/)
+    await refuses((d) => (d.accounts[0]!.policy.max_total_usd = "0"), "Maximum in total in")
   })
 
   it("refuses an account two gurus copy into, and a channel two gurus read", async () => {
@@ -263,7 +265,7 @@ describe("words", () => {
 
   it("never shows the engine's raw identity", () => {
     expect(checkDetail(check({ state: "ready", name: "model", identity: "deepseek:deepseek-flash" }))).toBe("DeepSeek answered as deepseek-flash")
-    expect(checkDetail(check({ state: "ready", name: "broker", environment: "paper", identity: "PA123" }))).toBe("Alpaca paper account found")
+    expect(checkDetail(check({ state: "ready", name: "broker", environment: "paper", identity: "PA123" }))).toBe("Paper account found")
     expect(checkDetail(check({ state: "ready", name: "source", identity: "user#1" }))).toBe("Signed in to Discord")
   })
 
