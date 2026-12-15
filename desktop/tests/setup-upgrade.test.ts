@@ -183,4 +183,19 @@ describe("SetupUpgrade (ADR-0013)", () => {
     )
     await expect(file.upgradeOlderVersion({}, async () => NEW_REVISION)).rejects.toThrow(/waiting/)
   })
+
+  it("says why an earlier setup could not be carried over, and keeps the file as it was", async () => {
+    const dir = folder()
+    const file = new SetupFile(dir)
+    const raw = JSON.stringify({ version: 1, configuration: v8Configuration(), revision: OLD_REVISION, secretRevision: SECRET_REVISION })
+    writeFileSync(join(dir, SETUP_FILE), raw)
+    expect(() => file.load()).toThrow(/has not been upgraded/)
+    await expect(
+      file.upgradeOlderVersion({}, async () => {
+        throw new Error("Two gurus share one ID.")
+      }),
+    ).rejects.toThrow()
+    expect(() => file.load()).toThrow("could not be carried over: Two gurus share one ID.")
+    expect(readFileSync(join(dir, SETUP_FILE), "utf8")).toBe(raw)
+  })
 })

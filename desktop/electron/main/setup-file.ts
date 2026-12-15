@@ -37,6 +37,8 @@ export class SetupFile {
    * separate calls, so this is what a start that does not take, or a Cancel, puts back.
    */
   private confirmed: Revision | null | undefined
+  /** Why the last try at carrying an earlier setup over failed, so the screen can say it. */
+  private upgradeProblem: string | null = null
 
   /** `where` is a function so the file follows the engine's active generation when a restore switches it. */
   constructor(private readonly where: string | (() => string)) {}
@@ -107,6 +109,17 @@ export class SetupFile {
    * `computeRevision` asks the engine for the upgraded setup's canonical revision.
    */
   async upgradeOlderVersion(facts: UpgradeFacts, computeRevision: (configuration: TradingConfiguration) => Promise<string>): Promise<TradingConfiguration> {
+    try {
+      const upgraded = await this.upgrade(facts, computeRevision)
+      this.upgradeProblem = null
+      return upgraded
+    } catch (error) {
+      this.upgradeProblem = error instanceof Error ? error.message : String(error)
+      throw error
+    }
+  }
+
+  private async upgrade(facts: UpgradeFacts, computeRevision: (configuration: TradingConfiguration) => Promise<string>): Promise<TradingConfiguration> {
     const raw = this.readRaw()
     if (!raw || raw.version !== 1 || typeof raw.secretRevision !== "string") {
       throw new SetupFileError("The saved setup is not a valid file.")
@@ -132,7 +145,11 @@ export class SetupFile {
     const version = saved?.configuration?.version
     // An earlier version is upgraded at launch (`upgradeSavedSetup`), never read in its old shape here.
     if (typeof version === "number" && version < CONFIGURATION_VERSION) {
-      throw new SetupFileError(`The saved setup is from an earlier version (${version}) and has not been upgraded.`)
+      throw new SetupFileError(
+        this.upgradeProblem
+          ? `The saved setup is from an earlier version (${version}) and could not be carried over: ${this.upgradeProblem}`
+          : `The saved setup is from an earlier version (${version}) and has not been upgraded.`,
+      )
     }
     const pending = saved.pendingActivation
     if (
