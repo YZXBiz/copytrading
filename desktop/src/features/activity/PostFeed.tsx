@@ -18,10 +18,12 @@ export interface PostFeedEntry {
   accounts: GuruAccountOutcome[]
   /** The filter values, besides the first, that keep this post. */
   kinds: string[]
+  /** The owner skipped its call. */
+  skipped?: boolean
 }
 
-function feedItem({ post, guru, readAs, accounts, kinds }: PostFeedEntry, now: Date): FeedItem {
-  const outcome = cardOutcome(post, now)
+function feedItem({ post, guru, readAs, accounts, kinds, skipped }: PostFeedEntry, now: Date): FeedItem {
+  const outcome = cardOutcome(post, now, skipped)
   // A post with no words of its own shows its picture.
   const picture = pictureOf(post)
   const said = readableText(post)

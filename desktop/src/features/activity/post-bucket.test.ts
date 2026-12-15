@@ -23,6 +23,18 @@ describe("bucketOf", () => {
   it("lets a held call expire into skipped once its trading day is over", () => {
     expect(bucketOf(held, new Date("2026-11-06T19:00:00Z"))).toBe("skipped")
   })
+
+  it("counts a call the owner skipped as skipped, not waiting, in every count", () => {
+    expect(bucketOf(held, NOW, true)).toBe("skipped")
+    const other = { ...held, sequence: 15 }
+    const skipped = (p: SourceActivity) => p.sequence === held.sequence
+    expect(dayCounts([held, other], "2026-11-04", ZONE, NOW, skipped).total).toMatchObject({ posts: 2, waiting: 1, skipped: 1 })
+    expect(daySummary([held, other], "2026-11-04", ZONE, NOW, skipped).waiting?.text).toBe("1 call is waiting for you")
+    expect(daySummary([held], "2026-11-04", ZONE, NOW, skipped).waiting).toBeNull()
+    expect(dayRows([held, other], "2026-11-04", ZONE, NOW, 30, skipped)[29]).toMatchObject({ waiting: 1, skipped: 1 })
+    expect(guruMix([held], NOW, () => "g", skipped)[0]).toMatchObject({ waiting: 0, skipped: 1 })
+    expect(skipReasons([held], NOW, 5, skipped)).toEqual([{ reason: "Not copied", count: 1 }])
+  })
 })
 
 describe("days", () => {
@@ -67,6 +79,23 @@ describe("daySummary", () => {
     expect(more.trades).toBe("Bought $199.88 in 2 orders.")
     expect(more.waiting?.text).toBe("2 calls are waiting for you")
     expect(day([partlySold]).trades).toBe("Sold $53.20 in 1 order.")
+  })
+
+  it("keeps real money apart from paper, real money first, when the day has fills in both", () => {
+    const paper = (p: SourceActivity): SourceActivity => ({ ...p, destinations: p.destinations.map((d) => ({ ...d, environment: "paper" })) })
+    const real = post({ sequence: 16, destinations: [dest({ account_id: "real", environment: "live", orders: [fill({ filled_quantity: "5", average_fill_price: "50" })] })] })
+    expect(day([paper(bought), paper(partlySold), real]).trades).toBe("Real money: bought $250.00 in 1 order. Paper: bought $99.94 in 1 order, sold $53.20 in 1 order.")
+    // One post copied into both accounts is still two kinds of money.
+    const both = post({ sequence: 17, destinations: [...paper(bought).destinations, ...real.destinations, ...real.destinations] })
+    expect(day([both]).trades).toBe("Real money: bought $500.00 in 2 orders. Paper: bought $99.94 in 1 order.")
+  })
+
+  it("says the day without a label when every fill is in one kind of account", () => {
+    const real = post({ sequence: 16, destinations: [dest({ environment: "live", orders: [fill({ filled_quantity: "5", average_fill_price: "50" })] })] })
+    expect(day([real]).trades).toBe("Bought $250.00 in 1 order.")
+    expect(day([{ ...bought, destinations: bought.destinations.map((d) => ({ ...d, environment: "paper" })) }]).trades).toBe("Bought $99.94 in 1 order.")
+    // A fill whose account is not on record as live or paper is never counted as paper.
+    expect(day([real, bought]).trades).toBe("Real money: bought $250.00 in 1 order. Account type unknown: bought $99.94 in 1 order.")
   })
 
   it("says nothing traded, and stops counting a call once its trading day is over", () => {

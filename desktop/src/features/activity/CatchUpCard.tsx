@@ -2,6 +2,8 @@ import { useRef } from "react"
 import { AnimatePresence } from "motion/react"
 import type { SourceActivity } from "../../../shared/contract"
 import { CatchUp } from "@/components/arc/blocks/catch-up/catch-up"
+import { sourceKey } from "@/features/account/post-rows"
+import { useSkippedCalls } from "@/features/account/skipped-calls"
 import { navigate } from "@/features/shell/route"
 import { readClock } from "@/lib/clock"
 import { catchUp } from "./catch-up"
@@ -15,7 +17,8 @@ export function CatchUpCard({ posts, now, nameOf, accountId = null, compact = fa
   const since = useCatchUpSince(now)
   const last = useRef(posts)
   if (posts) last.current = posts
-  const digest = since && last.current ? catchUp(last.current, since, now, nameOf, accountId) : null
+  const skipped = useSkippedCalls()
+  const digest = since && last.current ? catchUp(last.current, since, now, nameOf, accountId, (post) => skipped.has(sourceKey(post))) : null
   return (
     <AnimatePresence>
       {digest && (

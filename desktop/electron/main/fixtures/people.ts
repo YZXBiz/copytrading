@@ -421,6 +421,15 @@ const busyDay: Draft[] =
       ]
     : []
 
+// COPYTRADING_FIXTURE_SCENE=real-money adds a buy copied into a live account beside the paper one: a day with fills in both kinds of money.
+const realMoney: Draft[] =
+  scene === "real-money"
+    ? [filled("2026-11-03T14:05:19Z", "PLTR 71.2 进", "PLTR", "71.20", "1.404")].map((draft) => ({
+        ...draft,
+        destinations: [...draft.destinations!, ...draft.destinations!.map((d) => ({ ...d, account_id: "zhap-live", environment: "live", orders: d.orders!.map((o) => ({ ...o, client_id: `${o.client_id}-live`, quantity: "3.511", filled_quantity: "3.511" })) }))],
+      }))
+    : []
+
 // COPYTRADING_FIXTURE_SCENE=stops is an account that follows the guru's stops: one stop resting on its SOXL, one that filled.
 // stops-off is an account that does not (the default setting): the same TQQQ post, skipped.
 const stopOrder = (client_id: string, o: Partial<OrderActivity> & Pick<OrderActivity, "symbol" | "status" | "created_at">): OrderActivity =>
@@ -469,7 +478,7 @@ const stopDrafts: Draft[] =
       ? [stopPost("2026-11-03T18:20:41Z", "剩下一半49.5的tqqq 设置下 跌破50.95出剩下的保护", "TQQQ", "50.95", "49.5", "follow_stops_off", [])]
       : []
 
-const sorted = (scene === "empty" ? [] : [...drafts, ...extraCalls, ...reasonCalls, ...busyDay, ...stopDrafts, crypto])
+const sorted = (scene === "empty" ? [] : [...drafts, ...extraCalls, ...reasonCalls, ...busyDay, ...realMoney, ...stopDrafts, crypto])
   .filter((draft) => scene !== "quiet" || !draft.destinations?.some((d) => d.status === "review_required"))
   .sort((a, b) => Date.parse(a.source_at) - Date.parse(b.source_at))
 
