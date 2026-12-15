@@ -2,6 +2,27 @@
 
 User-visible changes for each release are recorded here. Every GitHub release's notes come from its section. See [releases](docs/releases.md) for how a release is cut and [validation](docs/validation.md) for what is and is not proven.
 
+## 0.1.0-beta.13 — developer preview
+
+Copying that comes back by itself, a screen that says when it is off, and older setups carried over.
+
+- **Copying comes back by itself.** After a reboot, a crash or a quit, copying starts again at launch when it was on before. The app can open at login and restarts its engine after a crash. A live account set to **Carry on by itself** resumes too; one set to **Wait for me** still waits, and the update dialog names it before you agree. An account whose buys you paused stays paused.
+- **Copying off is said on every page.** A line above every page says copying is off and since when, with **Start copying**; a problem that stopped it gets the same line with a link to where it is fixed. **Pause all** is in the top bar, the menu bar reads "Paused", and ⌥⌘P pauses or starts with the same confirmation as the buttons.
+- **Activity leads with the day in money.** "Bought $1,240.00 in 3 orders, sold $610.00 in 1 order", and how many calls wait for you, with a link to the first one. When real and paper accounts both traded that day, each is totalled on its own.
+- **What waits for you comes first.** The account page opens on the waiting queue. A post's details have **Copy** and **Skip**. Settings shows a count while an agent request waits for your answer. A call you skipped no longer counts as waiting in Activity.
+- **Pause buys, Resume buys.** The account button is named for what it does, and its confirmation says sells still follow the guru. **Edit limits** opens on the four dollar limits and **After a restart**; the rest is under **More limits**.
+- **Every order confirmation says paper or real money.** The dialog for a sale, a reviewed order or an agent's order ends with "This places a paper order." or "This places a real order with real money."
+- **One guru into several accounts.** A guru can copy into more than one account, each sized by its own limits.
+- **Older setups carry over.** A setup saved by an earlier version is upgraded when the app opens instead of being refused. If it cannot be carried over, the app says why and leaves the file as it was.
+- **Alerts when a call starts waiting.** One macOS notification per call, in the account page's words; clicking it opens the account. Telegram alerts can be set up in Connections (optional).
+- **Alpaca's reason on a refused order.** A refused order shows what Alpaca said (not enough buying power, an asset that can't be traded) instead of only "HTTP 403".
+- **Plainer words and labels.** Holdings say "Value" and "since bought"; the account card, the limits sheet and the confirmations use one set of limit names; limit usage is a plain bar; Getting Started's buttons are named for their steps; Connections says "Check again" on a row that already passed; the backup screens are in plain words; the assistant uses the app's words and has **Ask again** when an answer does not arrive. A **Help** menu opens the guide and the issue tracker.
+- **Fixed:** approving a start request, and **Start copying** on an account page, did nothing after a restart.
+- **Fixed:** a forwarding bot's late batch was dated by when Discord got it, so old buys were copied as fresh. Posts are dated by the guru's own time.
+- **Fixed:** a ticker spelled letter by letter ("t q q q") was refused; a late post of only buys stayed pending forever instead of being skipped.
+- **Fixed:** an update offer with no window open could freeze the menu bar, alerts and the `copytrading` command until someone clicked it.
+- **Fixed:** sidebar labels and long record IDs clipped; after skipping the last waiting call, the Undo countdown never ran out, so the skip never took.
+
 ## 0.1.0-beta.12 — developer preview
 
 Faster screens, waiting calls answered one at a time, and a summary of what came in while you were away.
