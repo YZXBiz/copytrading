@@ -217,7 +217,7 @@ describe("words", () => {
 })
 
 describe("AlertMonitor", () => {
-  function rig(over: { status?: Partial<TradingStatus>; posts?: SourceActivity[]; proposals?: AgentProposal[]; fills?: boolean; wasOn?: boolean; setup?: boolean; now?: Date } = {}) {
+  function rig(over: { status?: Partial<TradingStatus>; posts?: SourceActivity[]; proposals?: AgentProposal[]; fills?: boolean; wasOn?: boolean; setup?: boolean; now?: Date; why?: string } = {}) {
     const notes: Note[] = []
     const state = { status: { state: "running", accounts: [] } as unknown as TradingStatus, posts: over.posts ?? [], proposals: over.proposals ?? [], down: false, fills: over.fills ?? true, now: over.now ?? new Date("2026-11-03T15:00:00Z") }
     Object.assign(state.status, over.status)
@@ -234,6 +234,7 @@ describe("AlertMonitor", () => {
       fillsOn: () => state.fills,
       guruName: names,
       hasSetup: () => over.setup ?? true,
+      whyPaused: () => over.why ?? null,
       memory: new CopyingMemory(over.wasOn ?? false, (v) => saves.push(v)),
       now: () => state.now,
     })
@@ -287,12 +288,18 @@ describe("AlertMonitor", () => {
   it("says copying is paused when it was on at the last quit, and then every half hour in trading hours", async () => {
     const r = rig({ wasOn: true, status: { state: "paused" } })
     await r.monitor.tick()
-    expect(r.notes).toMatchObject([{ title: "Copying is paused", body: "Copying paused when CopyTrading quit. Open CopyTrading and press Start Copying." }])
+    expect(r.notes).toMatchObject([{ title: "Copying is paused", body: "Copying paused when CopyTrading quit. Open CopyTrading and press Start copying." }])
     await r.monitor.tick()
     expect(r.notes).toHaveLength(1)
     r.state.now = new Date("2026-11-03T15:31:00Z")
     await r.monitor.tick()
     expect(r.notes).toHaveLength(2)
+  })
+
+  it("says why copying did not start again", async () => {
+    const r = rig({ wasOn: true, status: { state: "paused" }, why: "real is a live account set to wait for you after a restart." })
+    await r.monitor.tick()
+    expect(r.notes[0].body).toBe("CopyTrading restarted and copying did not start again: real is a live account set to wait for you after a restart. Open CopyTrading and press Start copying.")
   })
 
   it("says nothing of a pause when copying was not on, or there is no setup, or copying runs", async () => {

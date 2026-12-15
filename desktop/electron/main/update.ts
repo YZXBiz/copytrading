@@ -15,8 +15,12 @@ export interface UpdateUi {
   tell(message: string): void
 }
 
-/** AppModel+Update.updateCopyingNote: what installing does to copying that is running. */
-export const copyingNote = (copying: boolean) => (copying ? "Copying pauses while it installs and starts again when CopyTrading reopens." : null)
+/** What installing does to copying that is running. `waiting` is the live accounts set to wait for the owner after a restart. */
+export function copyingNote(copying: boolean, waiting: string[]): string | null {
+  if (!copying) return null
+  if (!waiting.length) return "Copying pauses while it installs and starts again when CopyTrading reopens."
+  return `Copying pauses while it installs and stays paused until you press Start copying: ${waiting.join(", ")} is a live account set to wait for you after a restart.`
+}
 
 /**
  * Looks for a new release on GitHub, asks the owner, downloads it, and relaunches into it. Copying that
@@ -30,6 +34,7 @@ export class Updates {
     private readonly updater: UpdaterLike,
     private readonly ui: UpdateUi,
     private readonly copying: () => Promise<boolean>,
+    private readonly waiting: () => string[],
     private readonly remember: (on: boolean) => void,
   ) {}
 
@@ -47,7 +52,7 @@ export class Updates {
       version = found.updateInfo.version
       if (!manual && this.declined.has(version)) return
       const copying = await this.copying()
-      if (!(await this.ui.offer(version, copyingNote(copying)))) {
+      if (!(await this.ui.offer(version, copyingNote(copying, this.waiting())))) {
         this.declined.add(version)
         return
       }

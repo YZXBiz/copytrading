@@ -75,10 +75,11 @@ export function agentRequestNote(proposal: AgentProposal): Note | null {
   return { id: `agent-${proposal.proposal_id}`, title: "An agent is asking for approval", body: summary(proposal), thread: "agent-requests", route: "#/settings/agents" }
 }
 
-export const copyingPausedNote = (): Note => ({
+/** Copying was on, the app restarted, and it is still off. `why` is the reason it did not start again, when one is known. */
+export const copyingPausedNote = (why: string | null): Note => ({
   id: "copying-stopped",
   title: "Copying is paused",
-  body: "Copying paused when CopyTrading quit. Open CopyTrading and press Start Copying.",
+  body: `${why ? `CopyTrading restarted and copying did not start again: ${why}` : "Copying paused when CopyTrading quit."} Open CopyTrading and press Start copying.`,
   thread: "copying-stopped",
 })
 

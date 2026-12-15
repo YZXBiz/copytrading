@@ -15,6 +15,8 @@ export interface MonitorDeps {
   guruName: (id: string) => string | null
   /** Whether a setup is saved to start. */
   hasSetup: () => boolean
+  /** Why copying did not start again at launch, or null. */
+  whyPaused: () => string | null
   memory: CopyingMemory
   now?: () => Date
 }
@@ -95,7 +97,7 @@ export class AlertMonitor {
     for (const account of this.stopped.stopped(status)) this.deps.notify(accountStoppedNote(account, String(now.getTime())))
     if (this.stoppedWithQuit && this.deps.hasSetup() && status.state === "paused" && copyingStoppedDue(this.copyingStoppedAt, now)) {
       this.copyingStoppedAt = now
-      this.deps.notify(copyingPausedNote())
+      this.deps.notify(copyingPausedNote(this.deps.whyPaused()))
     }
     if (this.stoppedWithQuit && ["running", "degraded", "starting"].includes(status.state)) this.stoppedWithQuit = false
     this.deps.memory.observe(status.state, now)

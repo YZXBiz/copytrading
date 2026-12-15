@@ -48,8 +48,9 @@ Installed copies update with `electron-updater` from the GitHub releases of
 `latest-mac.yml`, which names the app ZIP with its SHA-512; the app checks 30 seconds
 after launch and every six hours, and **Check for Updates…** in the app menu checks
 at once. It asks in a native dialog, downloads, remembers whether copying was on, and
-relaunches; the next launch starts a paper-only setup again (`update.resumesCopying`
-in the SwiftUI app). A throwaway data folder (`COPYTRADING_STATE_ROOT`) never offers
+relaunches; the next launch starts copying again unless a live account's "After a
+restart" is set to wait for the owner, and the dialog says which it will be. A
+throwaway data folder (`COPYTRADING_STATE_ROOT`) never offers
 an update.
 
 macOS installs an update only when the new app is signed by the identity that signed

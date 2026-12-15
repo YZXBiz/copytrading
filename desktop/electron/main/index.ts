@@ -22,7 +22,7 @@ import { PICTURE_SCHEME, PictureIndex } from "./pictures"
 import { Prefs } from "./prefs"
 import { AccountReaders } from "./readers"
 import { RestoreCoordinator } from "./restore"
-import { ResumeMarker, resumeCopying } from "./resume"
+import { ResumeMarker, resumeCopying, waitsForOwner } from "./resume"
 import { SecretStore, redact, redactState } from "./secrets"
 import { SetupFile } from "./setup-file"
 import { CHECK_EVERY_MS, Updates } from "./update"
@@ -69,6 +69,8 @@ let services: Deps | null = null
 let attachments: (() => string) | null = null
 let agents: AgentAccessController | null = null
 let monitor: AlertMonitor | null = null
+// Why copying did not start again at launch; the paused alert says it.
+let notResumed: string | null = null
 let restore: Pick<RestoreCoordinator, "activate" | "rollback" | "isRunning"> | null = null
 const pictures = new PictureIndex()
 // The waiting calls the owner skipped, as the page last said (it keeps them); null until it has, so the menu bar never counts a skipped call.
@@ -205,6 +207,7 @@ async function startServices(): Promise<Api> {
       fillsOn: () => prefs.get("fill_alerts"),
       guruName: (id) => setup.load()?.configuration.profiles.find((p) => p.guru_id === id)?.display_name ?? null,
       hasSetup: () => setup.load() !== null,
+      whyPaused: () => notResumed,
       memory,
     })
     // An engine that dies while the app runs is started again, as ProcessSupervisor does; copying resumes if it was on.
@@ -377,6 +380,10 @@ function startUpdates(marker: ResumeMarker): void {
       tell: (message) => void sheet({ type: "info", message }),
     },
     copyingNow,
+    () => {
+      const saved = services?.setup.load()
+      return saved ? waitsForOwner(saved.configuration) : []
+    },
     (on) => (on ? marker.set() : void marker.take()),
   )
   buildAppMenu(() => void updates.check(true))
@@ -414,15 +421,15 @@ function createMenuBar(): MenuBar {
 
 /**
  * Copying comes back by itself when it was on as the app last stopped (a reboot, a crash, a quit) or the owner agreed to an
- * update; a pause the owner chose stays paused. It runs before the alerts start, so if it fails the alerts say copying is paused.
+ * update; a pause the owner chose stays paused, and so does a setup with a live account set to wait after a restart.
+ * It runs before the alerts start, so if it does not start the alerts say copying is paused, and why.
  */
 async function resumeAtLaunch(wasCopying: boolean): Promise<void> {
   if (!packaged) return
   const updated = new ResumeMarker(join(app.getPath("userData"), "resume-copying")).take()
   // A throwaway state root is a test run: only an agreed update resumes there.
   if (!updated && !(wasCopying && !stateRoot)) return
-  const why = await resumeSaved()
-  if (why) console.error(`Copying did not resume: ${why}`)
+  notResumed = await resumeSaved()
 }
 
 /** Copying runs only while the app does, so it opens at login. Asked once: if the owner removes it from Login Items, it stays removed. */

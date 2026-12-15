@@ -3,10 +3,10 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { describe, expect, it, vi } from "vitest"
 import type { Result, TradingConfiguration } from "../shared/contract"
-import { ResumeMarker, resumable, resumeCopying } from "../electron/main/resume"
+import { ResumeMarker, resumeCopying, waitsForOwner } from "../electron/main/resume"
 import { RELEASES_URL, type UpdaterLike, Updates, copyingNote } from "../electron/main/update"
 
-function setup(found: { isUpdateAvailable: boolean; updateInfo: { version: string } } | null, options: { accept?: boolean; copying?: boolean; downloadFails?: string } = {}) {
+function setup(found: { isUpdateAvailable: boolean; updateInfo: { version: string } } | null, options: { accept?: boolean; copying?: boolean; downloadFails?: string; waiting?: string[] } = {}) {
   const events: string[] = []
   const updater: UpdaterLike = {
     checkForUpdates: async () => found,
@@ -28,6 +28,7 @@ function setup(found: { isUpdateAvailable: boolean; updateInfo: { version: strin
       tell: (message) => told.push(message),
     },
     async () => options.copying ?? false,
+    () => options.waiting ?? [],
     (on) => events.push(on ? "remember" : "forget"),
   )
   return { updates, events, told, offers }
@@ -45,11 +46,17 @@ describe("Updates", () => {
     const { updates, events, offers } = setup(NEW, { copying: true })
     await updates.check()
     expect(events).toEqual(["download", "remember", "install"])
-    expect(offers).toEqual([copyingNote(true)])
+    expect(offers).toEqual(["Copying pauses while it installs and starts again when CopyTrading reopens."])
+  })
+
+  it("never promises a restart to a live account set to wait for the owner", async () => {
+    const { updates, offers } = setup(NEW, { copying: true, waiting: ["real"] })
+    await updates.check()
+    expect(offers[0]).toMatch(/stays paused until you press Start copying: real is a live account/)
   })
 
   it("says nothing about copying when it is off", () => {
-    expect(copyingNote(false)).toBeNull()
+    expect(copyingNote(false, ["real"])).toBeNull()
   })
 
   it("does nothing when the owner says Later, and does not ask again for that version", async () => {
@@ -91,12 +98,15 @@ describe("ResumeMarker", () => {
   })
 })
 
-const config = (...environments: string[]) => ({ accounts: environments.map((environment, i) => ({ id: `a${i}`, environment })) }) as unknown as TradingConfiguration
+/** Each account is "paper", "live" (waits for the owner after a restart) or "live-auto" (carries on by itself). */
+const config = (...accounts: string[]) =>
+  ({ accounts: accounts.map((kind, i) => ({ id: `a${i}`, environment: kind.split("-")[0], policy: { recovery_preference: kind === "live-auto" ? "automatic" : "manual" } })) }) as unknown as TradingConfiguration
 
 describe("resumeCopying", () => {
-  it("only resumes a paper-only setup", () => {
-    expect(resumable(config("paper", "paper"))).toBe(true)
-    expect(resumable(config("paper", "live"))).toBe(false)
+  it("waits for the owner only where a live account is set to wait; paper never does", () => {
+    expect(waitsForOwner(config("paper", "paper"))).toEqual([])
+    expect(waitsForOwner(config("paper", "live-auto"))).toEqual([])
+    expect(waitsForOwner(config("paper", "live", "live-auto"))).toEqual(["a1"])
   })
 
   function fakeApi(state: string, validation: Result<unknown>, start: Result<unknown> = { ok: true, value: {} }) {
@@ -119,12 +129,18 @@ describe("resumeCopying", () => {
     expect(calls).toEqual(["validateTrading", "startTrading"])
   })
 
-  it("leaves copying alone when it already runs, or the setup has a live account", async () => {
+  it("starts a live account whose owner chose to carry on after a restart", async () => {
+    const { api, calls } = fakeApi("paused", passing)
+    expect(await resumeCopying(api, () => ({ configuration: config("live-auto") }), now)).toBeNull()
+    expect(calls).toEqual(["validateTrading", "startTrading"])
+  })
+
+  it("leaves copying alone when it already runs, or a live account is set to wait", async () => {
     const running = fakeApi("running", passing)
     expect(await resumeCopying(running.api, () => ({ configuration: config("paper") }), now)).toBeNull()
     expect(running.calls).toEqual([])
     const live = fakeApi("paused", passing)
-    expect(await resumeCopying(live.api, () => ({ configuration: config("live") }), now)).toMatch(/live account/)
+    expect(await resumeCopying(live.api, () => ({ configuration: config("live") }), now)).toBe("a0 is a live account set to wait for you after a restart.")
     expect(live.calls).toEqual([])
   })
 

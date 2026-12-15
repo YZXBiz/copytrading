@@ -20,8 +20,9 @@ export class ResumeMarker {
 
 type Api = { read: (name: string, params?: unknown) => Promise<Result<unknown>>; act: (name: string, params?: unknown) => Promise<Result<unknown>> }
 
-/** AppModel.canStartCopyingOnLaunch: only a paper-only setup resumes by itself; a live account waits for the owner. */
-export const resumable = (configuration: TradingConfiguration) => configuration.accounts.every((a) => a.environment === "paper")
+/** The live accounts whose "After a restart" says wait: copying resumes by itself only when there are none. Paper always resumes. */
+export const waitsForOwner = (configuration: TradingConfiguration): string[] =>
+  configuration.accounts.filter((a) => a.environment === "live" && a.policy.recovery_preference !== "automatic").map((a) => a.id)
 
 /** Seconds to wait before each try: a check that fails right after launch is often the network waking up. */
 export const RETRY_DELAYS_MS = [0, 10_000, 30_000, 60_000]
@@ -37,7 +38,8 @@ export async function resumeCopying(api: Api, load: () => { configuration: Tradi
     await wait(delay)
     const saved = load()
     if (!saved) return "There is no saved setup to resume."
-    if (!resumable(saved.configuration)) return "The setup has a live account, so copying waits for you to start it."
+    const waiting = waitsForOwner(saved.configuration)
+    if (waiting.length) return `${waiting.join(", ")} is a live account set to wait for you after a restart.`
     const status = await api.read("getStatus")
     if (!status.ok) {
       reason = status.error
