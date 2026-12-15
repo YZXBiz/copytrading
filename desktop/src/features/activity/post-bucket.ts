@@ -1,6 +1,8 @@
 import type { SourceActivity } from "../../../shared/contract"
+import { money } from "@/lib/format"
 import { reasonText } from "@/lib/reasons"
-import { CARRIED_ON, HELD_FOR_OWNER, isOpenCall, isOwnerSale, orderOutcome, partOutcomes, shownOrders } from "./outcome"
+import { filledUsd } from "./amounts"
+import { CARRIED_ON, HELD_FOR_OWNER, isOpenCall, isOwnerSale, orderOutcome, partOutcomes, shownOrders, waitingAccounts } from "./outcome"
 
 // How a post ended, in the four words the page counts by, and the counts the page's cards and charts draw.
 
@@ -73,6 +75,44 @@ export function dayCounts(posts: SourceActivity[], key: string, zone: string | u
     }
   }
   return counts
+}
+
+// ── The line above the cards: the day in money, then the calls that wait ──
+
+export interface DaySummary {
+  /** "Bought $99.94 in 1 order, sold $53.20 in 1 order." or "Nothing was bought or sold." */
+  trades: string
+  /** "2 calls are waiting for you", and the first account holding one, where they are answered. Null when none wait. */
+  waiting: { text: string; accountId: string } | null
+}
+
+/**
+ * What the day's posts bought and sold, by what filled (a partly filled order counts for its filled part), and the
+ * calls of the day still open for the owner. Never a gain or a loss: the page does not load one.
+ */
+export function daySummary(posts: SourceActivity[], key: string, zone: string | undefined, now: Date): DaySummary {
+  const sides = { buy: { usd: 0, orders: 0 }, sell: { usd: 0, orders: 0 } }
+  const waiting: SourceActivity[] = []
+  for (const post of posts) {
+    if (dayKey(new Date(post.source_at), zone) !== key) continue
+    if (bucketOf(post, now) === "waiting") waiting.push(post)
+    // The owner's own later sale of a lot is theirs, not the post's, as in the counts.
+    for (const order of post.destinations.flatMap(shownOrders).filter((o) => !isOwnerSale(o))) {
+      const usd = filledUsd(order)
+      if (usd === null) continue
+      const side = sides[order.side === "sell" ? "sell" : "buy"]
+      side.usd += usd
+      side.orders++
+    }
+  }
+  const said = (["buy", "sell"] as const)
+    .filter((side) => sides[side].orders > 0)
+    .map((side) => `${side === "buy" ? "bought" : "sold"} ${money(sides[side].usd)} in ${sides[side].orders} ${sides[side].orders === 1 ? "order" : "orders"}`)
+    .join(", ")
+  return {
+    trades: said ? `${said[0]!.toUpperCase()}${said.slice(1)}.` : "Nothing was bought or sold.",
+    waiting: waiting[0] ? { text: `${waiting.length} ${waiting.length === 1 ? "call is" : "calls are"} waiting for you`, accountId: waitingAccounts(waiting[0])[0]! } : null,
+  }
 }
 
 // ── The 30-day chart: posts per day by outcome ──

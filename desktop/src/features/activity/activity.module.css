@@ -4,6 +4,9 @@
 .header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; }
 .headerText { display: flex; min-width: 0; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; color: var(--text-secondary); font-size: var(--text-sm); }
 .headerText p { margin: 0; }
+/* The day in money leads the page on a line of its own; its waiting calls are a link to where they are answered. */
+.summary { flex: 1 0 100%; margin: 0; font-size: var(--text-lg); line-height: 1.4; font-variant-numeric: tabular-nums; text-wrap: balance; }
+.summary a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 .picker { display: flex; flex: none; align-items: center; gap: 8px; }
 /* The field is named for assistive technology; the date itself says what it is. */
 .dayField { display: block; }
