@@ -1,8 +1,8 @@
 import { useId } from "react"
 import type { AccountLimits, AccountOverview } from "../../../shared/contract"
 import { Button } from "@/components/arc/button/button"
-import { ThresholdBar } from "@/components/arc/blocks/spend-alert/spend-alert"
 import { EmptyState } from "@/components/arc/empty-state/empty-state"
+import { Progress } from "@/components/arc/progress/progress"
 import { Skeleton } from "@/components/arc/skeleton/skeleton"
 import { money } from "@/lib/format"
 import { type Loaded } from "@/lib/use-result"
@@ -14,22 +14,12 @@ function Meter({ label, used, cap, usedText, capText }: { label: string; used: n
   const id = useId()
   const share = cap > 0 ? Math.min(100, (used / cap) * 100) : 0
   return (
-    <div className={styles.meter}>
+    <div className={styles.meter} data-over={cap > 0 && used >= cap ? "" : undefined}>
       <div className={styles.meterHead}>
         <span id={id}>{label}</span>
         <span className={styles.meterShare}>{cap > 0 ? `${Math.round((used / cap) * 100)}%` : "No limit"}</span>
       </div>
-      <ThresholdBar
-        value={100}
-        onChange={() => undefined}
-        spendPct={share}
-        forecastPct={share}
-        markers={[100]}
-        labelId={id}
-        valueText={`${usedText} of ${capText}`}
-        disabled
-        over={cap > 0 && used >= cap}
-      />
+      <Progress value={share} aria-labelledby={id} />
       <div className={styles.meterFoot}>
         <span>{usedText}</span>
         <span>{capText}</span>

@@ -60,7 +60,10 @@ button.figure { cursor: pointer; transition: background-color var(--duration-fas
 
 /* Limits */
 /* The bar's fills read these two, which the block defines on its own card. */
-.meter { --fill-spend: var(--control-fill); --fill-forecast: color-mix(in oklab, var(--control-fill) 32%, var(--control-track)); display: grid; gap: var(--space-2); }
+.meter { display: grid; gap: var(--space-2); }
+/* A full bar is a limit reached, never a success: it keeps the accent, and turns red once used reaches the limit. */
+.meter [role="progressbar"][data-complete] span { background: var(--accent); }
+.meter[data-over] [role="progressbar"] span { background: var(--danger); }
 .meterHead { display: flex; justify-content: space-between; gap: var(--space-3); font-size: var(--text-sm); }
 .meterShare { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .meterFoot { display: flex; justify-content: space-between; gap: var(--space-3); color: var(--text-muted); font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
