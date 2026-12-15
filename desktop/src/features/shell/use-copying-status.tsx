@@ -60,7 +60,7 @@ export function useCopyingStatus(engine: EngineState): { rail: RailStatus; statu
   } else if (engine.state === "stopped") {
     text = `Engine stopped: ${engine.reason}`
     tone = "destructive"
-    title = engine.reason
+    title = text
     sentence = true
   } else if (!read) {
     text = "Checking the engine"
@@ -68,7 +68,7 @@ export function useCopyingStatus(engine: EngineState): { rail: RailStatus; statu
   } else if ("error" in read) {
     text = "Engine not reachable"
     tone = "destructive"
-    title = read.error
+    title = `${text}: ${read.error}`
   } else {
     const state = COPYING_STATES[read.status.state]
     tone = state.tone
