@@ -17,7 +17,7 @@ REASONS = {
     "market_facts_unavailable": "The broker could not be reached",
     "preview_unavailable": "The sale could not be checked",
     "account_disabled": "Copying into this account is off",
-    "account_paused": "Buys are paused in this account",
+    "account_paused": "Copying into this account is stopped",
     "account_blocked": "The broker blocked this account",
     "account_unavailable": "The account could not be reached",
     "outside_open_orders": "Cancel the orders open at Alpaca first",
@@ -39,10 +39,10 @@ REASONS = {
     "source_unauthorized": "Discord turned down the token",
     "account_risk_unavailable": "Risk could not be checked",
     "recovery_pending": "Still checking the account after a restart",
-    "manual_resume_required": "This account waits for you to resume buys after the restart",
+    "manual_resume_required": "This account waits for its Start Copying after the restart",
     "stale_during_recovery": "Too old by the time the account's restart checks finished",
     "stale_waiting_for_resume": (
-        "Waited for you to resume buys after the restart, and got too old"
+        "Waited for the account's Start Copying after the restart, and got too old"
     ),
     "outside_session": "The market was closed",
     "overnight_halted": "Overnight trading was halted",
@@ -148,7 +148,7 @@ COPYING_DETAILS = {
     "starting": "Starting",
     "pausing": "Pausing",
     "account_paused": "You paused new buys; sells still go through",
-    "manual_resume_required": "Waiting for you to resume buys after a restart",
+    "manual_resume_required": "Waiting for your Start Copying after a restart",
     "enabled_waiting_for_session": "Copies once the market opens",
     "enabled_coins_only": "Copying coins now; stocks once the market opens",
     "recovery_pending": "Checking the account after a restart",
@@ -157,7 +157,7 @@ COPYING_DETAILS = {
 }
 
 AFTER_RESTART = {
-    "manual": "waits for you to resume buys",
+    "manual": "waits for your Start Copying",
     "automatic": "starts copying again on its own",
 }
 
