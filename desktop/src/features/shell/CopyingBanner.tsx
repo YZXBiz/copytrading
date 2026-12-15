@@ -10,11 +10,13 @@ interface Props {
   status: TradingStatus | null
   /** A setup is saved, so there is something to start. */
   hasSetup: boolean
+  /** The page below has its own Start copying (an account's page): the banner says why and leaves the button to the page. */
+  pageStarts: boolean
   onChanged: () => void
 }
 
 /** Above every page while copying is off or has a problem: what is wrong, since when, and the one thing to press. */
-export function CopyingBanner({ status, hasSetup, onChanged }: Props) {
+export function CopyingBanner({ status, hasSetup, pageStarts, onChanged }: Props) {
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   if (!status) return null
@@ -52,9 +54,11 @@ export function CopyingBanner({ status, hasSetup, onChanged }: Props) {
       <Alert tone="warning" title={`Copying has been off since ${dateTime(status.last_copying_at)}`}>
         <span className={styles.bannerRow}>
           <span>{error ?? "New posts are not being copied into your accounts."}</span>
-          <Button type="button" size="sm" loading={pending} onClick={start}>
-            Start copying
-          </Button>
+          {!pageStarts && (
+            <Button type="button" size="sm" loading={pending} onClick={start}>
+              Start copying
+            </Button>
+          )}
         </span>
       </Alert>
     </div>
