@@ -1,5 +1,5 @@
 import { join } from "node:path"
-import { BrowserWindow, Menu, Notification, app, dialog, ipcMain, nativeTheme, protocol, safeStorage, session } from "electron"
+import { BrowserWindow, Menu, Notification, app, dialog, ipcMain, nativeTheme, protocol, safeStorage, session, shell } from "electron"
 import { autoUpdater } from "electron-updater"
 import { CHANNELS, type EngineState, type FillAlert, type Theme } from "../../shared/contract"
 import { ASSISTANT_EVENT, ASSISTANT_SHORTCUT, SCREEN_SHORTCUTS } from "../../shared/shortcuts"
@@ -26,7 +26,7 @@ import { ResumeMarker, resumeCopying, waitsForOwner } from "./resume"
 import { SecretStore, redact, redactState } from "./secrets"
 import { SetupFile } from "./setup-file"
 import { upgradeSavedSetup } from "./setup-upgrade"
-import { CHECK_EVERY_MS, Updates } from "./update"
+import { CHECK_EVERY_MS, HELP_URL, ISSUES_URL, Updates } from "./update"
 
 // COPYTRADING_CAPTURE_DIR + COPYTRADING_CAPTURE_NAME: save PNGs of the window and quit (npm run capture).
 // COPYTRADING_CAPTURE_HASH opens a screen, for example #/gurus.
@@ -357,6 +357,13 @@ function buildAppMenu(checkForUpdates?: () => void): void {
         ],
       },
       { role: "windowMenu" },
+      {
+        role: "help",
+        submenu: [
+          { label: "CopyTrading Help", click: () => void shell.openExternal(HELP_URL) },
+          { label: "Report a problem", click: () => void shell.openExternal(ISSUES_URL) },
+        ],
+      },
     ]),
   )
 }
