@@ -20,8 +20,8 @@ function Meter({ label, used, cap, usedText, capText }: { label: string; used: n
         <span id={id}>{label}</span>
         <span className={styles.meterShare}>{cap > 0 ? `${Math.round((used / cap) * 100)}%` : "No limit"}</span>
       </div>
-      <Progress value={share} aria-labelledby={id} />
-      <div className={styles.meterFoot}>
+      <Progress value={share} aria-labelledby={id} aria-describedby={`${id}-foot`} />
+      <div id={`${id}-foot`} className={styles.meterFoot}>
         <span>{usedText}</span>
         <span>{capText}</span>
       </div>
