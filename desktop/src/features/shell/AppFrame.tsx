@@ -69,7 +69,7 @@ function accountsSection(accounts: Props["accounts"], live: AccountOverview[]): 
 
 type Copying = Pick<ReturnType<typeof useCopyingStatus>, "status" | "reload">
 
-function Frame({ route, selectedAccountId, copying, hasSetup, children }: Pick<Props, "route" | "selectedAccountId" | "children"> & { copying: Copying; hasSetup: boolean }) {
+function Frame({ route, accounts, selectedAccountId, copying, hasSetup, children }: Pick<Props, "route" | "accounts" | "selectedAccountId" | "children"> & { copying: Copying; hasSetup: boolean }) {
   const { fold } = useSidebarRail()
   const makeRoom = useCallback(() => {
     if (window.innerWidth < ROOMY) fold()
@@ -77,7 +77,8 @@ function Frame({ route, selectedAccountId, copying, hasSetup, children }: Pick<P
   return (
     <AssistantFrame onOpen={makeRoom}>
       <AppHeader route={route} selectedAccountId={selectedAccountId} before={<PauseAll status={copying.status} onChanged={copying.reload} />} />
-      <CopyingBanner status={copying.status} hasSetup={hasSetup} onChanged={copying.reload} />
+      {/* An account's page has Start copying in its own header, for the same saved setup: one button, not two. */}
+      <CopyingBanner status={copying.status} hasSetup={hasSetup} pageStarts={route.screen === "accounts" && accounts.status === "ready" && accounts.data.items.length > 0} onChanged={copying.reload} />
       <main className="min-h-0 flex-1 overflow-auto px-4 pb-4">{children}</main>
     </AssistantFrame>
   )
@@ -117,7 +118,7 @@ export function AppFrame({ children, ...props }: Props) {
         active={active}
         status={copying.rail}
       >
-        <Frame route={route} selectedAccountId={selectedAccountId} copying={copying} hasSetup={Boolean(setup)}>
+        <Frame route={route} accounts={accounts} selectedAccountId={selectedAccountId} copying={copying} hasSetup={Boolean(setup)}>
           {children}
         </Frame>
       </SidebarRail>
