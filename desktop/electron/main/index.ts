@@ -22,7 +22,6 @@ import { PICTURE_SCHEME, PictureIndex } from "./pictures"
 import { Prefs } from "./prefs"
 import { AccountReaders } from "./readers"
 import { RestoreCoordinator } from "./restore"
-import { sendPhone } from "./alerts/phone"
 import { ResumeMarker, resumeCopying, waitsForOwner } from "./resume"
 import { SecretStore, redact, redactState } from "./secrets"
 import { SetupFile } from "./setup-file"
@@ -97,9 +96,6 @@ function openWindow(route?: string): void {
 const shown = new Set<Notification>()
 /** A macOS notification with the system sound. Clicking it opens CopyTrading where the news is. */
 function notify(note: Note): void {
-  const target = note.phone ? services?.setup.load()?.configuration.notification : undefined
-  const token = services?.secrets.secrets.notification_token
-  if (target && token) void sendPhone(target, token, `${note.title}\n${note.body}`)
   // A fill is a toast in every open window; the macOS banner is for when the owner is looking elsewhere.
   if (note.fill && note.route) {
     const alert: FillAlert = { title: note.title, body: note.body, route: note.route }
@@ -221,9 +217,9 @@ async function startServices(): Promise<Api> {
       wasCopying: () => memory.wasOn,
       onRestarted: (copying) => {
         if (!copying) return
-        void resumeSaved().then((why) => why && notify({ id: "copying-not-resumed", thread: "copying-stopped", title: "Copying is paused", body: `The engine restarted after a problem, but copying did not resume: ${why}`, phone: true }))
+        void resumeSaved().then((why) => why && notify({ id: "copying-not-resumed", thread: "copying-stopped", title: "Copying is paused", body: `The engine restarted after a problem, but copying did not resume: ${why}` }))
       },
-      onGaveUp: (reason) => notify({ id: "engine-stopped", thread: "engine", title: "The engine stopped", body: `${redact(reason, store.values())}\n\nCopying is paused. Quit and reopen CopyTrading to try again.`, phone: true }),
+      onGaveUp: (reason) => notify({ id: "engine-stopped", thread: "engine", title: "The engine stopped", body: `${redact(reason, store.values())}\n\nCopying is paused. Quit and reopen CopyTrading to try again.` }),
     })
     // Agents and notifications start with the engine, and the engine starts in the background so the window is not kept waiting.
     const wasCopying = memory.wasOn

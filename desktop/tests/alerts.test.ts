@@ -3,7 +3,6 @@ import { parseDec } from "@/features/account/decimal"
 import { sharesOf as pageSharesOf } from "@/lib/quantity"
 import type { AgentProposal, SourceActivity, TradingStatus } from "../shared/contract"
 import { AlertMonitor } from "../electron/main/alerts/monitor"
-import { phoneRequest, sendPhone } from "../electron/main/alerts/phone"
 import { CopyingMemory, FillWatch, StoppedWatch, copyingStoppedDue, inTradingHours } from "../electron/main/alerts/watch"
 import { type Note, agentRequestNote, fillNotes, sharesOf } from "../electron/main/alerts/words"
 
@@ -285,14 +284,9 @@ describe("AlertMonitor", () => {
     expect(r.notes).toHaveLength(2)
   })
 
-  it("sends the pause to the phone at once and then once a day, with why copying did not start again", async () => {
+  it("says why copying did not start again", async () => {
     const r = rig({ wasOn: true, status: { state: "paused" }, why: "real is a live account set to wait for you after a restart." })
     await r.monitor.tick()
-    r.state.now = new Date("2026-11-03T15:31:00Z")
-    await r.monitor.tick()
-    r.state.now = new Date("2026-11-04T15:31:00Z")
-    await r.monitor.tick()
-    expect(r.notes.map((n) => n.phone)).toEqual([true, false, true])
     expect(r.notes[0].body).toBe("CopyTrading restarted and copying did not start again: real is a live account set to wait for you after a restart. Open CopyTrading and press Start copying.")
   })
 
@@ -329,32 +323,5 @@ describe("AlertMonitor", () => {
     r.state.status = { state: "paused", accounts: [] } as unknown as TradingStatus
     await vi.advanceTimersByTimeAsync(10_000)
     expect(r.saves).toEqual([])
-  })
-})
-
-describe("sendPhone", () => {
-  const sent: { url: string; body: unknown }[] = []
-  const post = (async (url: string, init: RequestInit) => {
-    sent.push({ url, body: JSON.parse(init.body as string) })
-    return { ok: true }
-  }) as unknown as typeof fetch
-
-  it("sends to the Telegram chat, or to a Discord webhook without pinging anyone", async () => {
-    expect(await sendPhone({ service: "telegram", chat_id: "42" }, "T", "Copying is paused", post)).toBe(true)
-    expect(await sendPhone({ service: "discord" }, "https://discord.com/api/webhooks/1/abc", "Copying is paused", post)).toBe(true)
-    expect(sent).toEqual([
-      { url: "https://api.telegram.org/botT/sendMessage", body: { chat_id: "42", text: "Copying is paused" } },
-      { url: "https://discord.com/api/webhooks/1/abc", body: { content: "Copying is paused", allowed_mentions: { parse: [] } } },
-    ])
-  })
-
-  it("posts nowhere but Discord's own hosts, needs a chat for Telegram, and a failed send is only false", async () => {
-    expect(phoneRequest({ service: "discord" }, "https://example.com/api/webhooks/1/abc", "x")).toBeNull()
-    expect(phoneRequest({ service: "discord" }, "not a url", "x")).toBeNull()
-    expect(phoneRequest({ service: "telegram" }, "T", "x")).toBeNull()
-    const failing = (async () => {
-      throw new Error("offline")
-    }) as unknown as typeof fetch
-    expect(await sendPhone({ service: "telegram", chat_id: "42" }, "T", "x", failing)).toBe(false)
   })
 })
