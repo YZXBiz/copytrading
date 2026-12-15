@@ -36,14 +36,23 @@ function seenPreview<T extends { request: { account_id: string } }>(seen: Map<st
   return preview
 }
 
+/** The last line of a dialog that places orders. Only an account known to be paper reads as paper; anything else is real money. */
+function moneyLine(environments: (string | null | undefined)[], one = false): string {
+  const paper = environments.every((e) => e === "paper")
+  if (one) return paper ? "This places a paper order." : "This places a real order with real money."
+  return paper ? "This places paper orders." : "This places real orders with real money."
+}
+
 export function lotSaleText(sale: LotSaleConfirmation, seen: Map<string, unknown>): string {
   const preview = seenPreview<LotSalePreview>(seen, sale.preview_id, sale.account_id)
-  return `${orderText(preview.plan, sale.account_id)}?`
+  return `${orderText(preview.plan, sale.account_id)}?\n\n${moneyLine([preview.environment], true)}`
 }
 
 export function manualOrdersText(commands: ManualConfirmation[], seen: Map<string, unknown>): string {
-  const lines = commands.map((c) => orderText(seenPreview<ManualOrderPreview>(seen, c.preview_id, c.account_id).plan, c.account_id))
-  return commands.length === 1 ? `${lines[0]}?` : `Place ${plural(lines.length, "order")}?\n\n${lines.join("\n")}`
+  const previews = commands.map((c) => seenPreview<ManualOrderPreview>(seen, c.preview_id, c.account_id))
+  const lines = previews.map((p, i) => orderText(p.plan, commands[i].account_id))
+  const money = moneyLine(previews.map((p) => p.environment), commands.length === 1)
+  return commands.length === 1 ? `${lines[0]}?\n\n${money}` : `Place ${plural(lines.length, "order")}?\n\n${lines.join("\n")}\n\n${money}`
 }
 
 const joinAnd = (items: string[]) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`)
@@ -60,7 +69,7 @@ function routeLines(configuration: TradingConfiguration): { lines: string[]; liv
 
 export function startText(configuration: TradingConfiguration): string {
   const { lines, live } = routeLines(configuration)
-  return `Start copying?\n\n${lines.join("\n")}\n\n${live ? "This places real orders with real money." : "This places paper orders."}`
+  return `Start copying?\n\n${lines.join("\n")}\n\n${moneyLine([live ? "live" : "paper"])}`
 }
 
 /** Applying an edited setup while copying: what will copy where, which limits change, and what happens to copying meanwhile. */
@@ -72,7 +81,7 @@ export function applyText(saved: TradingConfiguration, requested: TradingConfigu
     lines.join("\n"),
     ...(changes.length ? [changes.join("\n")] : []),
     "Copying pauses for a few seconds, checks every connection, and starts with the new setup. A post sent meanwhile is still copied. If a check fails, your saved setup starts again.",
-    live ? "This places real orders with real money." : "This places paper orders.",
+    moneyLine([live ? "live" : "paper"]),
   ].join("\n\n")
 }
 
@@ -171,7 +180,7 @@ export function proposalText(proposal: AgentProposal): string {
     case "confirm_manual_order": {
       const sell = s.side === "sell"
       const price = s.limit_price ? `at $${s.limit_price} or better` : "at the market price"
-      return `${sell ? "Sell" : "Buy"} ${s.quantity} ${s.symbol} ${price} ${sell ? "from" : "in"} ${s.account_id}?`
+      return `${sell ? "Sell" : "Buy"} ${s.quantity} ${s.symbol} ${price} ${sell ? "from" : "in"} ${s.account_id}?\n\n${moneyLine([s.environment], true)}`
     }
     case "set_account_limits":
       return `Change ${s.account_id}: ${s.changes.map((c) => `${limitTitle(c.field)} to ${limitValue(c.field, c.value)}`).join(", ")}?`

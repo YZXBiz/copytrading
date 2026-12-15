@@ -3,6 +3,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { afterEach, describe, expect, it } from "vitest"
 import { type Engine, createApi } from "../electron/main/api"
+import { manualOrdersText } from "../electron/main/confirmations"
 import { EngineError } from "../electron/main/engine/bridge"
 import { SecretStore, redactState } from "../electron/main/secrets"
 import { SETUP_FILE, SetupFile } from "../electron/main/setup-file"
@@ -44,11 +45,11 @@ function harness(answer = true, whileAsking: () => Promise<unknown> = async () =
     get_trading_status: () => ({ type: "trading_status", trading: { state: "paused" } }),
     preview_lot_sale: (p) => ({
       type: "lot_sale_preview",
-      preview: { request: p.preview, symbol: "SOXS", plan: plan("sell", "2.052463", "SOXS", "40.45") },
+      preview: { request: p.preview, symbol: "SOXS", environment: "paper", plan: plan("sell", "2.052463", "SOXS", "40.45") },
     }),
     preview_manual_order: (p) => ({
       type: "manual_preview",
-      preview: { request: p.preview, plan: plan("buy", "10", "F", "12.30") },
+      preview: { request: p.preview, environment: "paper", plan: plan("buy", "10", "F", "12.30") },
     }),
     list_proposals: () => ({
       type: "proposals",
@@ -134,12 +135,12 @@ const CONFIRMED: [string, string, (h: Harness) => Promise<unknown>, Record<strin
   [
     "confirmLotSale", "confirm_lot_sale",
     (h) => h.api.read("previewLotSale", { preview: { preview_id: "pv-1", account_id: "zhap-account-2", lot_id: "lot-1", qty: "2.052463" } }),
-    lotSale, "Sell 2.052463 SOXS at $40.45 or better from zhap-account-2?",
+    lotSale, "Sell 2.052463 SOXS at $40.45 or better from zhap-account-2?\n\nThis places a paper order.",
   ],
   [
     "confirmManualOrders", "confirm_manual_orders",
     (h) => h.api.read("previewManualOrder", { preview: { preview_id: "pv-2", account_id: "zhap-account-2", correction_id: "k", instruction_index: 0 } }),
-    order, "Buy 10 F at $12.30 or better in zhap-account-2?",
+    order, "Buy 10 F at $12.30 or better in zhap-account-2?\n\nThis places a paper order.",
   ],
   [
     "startTrading", "start_trading",
@@ -919,5 +920,19 @@ describe("apply changes while copying", () => {
     copyingEngine(h)
     expect(await h.api.act("applyChanges", CHANGE)).toMatchObject({ ok: false, error: expect.stringContaining("changed while you were confirming") })
     expect(ops(h)).toEqual([])
+  })
+})
+
+describe("order confirmations", () => {
+  const preview = (id: string, environment: string | undefined) => [id, { request: { account_id: "a" }, environment, plan: plan("buy", "1", "F", "12") }] as const
+  const ask = (...ids: string[]) => ids.map((id) => ({ command_id: id, preview_id: id, account_id: "a", actor: "owner" }) as never)
+
+  it("ends with real money unless every order is known to be paper", () => {
+    const seen = new Map<string, unknown>([preview("paper", "paper"), preview("live", "live"), preview("unknown", undefined)])
+    expect(manualOrdersText(ask("paper"), seen)).toMatch(/\n\nThis places a paper order\.$/)
+    expect(manualOrdersText(ask("live"), seen)).toMatch(/\n\nThis places a real order with real money\.$/)
+    expect(manualOrdersText(ask("unknown"), seen)).toMatch(/real money\.$/)
+    expect(manualOrdersText(ask("paper", "live"), seen)).toMatch(/\n\nThis places real orders with real money\.$/)
+    expect(manualOrdersText(ask("paper", "paper"), seen)).toMatch(/\n\nThis places paper orders\.$/)
   })
 })
