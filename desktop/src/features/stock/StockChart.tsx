@@ -10,6 +10,7 @@ import terminal from "@/components/arc/blocks/market-terminal/market-terminal.mo
 import { EmptyState } from "@/components/arc/empty-state/empty-state"
 import SegmentedControl from "@/components/arc/segmented-control/segmented-control"
 import { Skeleton } from "@/components/arc/skeleton/skeleton"
+import { Tooltip } from "@/components/arc/tooltip/tooltip"
 import { RegionNote } from "@/features/account/RegionNote"
 import { STOCK_RANGES } from "./candles"
 import styles from "./stock.module.css"
@@ -53,15 +54,21 @@ export function StockChart({ symbol, data, range, onRangeChange, live }: { symbo
             ))}
           </div>
           <div className={terminal.zoom} role="group" aria-label="Zoom">
-            <button type="button" className={terminal.iconButton} onClick={() => zoomRef.current?.zoom(0.7)} aria-label="Zoom in">
-              <ZoomInAreaIcon width={16} height={16} aria-hidden="true" />
-            </button>
-            <button type="button" className={terminal.iconButton} onClick={() => zoomRef.current?.zoom(1.45)} aria-label="Zoom out">
-              <ZoomOutAreaIcon width={16} height={16} aria-hidden="true" />
-            </button>
-            <button type="button" className={terminal.iconButton} onClick={() => zoomRef.current?.reset()} aria-label="Reset view">
-              <MaximizeScreenIcon width={16} height={16} aria-hidden="true" />
-            </button>
+            <Tooltip content="Zoom in">
+              <button type="button" className={terminal.iconButton} onClick={() => zoomRef.current?.zoom(0.7)} aria-label="Zoom in">
+                <ZoomInAreaIcon width={16} height={16} aria-hidden="true" />
+              </button>
+            </Tooltip>
+            <Tooltip content="Zoom out">
+              <button type="button" className={terminal.iconButton} onClick={() => zoomRef.current?.zoom(1.45)} aria-label="Zoom out">
+                <ZoomOutAreaIcon width={16} height={16} aria-hidden="true" />
+              </button>
+            </Tooltip>
+            <Tooltip content="Reset view">
+              <button type="button" className={terminal.iconButton} onClick={() => zoomRef.current?.reset()} aria-label="Reset view">
+                <MaximizeScreenIcon width={16} height={16} aria-hidden="true" />
+              </button>
+            </Tooltip>
           </div>
         </div>
       </div>
