@@ -13,6 +13,8 @@ export interface Reading {
   posts: SourceActivity[]
   /** The ids the window says were skipped; null until it has said (the count is then left out, not guessed). */
   skipped: ReadonlySet<string> | null
+  /** Whether a setup is saved, so a pause reads "Paused" and an app never set up does not. */
+  hasSetup: boolean
   now: Date
 }
 
@@ -103,7 +105,7 @@ export function view(reading: Reading, mode: MenuBarMode): View {
         ? { label: "Start Copying", action }
         : { label: status?.state === "pausing" ? "Pausing…" : "Start Copying", enabled: false }
   // A saved setup with copying off says so in words: a grey dot alone reads the same as an app never set up.
-  const paused = status?.state === "paused" && status.configured_accounts > 0
+  const paused = status?.state === "paused" && reading.hasSetup
   const balance = mode === "balance" ? title(accounts) : ""
   const headline = engine.state === "stopped" ? "Engine stopped" : engine.state === "starting" ? "Engine starting" : (state?.label ?? "Checking the engine")
   return {

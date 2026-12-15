@@ -4,7 +4,7 @@ import { type Reading, lastTrade, title, toggleAction, tone, view, waiting } fro
 import { drawMark } from "../electron/main/menubar/mark"
 
 const running: EngineState = { state: "running" }
-const status = (state: TradingStatus["state"], configured_accounts = 1) => ({ state, configured_accounts }) as TradingStatus
+const status = (state: TradingStatus["state"]) => ({ state }) as TradingStatus
 const account = (equity: string, change: string, close: string) =>
   ({ account_id: "a", balance: { equity, day_change_usd: change, previous_close_equity: close } }) as AccountOverview
 const NOW = new Date("2026-11-03T19:00:00Z")
@@ -13,7 +13,7 @@ const post = (orders: object[], over: Partial<SourceActivity> = {}) =>
   ({ sequence: 1, source_at: "2026-11-03T14:00:00Z", text: "", decision: "trade", guru_id: "g", instructions: [], destinations: [{ account_id: "a", status: "sent", instruction_outcomes: [], orders }], ...over }) as unknown as SourceActivity
 const waitingPost = (sequence: number) =>
   post([], { sequence, decision: "review", instructions: [{ action: "buy", symbol: "F", price: "10" }], destinations: [{ account_id: "zhap", status: "review_required", instruction_outcomes: [] }] } as never)
-const reading = (over: Partial<Reading> = {}): Reading => ({ engine: running, status: status("running"), accounts: [account("2681.4", "-11.2", "2692.6")], posts: [], skipped: new Set(), now: NOW, ...over })
+const reading = (over: Partial<Reading> = {}): Reading => ({ engine: running, status: status("running"), accounts: [account("2681.4", "-11.2", "2692.6")], posts: [], skipped: new Set(), hasSetup: true, now: NOW, ...over })
 
 describe("the dot", () => {
   it("says what the sidebar footer says, and a stopped engine is red", () => {
@@ -76,8 +76,8 @@ describe("the menu", () => {
   it("says Paused while a saved setup is not copying, and nothing extra before any setup", () => {
     expect(view(reading({ status: status("paused") }), "balance").title).toBe("Paused · $2,681 ▼0.4%")
     expect(view(reading({ status: status("paused") }), "dot").title).toBe("Paused")
-    expect(view(reading({ status: status("paused", 0) }), "balance").title).toBe("$2,681 ▼0.4%")
-    expect(view(reading({ status: status("paused", 0) }), "dot").title).toBe("")
+    expect(view(reading({ status: status("paused"), hasSetup: false }), "balance").title).toBe("$2,681 ▼0.4%")
+    expect(view(reading({ status: status("paused"), hasSetup: false }), "dot").title).toBe("")
   })
 })
 

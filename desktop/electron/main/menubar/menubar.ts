@@ -16,6 +16,8 @@ export interface MenuBarDeps {
   mode: () => MenuBarMode
   /** Skipped calls as the window last said; null until it has. */
   skipped: () => ReadonlySet<string> | null
+  /** Whether a setup is saved, read from the file: the engine counts no accounts while paused after a restart. */
+  hasSetup: () => boolean
   /** Text shown to the owner passes through here first, so a key can never appear in the menu. */
   redact: (text: string) => string
   /** Brings the window forward, at `route` if one is named. */
@@ -75,7 +77,7 @@ export class MenuBar {
       // The mode may have been turned off while the reads were out.
       const mode = this.deps.mode()
       if (mode === "off" || !this.timer) return
-      const shown = view({ engine, status, accounts: accounts?.items ?? [], posts: posts?.items ?? [], skipped: this.deps.skipped(), now: new Date() }, mode)
+      const shown = view({ engine, status, accounts: accounts?.items ?? [], posts: posts?.items ?? [], skipped: this.deps.skipped(), hasSetup: this.deps.hasSetup(), now: new Date() }, mode)
       this.route = shown.waitingRoute
       this.items = shown.items
       const tray = (this.tray ??= this.create(shown.tone))

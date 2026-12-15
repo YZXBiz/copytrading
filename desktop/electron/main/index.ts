@@ -454,6 +454,13 @@ function createMenuBar(): MenuBar {
     engine: publicState,
     mode: () => services?.prefs.get("menu_bar") ?? "balance",
     skipped: () => skippedCalls,
+    hasSetup: () => {
+      try {
+        return Boolean(services?.setup.load())
+      } catch {
+        return false
+      }
+    },
     redact: (text) => redact(text, secrets?.values() ?? []),
     open: openWindow,
     pause: pauseCopying,
