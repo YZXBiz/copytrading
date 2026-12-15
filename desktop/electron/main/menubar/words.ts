@@ -73,7 +73,7 @@ export type MenuAction = "waiting" | "pause" | "start" | "open" | "quit"
 export type Item = { type: "separator" } | { label: string; enabled?: boolean; action?: MenuAction }
 
 export interface View {
-  /** The text beside the dot, empty for "Dot only". */
+  /** The text beside the dot: the balance (none for "Dot only"), after "Paused" while a saved setup is not copying. */
   title: string
   tone: Tone
   items: Item[]
@@ -95,9 +95,12 @@ export function view(reading: Reading, mode: MenuBarMode): View {
     : pending || engine.state !== "running" || !status
       ? { label: status?.state === "pausing" ? "Pausing…" : "Start Copying", enabled: false }
       : { label: "Start Copying", action: "start" }
+  // A saved setup with copying off says so in words: a grey dot alone reads the same as an app never set up.
+  const paused = status?.state === "paused" && status.configured_accounts > 0
+  const balance = mode === "balance" ? title(accounts) : ""
   const headline = engine.state === "stopped" ? "Engine stopped" : engine.state === "starting" ? "Engine starting" : (state?.label ?? "Checking the engine")
   return {
-    title: mode === "balance" ? title(accounts) : "",
+    title: paused ? (balance ? `Paused · ${balance}` : "Paused") : balance,
     tone: tone(reading),
     waitingRoute: wait?.accountId ? `#/accounts/${encodeURIComponent(wait.accountId)}` : null,
     items: [

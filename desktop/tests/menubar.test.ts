@@ -4,7 +4,7 @@ import { type Reading, lastTrade, title, tone, view, waiting } from "../electron
 import { drawMark } from "../electron/main/menubar/mark"
 
 const running: EngineState = { state: "running" }
-const status = (state: TradingStatus["state"]) => ({ state }) as TradingStatus
+const status = (state: TradingStatus["state"], configured_accounts = 1) => ({ state, configured_accounts }) as TradingStatus
 const account = (equity: string, change: string, close: string) =>
   ({ account_id: "a", balance: { equity, day_change_usd: change, previous_close_equity: close } }) as AccountOverview
 const NOW = new Date("2026-11-03T19:00:00Z")
@@ -72,6 +72,12 @@ describe("the menu", () => {
     expect(view(down, "balance").items).toContainEqual({ label: "Start Copying", enabled: false })
     expect(view(reading(), "dot").title).toBe("")
     expect(view(reading(), "balance").title).toBe("$2,681 ▼0.4%")
+  })
+  it("says Paused while a saved setup is not copying, and nothing extra before any setup", () => {
+    expect(view(reading({ status: status("paused") }), "balance").title).toBe("Paused · $2,681 ▼0.4%")
+    expect(view(reading({ status: status("paused") }), "dot").title).toBe("Paused")
+    expect(view(reading({ status: status("paused", 0) }), "balance").title).toBe("$2,681 ▼0.4%")
+    expect(view(reading({ status: status("paused", 0) }), "dot").title).toBe("")
   })
 })
 
