@@ -21,7 +21,7 @@ import { PostsTable } from "./PostsTable"
 import { useSkippedCalls } from "./skipped-calls"
 import { type WaitingCall, openCall } from "./waiting"
 
-/** The account page: its state and the one action (Stop or Start copying), the balance, the figures, limits beside holdings, then the posts. */
+/** The account page: its state and the one action (Stop or Start copying), the balance, the figures, limits beside holdings, then the posts. The posts come first, under the header, while calls wait for the owner. */
 export function AccountPage({
   account,
   accounts,
@@ -60,6 +60,11 @@ export function AccountPage({
           .sort((a, b) => b.source.source_at.localeCompare(a.source.source_at))
       : []
 
+  // Calls waiting for the owner lead the page. Once they have, the posts stay there for the visit: answering the last
+  // call must not send the queue, and its Undo, to the bottom.
+  const [waitingFirst, setWaitingFirst] = useState(false)
+  if (calls.length > 0 && !waitingFirst) setWaitingFirst(true)
+
   useDeepLink(posts.status === "ready" && limits.status !== "loading", (sheet) => {
     if (sheet === "limits") setEditingLimits(true)
     if (sheet === "review") setReview(calls[0] ?? null)
@@ -89,6 +94,22 @@ export function AccountPage({
     currentPrice: position.current_price,
   })
 
+  const postsTable = (
+    <div ref={table}>
+      <PostsTable
+        accountId={id}
+        posts={posts}
+        calls={calls}
+        canCopy={copyingStatus?.state === "running" || copyingStatus?.state === "degraded"}
+        now={now}
+        skipped={skipped.has}
+        filter={filter}
+        onFilterChange={setFilter}
+        onCopy={setReview}
+      />
+    </div>
+  )
+
   return (
     <div className={styles.page}>
       <AccountHeader
@@ -102,6 +123,7 @@ export function AccountPage({
       />
       <ControlNotes control={control} saved={limitsSaved} />
       <AccountNotices account={account} status={copyingStatus} onResolved={changed} />
+      {waitingFirst && postsTable}
       <CatchUpCard posts={posts.status === "ready" ? posts.data.items : null} now={now} nameOf={(guru) => guru ?? ""} accountId={id} compact />
       <BalanceHero account={account} version={version} onRefresh={changed} />
       <Figures
@@ -117,19 +139,7 @@ export function AccountPage({
         <LimitMeters account={account} limits={limits} onOpenConnections={onOpenConnections} />
         <Holdings account={account} onRefresh={onRefresh} onSell={(position, lot) => setSale(saleTarget(position, lot))} />
       </div>
-      <div ref={table}>
-        <PostsTable
-          accountId={id}
-          posts={posts}
-          calls={calls}
-          canCopy={copyingStatus?.state === "running" || copyingStatus?.state === "degraded"}
-          now={now}
-          skipped={skipped.has}
-          filter={filter}
-          onFilterChange={setFilter}
-          onCopy={setReview}
-        />
-      </div>
+      {!waitingFirst && postsTable}
       {review && (
         <ManualReviewSheet
           source={review.source}

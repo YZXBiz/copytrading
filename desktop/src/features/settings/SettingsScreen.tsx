@@ -18,6 +18,7 @@ import { BackupsPage } from "./BackupsPage"
 import { GeneralPage } from "./GeneralPage"
 import { LogsPage } from "./LogsPage"
 import { OldRecordsPage } from "./OldRecordsPage"
+import { usePendingRequests } from "./use-pending-requests"
 
 type Accounts = Loaded<AccountOverviewPage> & { retry: () => void }
 
@@ -30,12 +31,13 @@ const PAGES: (SettingsSection & { render: (accounts: Accounts, sheet: string | n
   { id: "old-records", label: "Old records", description: "Records of accounts no longer in your setup.", icon: HistoryIcon, render: (accounts) => <OldRecordsPage accounts={accounts} /> },
 ]
 
-/** Settings: its sections listed on the left, the selected one (the route's second segment) on the right, and the setup bar floating over Connections. */
+/** Settings: its sections listed on the left (a dot on Connections with unsaved edits, and on Agent access with requests waiting), the selected one (the route's second segment) on the right, and the setup bar floating over Connections. */
 export function SettingsScreen({ page, sheet, accounts }: { page: string | null; sheet: string | null; accounts: Accounts }) {
   const setup = useSetup()
   const derived = derive(setup)
+  const requests = usePendingRequests()
   const current = PAGES.find((p) => p.id === page) ?? PAGES[0]!
-  const sections = PAGES.map(({ id, label, description, icon }) => ({ id, label, description, icon, pending: id === "connections" && derived?.hasUnsaved ? 1 : 0 }))
+  const sections = PAGES.map(({ id, label, description, icon }) => ({ id, label, description, icon, pending: id === "connections" && derived?.hasUnsaved ? 1 : id === "agents" ? requests : 0 }))
   const bar = current.id === "connections" && derived ? <ConnectionsBar key="bar" s={setup} derived={derived} /> : null
   return (
     <SettingsFrame sections={sections} section={current.id} onSectionChange={(id) => navigate("settings", id)} bar={bar}>

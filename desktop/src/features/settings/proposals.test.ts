@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { AgentAuditEntry, AgentProposal, TradingConfiguration } from "../../../shared/contract"
-import { accountOf, auditWhen, auditWho, auditOutcome, callerName, canApprove, isLive, limitRows, resultMessage, statusLine, summary } from "./proposals"
+import { accountOf, auditWhen, auditWho, auditOutcome, callerName, canApprove, isLive, limitRows, pendingCount, resultMessage, statusLine, summary } from "./proposals"
 
 const proposal = (subject: AgentProposal["subject"], over: Partial<AgentProposal> = {}): AgentProposal => ({
   proposal_id: "p-0123456789ab", state: "pending", subject, digest: "d", created_at: "2026-11-03T14:00:00Z", expires_at: "2026-11-03T14:10:00Z",
@@ -32,6 +32,11 @@ describe("who and what", () => {
     expect(isLive(proposal({ kind: "resume_account", account_id: "a2" }), setup)).toBe(true)
     expect(isLive(proposal({ kind: "resume_account", account_id: "a1" }), setup)).toBe(false)
     expect(isLive(proposal({ kind: "apply_setup" }), null)).toBe(true)
+  })
+  it("counts only the requests still waiting for an answer", () => {
+    const start = { kind: "start_processing" } as const
+    expect(pendingCount([proposal(start), proposal(start, { state: "running" }), proposal(start, { state: "rejected" }), proposal(start, { state: "expired" }), proposal(start)])).toBe(2)
+    expect(pendingCount([])).toBe(0)
   })
   it("lets the owner approve only what the engine finishes itself", () => {
     expect(canApprove(proposal({ kind: "resume_account", account_id: "a1" }))).toBe(true)

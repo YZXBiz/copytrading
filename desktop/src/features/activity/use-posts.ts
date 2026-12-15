@@ -26,6 +26,8 @@ export type Posts =
       hasOlder: boolean
       showOlder: () => void
       older: "idle" | "loading" | { error: string }
+      /** Reads the newest page again now, after the owner answered a call. */
+      refresh: () => void
     }
 
 /**
@@ -90,5 +92,5 @@ export function usePosts(load: (before: number | undefined, limit: number) => Pr
 
   if (error !== null && items === null) return { status: "error", error, retry: () => setAttempt((n) => n + 1) }
   if (items === null) return { status: "loading" }
-  return { status: "ready", items, hasOlder: cursor !== null, showOlder, older }
+  return { status: "ready", items, hasOlder: cursor !== null, showOlder, older, refresh: () => setAttempt((n) => n + 1) }
 }

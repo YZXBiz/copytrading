@@ -143,7 +143,7 @@ for (const [name, env] of [
     const pause = (ms) => `await new Promise((r) => setTimeout(r, ${ms}))`
     const keydown = (key, target = "document.activeElement") => `${target}.dispatchEvent(new KeyboardEvent("keydown", { key: ${JSON.stringify(key)}, bubbles: true }))`
     const first = `document.querySelector("[data-trigger]")`
-    // The card sits below the first screen: bring it to the top of the window before anything else.
+    // The card leads the page while calls wait, under the header: bring it to the top of the window before anything else.
     const card = `document.querySelector('[aria-labelledby="posts-title"]').scrollIntoView({ block: "start" }); ${pause(300)}`
     const script = (steps) => ({ ...win, COPYTRADING_CAPTURE_SCRIPT: `(async () => { ${card}; ${steps} })()` })
     return [
@@ -225,6 +225,9 @@ for (const [name, env] of [
       [`catch-up-activity-dismissed-${size}`, { ...since, COPYTRADING_CAPTURE_HASH: "#/activity", COPYTRADING_CAPTURE_SCRIPT: dismiss }],
       // Each line's arrow opens its post in the drawer; the short card's "See all activity" goes to Activity.
       [`catch-up-open-post-${size}`, { ...since, COPYTRADING_CAPTURE_HASH: "#/activity", COPYTRADING_CAPTURE_SCRIPT: `(async () => { await new Promise((r) => setTimeout(r, 600)); document.querySelector('button[aria-label^="Open the post"]').click(); await new Promise((r) => setTimeout(r, 1500)) })()` }],
+      // A post that still waits is answered in its drawer: Copy opens the review over it, and is off while copying is paused.
+      [`catch-up-post-copy-${size}`, { ...since, COPYTRADING_CAPTURE_HASH: "#/activity", COPYTRADING_CAPTURE_SCRIPT: `(async () => { await new Promise((r) => setTimeout(r, 600)); document.querySelector('button[aria-label^="Open the post"]').click(); await new Promise((r) => setTimeout(r, 1500)); [...document.querySelectorAll('[role="dialog"] button')].find((b) => b.textContent.trim() === "Copy").click(); await new Promise((r) => setTimeout(r, 1500)) })()` }],
+      [`catch-up-post-paused-${size}`, { ...since, COPYTRADING_FIXTURE_TRADING: "paused", COPYTRADING_CAPTURE_HASH: "#/activity", COPYTRADING_CAPTURE_SCRIPT: `(async () => { await new Promise((r) => setTimeout(r, 600)); document.querySelector('button[aria-label^="Open the post"]').click(); await new Promise((r) => setTimeout(r, 1500)) })()` }],
       [`catch-up-see-all-${size}`, { ...since, COPYTRADING_CAPTURE_HASH: "#/accounts/zhap-account-2", COPYTRADING_CAPTURE_SCRIPT: `(async () => { await new Promise((r) => setTimeout(r, 600)); [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "See all activity").click(); await new Promise((r) => setTimeout(r, 1500)) })()` }],
       [`catch-up-account-${size}`, { ...since, COPYTRADING_CAPTURE_HASH: "#/accounts/zhap-account-2" }],
       [`catch-up-account-dismissed-${size}`, { ...since, COPYTRADING_CAPTURE_HASH: "#/accounts/zhap-account-2", COPYTRADING_CAPTURE_SCRIPT: dismiss }],

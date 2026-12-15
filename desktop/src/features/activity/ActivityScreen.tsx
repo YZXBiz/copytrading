@@ -113,7 +113,7 @@ export function ActivityScreen({ selectedSequence, accounts }: { selectedSequenc
         onFilterChange={setFilter}
         older={posts.hasOlder && !(readBack && readAll) ? { loading: posts.older === "loading", show: posts.showOlder } : null}
       />
-      <GuruPostSheet post={open} guruName={open ? nameOf(open.guru_id) : ""} now={now} onClose={() => navigate("activity")} />
+      <GuruPostSheet post={open} guruName={open ? nameOf(open.guru_id) : ""} now={now} accounts={accounts.status === "ready" ? accounts.data.items : []} onClose={() => navigate("activity")} onChanged={posts.refresh} />
     </section>
   )
 }
