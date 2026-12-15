@@ -5,6 +5,7 @@ import { type Note, accountStoppedNote, agentRequestNote, copyingPausedNote, fil
 
 const POLL_MS = 2_000
 const ACTIVITY_LIMIT = 50
+const DAY_MS = 24 * 60 * 60 * 1000
 
 export interface MonitorDeps {
   request: (operation: string, params?: Record<string, unknown>) => Promise<unknown>
@@ -15,6 +16,8 @@ export interface MonitorDeps {
   guruName: (id: string) => string | null
   /** Whether a setup is saved to start. */
   hasSetup: () => boolean
+  /** Why copying did not start again at launch, or null. */
+  whyPaused: () => string | null
   memory: CopyingMemory
   now?: () => Date
 }
@@ -33,6 +36,7 @@ export class AlertMonitor {
   /** Calls already waiting; null until the first read, which only learns them so a relaunch announces nothing old. */
   private waitingSeen: Set<string> | null = null
   private copyingStoppedAt: Date | null = null
+  private phonedAt: Date | null = null
   /** Copying was on when the app last stopped, and nothing has run since. Ends when copying runs again. */
   private stoppedWithQuit: boolean
   private timer: NodeJS.Timeout | null = null
@@ -95,7 +99,10 @@ export class AlertMonitor {
     for (const account of this.stopped.stopped(status)) this.deps.notify(accountStoppedNote(account, String(now.getTime())))
     if (this.stoppedWithQuit && this.deps.hasSetup() && status.state === "paused" && copyingStoppedDue(this.copyingStoppedAt, now)) {
       this.copyingStoppedAt = now
-      this.deps.notify(copyingPausedNote())
+      // The Mac repeats it every half hour; the phone hears it once a day.
+      const phone = this.phonedAt === null || now.getTime() - this.phonedAt.getTime() >= DAY_MS
+      if (phone) this.phonedAt = now
+      this.deps.notify(copyingPausedNote(this.deps.whyPaused(), phone))
     }
     if (this.stoppedWithQuit && ["running", "degraded", "starting"].includes(status.state)) this.stoppedWithQuit = false
     this.deps.memory.observe(status.state)
