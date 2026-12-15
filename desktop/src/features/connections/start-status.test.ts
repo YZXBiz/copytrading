@@ -60,9 +60,9 @@ describe("startStatus", () => {
   it("counts the steps and points at the next while the setup is incomplete", () => {
     const some = progress(new Set(["discord", "interpreter"]), "account")
     expect(startStatus({ ...base, progress: some })).toMatchObject({ text: "2 of 5 steps done", detail: "Next: Add a broker account." })
-    // A setup started before counts as its step, as the guide counts it.
+    // A setup started before is not its step while copying is off, as Getting Started counts it.
     const withStart = progress(new Set(["discord", "start"]), "interpreter")
-    expect(startStatus({ ...base, progress: withStart }).text).toBe("2 of 5 steps done")
+    expect(startStatus({ ...base, progress: withStart }).text).toBe("1 of 5 steps done")
   })
 
   it("offers to start a filled-in setup", () => {
