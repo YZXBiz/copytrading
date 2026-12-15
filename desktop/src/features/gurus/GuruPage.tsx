@@ -84,7 +84,7 @@ export function GuruPage({ guru, accounts, setUpAccountIds }: { guru: Guru; acco
         <GuruActivity guruName={guru.name} now={now} entries={entries} more={more} posts={posts} filter={filter} onFilterChange={setFilter} onOpen={setOpen} />
       </div>
 
-      <GuruPostSheet post={opened} guruName={guru.name} now={now} onClose={() => setOpen(null)} />
+      <GuruPostSheet post={opened} guruName={guru.name} now={now} accounts={accounts.status === "ready" ? accounts.data.items : []} onClose={() => setOpen(null)} onChanged={() => posts.status === "ready" && posts.refresh()} />
     </div>
   )
 }

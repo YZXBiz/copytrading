@@ -8,6 +8,7 @@ import { USD_WHOLE_OPTIONS } from "@/features/account/balance-panel/format"
 import { AssistantFrame } from "@/features/assistant/AssistantFrame"
 import { derive } from "@/features/connections/derive"
 import { useSetup } from "@/features/connections/setup-store"
+import { usePendingRequests } from "@/features/settings/use-pending-requests"
 import { Skeleton } from "@/components/arc/skeleton/skeleton"
 import { type Loaded } from "@/lib/use-result"
 import { AppHeader } from "./AppHeader"
@@ -93,7 +94,11 @@ export function AppFrame({ children, ...props }: Props) {
   // copying started once (the setup saved). It stays while its own page is open, and #/getting-started and ⌘K reach it after.
   const progress = derive(useSetup())
   const settingUp = progress !== null && progress.progress.next !== null
-  const footer = (settingUp || route.screen === "getting-started" ? (["getting-started", "settings"] as const) : (["settings"] as const)).map(screenEntry)
+  // Agent requests waiting for approval are answered in Settings, so its row carries their count.
+  const requests = usePendingRequests()
+  const footer = (settingUp || route.screen === "getting-started" ? (["getting-started", "settings"] as const) : (["settings"] as const))
+    .map(screenEntry)
+    .map((entry) => (entry.id === "settings" && requests > 0 ? { ...entry, value: String(requests) } : entry))
 
   const sections: RailSection[] = [
     { id: "search", items: [{ id: "search", label: "Search", icon: Search01Icon, value: "⌘K", onSelect: () => setSearching(true) }] },

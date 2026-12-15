@@ -27,6 +27,9 @@ export function isLive(proposal: AgentProposal, setup: TradingConfiguration | nu
   return setup?.accounts.find((a) => a.id === id)?.environment === "live"
 }
 
+/** How many requests still wait for the owner's answer: the count beside Settings and the dot on Agent access. */
+export const pendingCount = (proposals: AgentProposal[]): number => proposals.filter((p) => p.state === "pending").length
+
 /** The engine finishes these itself on approval; the rest it leaves running until the app applies them. */
 export const canApprove = (proposal: AgentProposal): boolean => proposal.subject.kind === "resume_account" || proposal.subject.kind === "confirm_manual_order"
 

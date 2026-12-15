@@ -114,7 +114,7 @@ export function SettingsFrame({ sections, section, onSectionChange, bar, status,
                       <Icon width={16} height={16} aria-hidden="true" />
                       <span className={styles.navLabel}>{item.label}</span>
                       <AnimatePresence initial={false}>{pending > 0 && <motion.span key="dot" className={styles.navDot} aria-hidden="true" initial={{ opacity: 0, scale: .2 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: .2 }} transition={reduce ? { duration: 0 } : motionTokens.spring.snappy} />}</AnimatePresence>
-                      {pending > 0 && <span className={styles.srOnly}>, {pending} unsaved</span>}
+                      {pending > 0 && <span className={styles.srOnly}>, {pending} pending</span>}
                     </button>
                   </li>;
                 })}
