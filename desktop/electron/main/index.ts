@@ -198,7 +198,7 @@ async function startServices(): Promise<Api> {
       },
     }
     agents = new AgentAccessController(new AgentAccessStore(paths.owner), paths.controlSocket, request)
-    const memory = new CopyingMemory(prefs.get("copying_was_on"), (on) => prefs.set("copying_was_on", on))
+    const memory = new CopyingMemory(prefs.get("copying_was_on"), (on) => prefs.set("copying_was_on", on), (at) => prefs.set("copying_seen_at", at.toISOString()))
     monitor = new AlertMonitor({
       request,
       notify,

@@ -7,6 +7,8 @@ interface Saved {
   fill_alerts: boolean
   /** CopyingMemory: copying was on the last time the app looked. */
   copying_was_on: boolean
+  /** When copying was last seen on (saved about once a minute): while it is off, that is since when. */
+  copying_seen_at: string | null
   /** Settings > General "Theme". The desk opens dark unless the owner chose otherwise. */
   theme: Theme
   /** Settings > General "Menu bar". Balance and dot unless the owner narrows or removes it. */
@@ -28,7 +30,7 @@ export class Prefs {
     } catch {
       // An unreadable file is the same as none: these are only alert choices, and the defaults are safe.
     }
-    this.saved = { fill_alerts: read.fill_alerts ?? true, copying_was_on: read.copying_was_on ?? false, theme: THEMES.find((t) => t === read.theme) ?? "dark", menu_bar: MENU_BAR_MODES.find((m) => m === read.menu_bar) ?? "balance", login_item_set: read.login_item_set ?? false }
+    this.saved = { fill_alerts: read.fill_alerts ?? true, copying_was_on: read.copying_was_on ?? false, copying_seen_at: read.copying_seen_at ?? null, theme: THEMES.find((t) => t === read.theme) ?? "dark", menu_bar: MENU_BAR_MODES.find((m) => m === read.menu_bar) ?? "balance", login_item_set: read.login_item_set ?? false }
   }
 
   get<K extends keyof Saved>(key: K): Saved[K] {

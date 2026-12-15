@@ -1,6 +1,7 @@
 import type { TradingStatus } from "../../../shared/contract"
 import { joinAnd } from "../../../shared/start-failure"
 import { reasonText, sentence } from "@/lib/reasons"
+import { href } from "./route"
 
 /**
  * What is wrong while the engine says copying runs "with problems" (degraded): the account, what happened, what to do.
@@ -23,4 +24,10 @@ export function copyingProblem(status: TradingStatus): string {
   if (!status.model_ready) return "The model service isn't answering, so posts aren't being read. Check its API key and your internet connection in Connections."
   if (status.error_code === "notification_unavailable") return "Alerts aren't reaching your notification channel. Check it in Connections."
   return "The engine reports a problem but named no cause. If it stays, pause copying and start it again."
+}
+
+/** Where the fix for `copyingProblem` is: the stopped account's page, else Connections. */
+export function problemRoute(status: TradingStatus): { label: string; href: string } {
+  const failed = (status.accounts ?? []).find((account) => account.state === "failed")
+  return failed ? { label: `Open ${failed.id}`, href: href("accounts", failed.id) } : { label: "Open Connections", href: href("settings", "connections") }
 }
