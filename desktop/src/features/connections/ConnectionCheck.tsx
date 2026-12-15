@@ -3,7 +3,8 @@ import { Button } from "@/components/arc/button/button"
 import { ConnectorSetup, type Connector } from "@/components/arc/connector-setup/connector-setup"
 import type { Icon } from "@/lib/icon"
 import { connect, useSetup } from "./setup-store"
-import { type Subject, resultFor } from "./state"
+import { derive } from "./derive"
+import { type Subject, connectLabel, resultFor, subjectStatus } from "./state"
 import { checkDetail, connectionProblem } from "./words"
 
 /**
@@ -34,6 +35,7 @@ export function ConnectionCheck({
   const notice = s.notices[subject]
   const check = result?.check
   const failed = Boolean(check && check.state !== "ready")
+  const derived = derive(s)
 
   const connector: Connector = {
     id: subject,
@@ -44,6 +46,7 @@ export function ConnectionCheck({
     step: `Checking ${name}`,
     result: check && !failed ? checkDetail(check, modelName) || `${name} answered` : undefined,
     problem: check && failed ? (result?.error ?? connectionProblem(check, modelName)) : undefined,
+    connectLabel: connectLabel(derived && subjectStatus(derived.facts, subject)),
   }
 
   return (

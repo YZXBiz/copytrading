@@ -18,7 +18,7 @@ import {
 } from "./draft"
 import { baseUrlProblem } from "../../../shared/providers"
 import { type Fraction, copiedBudget, decimal, sizing } from "./sizing"
-import { type Facts, STEPS, accountStatus, discordStatus, guruStatus, keyFacts, recordChecks, resultFor, setupProgress } from "./state"
+import { type Facts, STEPS, accountStatus, accountSubject, connectLabel, discordStatus, guruStatus, keyFacts, recordChecks, resultFor, setupProgress, subjectStatus } from "./state"
 import { checkDetail, connectionProblem, stocks } from "./words"
 
 const ready = (): SetupDraft => ({
@@ -334,5 +334,11 @@ describe("progress and status", () => {
     expect(guruStatus(saved, savedDraft.gurus[0]!)).toEqual({ text: "Copying", tone: "positive" })
     expect(discordStatus(saved)).toEqual({ text: "Connected", tone: "positive" })
     expect(accountStatus(saved, savedDraft.accounts[0]!)).toEqual({ text: "Connected", tone: "positive" })
+    // Its check is Connect until the row reads Connected or Ready, then Check again; a failed check is Connect again.
+    expect(connectLabel(subjectStatus(saved, "discord"))).toBe("Check again")
+    expect(connectLabel(subjectStatus(saved, accountSubject("primary")))).toBe("Check again")
+    expect(connectLabel(subjectStatus(saved, "interpreter"))).toBe("Connect")
+    expect(connectLabel(subjectStatus({ ...base, checks }, "discord"))).toBe("Connect")
+    expect(connectLabel(subjectStatus(base, "alerts"))).toBe("Connect")
   })
 })

@@ -207,6 +207,17 @@ export function accountStatus(facts: Facts, account: AccountDraft): Status {
   return typed || hasSavedKeys ? inactive("Not saved yet") : caution("Needs keys")
 }
 
+/** A connection's row status, by subject; null for one with no row status of its own (Telegram alerts). */
+export function subjectStatus(facts: Facts, subject: Subject): Status | null {
+  if (subject === "discord") return discordStatus(facts)
+  if (subject === "interpreter") return interpreterStatus(facts)
+  const account = facts.draft.accounts.find((a) => accountSubject(a.name) === subject)
+  return account ? accountStatus(facts, account) : null
+}
+
+/** What a connection's check is called: Connect until it reads Connected or Ready, then Check again. */
+export const connectLabel = (status: Status | null): "Connect" | "Check again" => (status?.tone === "positive" ? "Check again" : "Connect")
+
 /** Whether this guru reads and copies as saved: their route and profile match the saved ones. */
 export function isGuruSaved(facts: Facts, guru: GuruDraft): boolean {
   const channel = effectiveChannel(facts.draft, guru)
