@@ -24,7 +24,8 @@ const attention = process.env.COPYTRADING_FIXTURE_SCENE === "attention"
 const overview: AccountOverview = {
   account_id: account.account_id,
   environment: "paper",
-  entry_permission: "enabled",
+  // COPYTRADING_FIXTURE_SCENE=buys-paused: the owner paused this account's buys while copying runs.
+  entry_permission: process.env.COPYTRADING_FIXTURE_SCENE === "buys-paused" ? "paused" : "enabled",
   active_configuration: true,
   readiness: attention ? "broker_keys_rejected" : "enabled",
   ownership_incidents: attention

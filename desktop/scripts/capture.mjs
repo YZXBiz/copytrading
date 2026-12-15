@@ -108,7 +108,7 @@ for (const [name, env] of [
   ...["1280x860", "980x860"].flatMap((size) => {
     const win = { ...fixtures, COPYTRADING_CAPTURE_SIZE: size }
     const on = { ...win, COPYTRADING_FIXTURE_SCENE: "stops" }
-    const toSwitch = `(async () => { document.getElementById("behavior-follow_stops").scrollIntoView({ block: "center" }); await new Promise((r) => setTimeout(r, 400)) })()`
+    const toSwitch = `(async () => { document.querySelector("details > summary").click(); document.getElementById("behavior-follow_stops").scrollIntoView({ block: "center" }); await new Promise((r) => setTimeout(r, 400)) })()`
     return [
       [`stops-limits-off-${size}`, { ...win, COPYTRADING_CAPTURE_HASH: "#/accounts/zhap-account-2?open=limits", COPYTRADING_CAPTURE_SCRIPT: toSwitch }],
       [`stops-limits-on-${size}`, { ...on, COPYTRADING_CAPTURE_HASH: "#/accounts/zhap-account-2?open=limits", COPYTRADING_CAPTURE_SCRIPT: toSwitch }],
@@ -124,6 +124,8 @@ for (const [name, env] of [
   ["account-review", { ...fixtures, COPYTRADING_CAPTURE_HASH: "#/accounts/zhap-account-2?open=review" }],
   ["account-sale", { ...fixtures, COPYTRADING_CAPTURE_HASH: "#/accounts/zhap-account-2?open=sale" }],
   ["account-limits", { ...fixtures, COPYTRADING_CAPTURE_HASH: "#/accounts/zhap-account-2?open=limits" }],
+  // More limits opened: every limit past the four dollar limits and the restart choice.
+  ["account-limits-more", { ...fixtures, COPYTRADING_CAPTURE_HASH: "#/accounts/zhap-account-2?open=limits", COPYTRADING_CAPTURE_CLICK: "details > summary" }],
   // The account page in a 1280×860 window, at the SwiftUI app's 980-wide minimum, and as one tall page ("full"):
   // no waiting calls, the two the captured account has, and six.
   ...["quiet", "", "calls"].flatMap((scene) => ["1280x860", "1440x900", "980x860", ""].map((size) => [scene, size])).map(([scene, size]) => [
@@ -132,8 +134,10 @@ for (const [name, env] of [
   ]),
   // A stock's page (#/stock/SOXL) in a 1280×860 window, at the 980-wide minimum, and as one tall page ("full").
   ...["1280x860", "980x860", ""].map((size) => [`stock-${size || "full"}`, { ...fixtures, COPYTRADING_CAPTURE_SIZE: size, COPYTRADING_CAPTURE_HASH: "#/stock/SOXL?account=zhap-account-2" }]),
-  // Copying paused: the primary action is Start Copying.
+  // Copying paused: the primary action is Start copying.
   ["account-paused", { ...fixtures, COPYTRADING_FIXTURE_TRADING: "paused", COPYTRADING_CAPTURE_SIZE: "1280x860", COPYTRADING_CAPTURE_HASH: "#/accounts/zhap-account-2" }],
+  // Copying runs with this account's buys paused: the badge reads Sells only and the primary action is Resume buys.
+  ["account-buys-paused", { ...fixtures, COPYTRADING_FIXTURE_SCENE: "buys-paused", COPYTRADING_CAPTURE_SIZE: "1280x860", COPYTRADING_CAPTURE_HASH: "#/accounts/zhap-account-2" }],
   // Pressing Copy on the open waiting call opens the review.
   ["account-row-review", { ...fixtures, COPYTRADING_CAPTURE_HASH: "#/accounts/zhap-account-2", COPYTRADING_CAPTURE_CLICK: '[id$="-detail"] button' }],
   // The queue of waiting calls on the account page, in the "reasons" scene (a suggestion, an unclear post, a named buy that never filled,

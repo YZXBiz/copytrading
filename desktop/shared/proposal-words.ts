@@ -52,7 +52,7 @@ export function summary(proposal: AgentProposal): string {
   const s = proposal.subject
   switch (s.kind) {
     case "resume_account":
-      return `Start copying into ${s.account_id}`
+      return `Resume buys in ${s.account_id}`
     case "set_recovery":
       return `In ${s.account_id}, after a restart: ${s.preference === "automatic" ? "Resume copying" : s.preference === "manual" ? "Wait for me" : humanCode(s.preference)}`
     case "start_processing":

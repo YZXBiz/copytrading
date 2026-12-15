@@ -55,7 +55,7 @@ describe("accountCopying", () => {
       detail: "You paused new buys; sells still go through",
     })
     expect(accountCopying(account({ entry_permission: "paused", readiness: "manual_resume_required" }), status("running")).word).toBe("sellsOnly")
-    expect(accountCopying(account({ readiness: "manual_resume_required" }), status("running")).detail).toBe("Waiting for your Start Copying after a restart")
+    expect(accountCopying(account({ readiness: "manual_resume_required" }), status("running")).detail).toBe("Waiting for you to resume buys after a restart")
   })
 
   it("keeps copying with a quiet line before the market opens and a warning for anything else", () => {

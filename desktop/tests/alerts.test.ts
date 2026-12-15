@@ -198,7 +198,7 @@ describe("words", () => {
     ({ proposal_id: "p-1", state: "pending", subject: { kind: "resume_account", account_id: "paper" }, requested_by: { pid: null, path } }) as AgentProposal
 
   it("announces an agent's request in the words of the approval sheet, and never the assistant's", () => {
-    expect(agentRequestNote(proposal("/Users/o/.local/bin/claude"))).toMatchObject({ title: "An agent is asking for approval", body: "Start copying into paper", route: "#/settings/agents" })
+    expect(agentRequestNote(proposal("/Users/o/.local/bin/claude"))).toMatchObject({ title: "An agent is asking for approval", body: "Resume buys in paper", route: "#/settings/agents" })
     expect(agentRequestNote(proposal(null))).not.toBeNull()
     expect(agentRequestNote(proposal("CopyTrading Assistant"))).toBeNull()
   })

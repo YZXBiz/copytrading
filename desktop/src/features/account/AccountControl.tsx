@@ -10,8 +10,8 @@ import { accountCopying, copyingRuns, resumeBlocked } from "./copying"
 type Status = Loaded<TradingStatus> & { retry: () => void }
 
 /**
- * Whether CopyTrading copies into this account, and its one Stop or Start copying. While copying runs, Start turns this
- * account's buys back on (`control_account`); while it is off, Start starts the saved setup, as Start Copying does.
+ * Whether CopyTrading copies into this account, and its one action. While copying runs it pauses or resumes this
+ * account's buys (`control_account`; sells keep following the guru); while it is off, it starts the saved setup, as Start Copying does.
  */
 export function useAccountControl(account: AccountOverview, status: Status, onChanged: () => void) {
   const [pending, setPending] = useState(false)
@@ -19,14 +19,15 @@ export function useAccountControl(account: AccountOverview, status: Status, onCh
   const current = status.status === "ready" ? status.data : null
   const state = accountCopying(account, current)
   const copying = state.word === "copying"
-  // Until the engine has said whether copying runs, Start has nothing true to say about why it is off.
+  const runs = copyingRuns(current)
+  // Until the engine has said whether copying runs, the button has nothing true to say about why it is off.
   const blocked = copying || status.status !== "ready" ? null : resumeBlocked(account, current)
 
   async function control(action: "pause" | "resume") {
     setPending(true)
     setError(null)
     const result =
-      action === "resume" && !copyingRuns(current)
+      action === "resume" && !runs
         ? await window.copytrading.act.startCopying()
         : await window.copytrading.act.controlAccount({
             command: { command_id: crypto.randomUUID(), account_id: account.account_id, action },
@@ -36,30 +37,30 @@ export function useAccountControl(account: AccountOverview, status: Status, onCh
     else if (!result.cancelled) setError(`${account.account_id}: ${result.error}`)
   }
 
-  return { state, copying, blocked, pending, error, status, control }
+  return { state, copying, runs, blocked, pending, error, status, control }
 }
 
 export type AccountControl = ReturnType<typeof useAccountControl>
 
-/** The page's one primary action: Stop copying while copying, else Start copying. */
+/** The page's one primary action: Pause buys while this account copies, Resume buys while copying runs without it, else Start copying. */
 export function ControlButton({ control }: { control: AccountControl }) {
-  const { copying, pending, blocked, status } = control
+  const { copying, runs, pending, blocked, status } = control
   return copying ? (
-    <Tooltip content="No new buys in this account. Sells of what it copied still follow the guru." side="bottom">
+    <Tooltip content="No new buys in this account. Sells of what it holds still follow the guru." side="bottom">
       <Button type="button" loading={pending} onClick={() => control.control("pause")}>
-        Stop copying
+        Pause buys
       </Button>
     </Tooltip>
   ) : (
-    <Tooltip content="Copy the guru's buys and sells into this account." side="bottom">
+    <Tooltip content={runs ? "Copy the guru's new buys into this account again." : "Start copying for every account in your saved setup."} side="bottom">
       <Button type="button" loading={pending} disabled={blocked !== null || status.status !== "ready"} onClick={() => control.control("resume")}>
-        Start copying
+        {runs ? "Resume buys" : "Start copying"}
       </Button>
     </Tooltip>
   )
 }
 
-/** Why Start is off, a state that did not load, a command that failed, and that the limits were just saved. */
+/** Why the button is off, a state that did not load, a command that failed, and that the limits were just saved. */
 export function ControlNotes({ control, saved }: { control: AccountControl; saved: boolean }) {
   const { blocked, error, status } = control
   if (!blocked && !error && !saved && status.status !== "error") return null

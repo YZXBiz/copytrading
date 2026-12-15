@@ -11,7 +11,7 @@ const setup = { accounts: [{ id: "a1", environment: "paper", policy: { max_order
 
 describe("summary", () => {
   it("says what approving does, for every kind", () => {
-    expect(summary(proposal({ kind: "resume_account", account_id: "a1" }))).toBe("Start copying into a1")
+    expect(summary(proposal({ kind: "resume_account", account_id: "a1" }))).toBe("Resume buys in a1")
     expect(summary(proposal({ kind: "set_recovery", account_id: "a1", preference: "manual" }))).toBe("In a1, after a restart: Wait for me")
     expect(summary(proposal({ kind: "start_processing" }))).toBe("Start copying")
     expect(summary(proposal({ kind: "apply_setup" }))).toBe("Apply the setup, with live accounts")
