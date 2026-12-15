@@ -43,6 +43,7 @@ const post = (p: Partial<SourceActivity> = {}): SourceActivity => ({
 describe("orderOutcome", () => {
   it("words a fill dollar first", () => {
     expect(orderOutcome(order({}))).toMatchObject({ title: "Filled", tone: "positive", detail: "Bought $199.80 of PM stock" })
+    expect(orderOutcome(order({ symbol: "SOL/USD" })).detail).toBe("Bought $199.80 of SOL/USD")
   })
 
   it("says a cancelled order's planned amount, and a partial fill what filled", () => {

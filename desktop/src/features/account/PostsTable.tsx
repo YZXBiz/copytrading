@@ -105,7 +105,7 @@ export function PostsTable({
       sortable: false,
       width: 230,
       render: (_: unknown, { row }: Row) => {
-        if (!row.meaning) return <span className={styles.muted}>None</span>
+        if (!row.meaning) return <span className={styles.muted}>{row.post.decision === "ignore" ? "Not a trade" : "None"}</span>
         const gain = row.call ? callGain(row.call) : null
         return (
           <span className={styles.meaning}>
