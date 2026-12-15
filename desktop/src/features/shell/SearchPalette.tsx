@@ -12,7 +12,7 @@ import { SparklesIcon } from "@/components/icons/SparklesIcon"
 import { Sun01Icon } from "@/components/icons/Sun01Icon"
 import { UserGroupIcon } from "@/components/icons/UserGroupIcon"
 import type { AccountOverview, Theme, TradingConfiguration } from "../../../shared/contract"
-import { ASSISTANT_EVENT, ASSISTANT_SHORTCUT, shortcutOf } from "../../../shared/shortcuts"
+import { ASSISTANT_EVENT, ASSISTANT_SHORTCUT, COPYING_SHORTCUT, shortcutOf } from "../../../shared/shortcuts"
 import { CommandPalette, type CommandItem } from "@/components/arc/command-palette/command-palette"
 import { Dialog, DialogContent } from "@/components/arc/dialog/dialog"
 import { Skeleton } from "@/components/arc/skeleton/skeleton"
@@ -97,8 +97,8 @@ function SearchResults({ live, old, setup, close }: Props & { close: () => void 
   // The confirmations are main's own, the same ones the window's buttons show.
   const entries: Entry[] = []
   if (state !== null && !copying && state !== "pausing" && state !== "starting")
-    entries.push({ item: { id: "action:start", group: "Actions", label: "Start Copying", icon: icon(PlayIcon) }, run: startCopying })
-  if (state === null || copying) entries.push({ item: { id: "action:pause", group: "Actions", label: "Pause Copying", icon: icon(PauseIcon) }, run: () => void window.copytrading.act.pauseTrading() })
+    entries.push({ item: { id: "action:start", group: "Actions", label: "Start Copying", icon: icon(PlayIcon), shortcut: COPYING_SHORTCUT.label }, run: startCopying })
+  if (state === null || copying) entries.push({ item: { id: "action:pause", group: "Actions", label: "Pause Copying", icon: icon(PauseIcon), shortcut: COPYING_SHORTCUT.label }, run: () => void window.copytrading.act.pauseTrading() })
   if (waiting.length > 0)
     entries.push({
       item: { id: "action:skip", group: "Actions", label: "Skip all waiting calls", description: `${waiting.length} waiting`, icon: icon(SkipForwardIcon) },

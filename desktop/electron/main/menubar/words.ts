@@ -81,6 +81,13 @@ export interface View {
   waitingRoute: string | null
 }
 
+/** Pause while copying runs, Start once it is off, nothing while it is on its way or the engine is not up: the menu's toggle and ⌥⌘P. */
+export function toggleAction(engine: EngineState, status: TradingStatus | null): "pause" | "start" | null {
+  if (status?.state === "running" || status?.state === "degraded") return "pause"
+  if (engine.state !== "running" || !status || status.state === "starting" || status.state === "pausing") return null
+  return "start"
+}
+
 /** The item and its menu, from one reading. */
 export function view(reading: Reading, mode: MenuBarMode): View {
   const { engine, status, accounts } = reading
@@ -88,13 +95,13 @@ export function view(reading: Reading, mode: MenuBarMode): View {
   const wait = waiting(reading)
   const trade = lastTrade(reading.posts)
   const state = status ? COPYING_STATES[status.state] : null
-  const copying = status?.state === "running" || status?.state === "degraded"
-  const pending = engine.state === "starting" || status?.state === "starting" || status?.state === "pausing"
-  const toggle: Item = copying
-    ? { label: "Pause Copying", action: "pause" }
-    : pending || engine.state !== "running" || !status
-      ? { label: status?.state === "pausing" ? "Pausing…" : "Start Copying", enabled: false }
-      : { label: "Start Copying", action: "start" }
+  const action = toggleAction(engine, status)
+  const toggle: Item =
+    action === "pause"
+      ? { label: "Pause Copying", action }
+      : action === "start"
+        ? { label: "Start Copying", action }
+        : { label: status?.state === "pausing" ? "Pausing…" : "Start Copying", enabled: false }
   // A saved setup with copying off says so in words: a grey dot alone reads the same as an app never set up.
   const paused = status?.state === "paused" && status.configured_accounts > 0
   const balance = mode === "balance" ? title(accounts) : ""

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { AccountOverview, EngineState, SourceActivity, TradingStatus } from "../shared/contract"
-import { type Reading, lastTrade, title, tone, view, waiting } from "../electron/main/menubar/words"
+import { type Reading, lastTrade, title, toggleAction, tone, view, waiting } from "../electron/main/menubar/words"
 import { drawMark } from "../electron/main/menubar/mark"
 
 const running: EngineState = { state: "running" }
@@ -78,6 +78,19 @@ describe("the menu", () => {
     expect(view(reading({ status: status("paused") }), "dot").title).toBe("Paused")
     expect(view(reading({ status: status("paused", 0) }), "balance").title).toBe("$2,681 ▼0.4%")
     expect(view(reading({ status: status("paused", 0) }), "dot").title).toBe("")
+  })
+})
+
+describe("pause or start (the menu's toggle and ⌥⌘P)", () => {
+  it("pauses while copying, starts once it is off, and does nothing on the way or with the engine down", () => {
+    expect(toggleAction(running, status("running"))).toBe("pause")
+    expect(toggleAction(running, status("degraded"))).toBe("pause")
+    expect(toggleAction(running, status("paused"))).toBe("start")
+    expect(toggleAction(running, status("failed"))).toBe("start")
+    expect(toggleAction(running, status("starting"))).toBeNull()
+    expect(toggleAction(running, status("pausing"))).toBeNull()
+    expect(toggleAction(running, null)).toBeNull()
+    expect(toggleAction({ state: "stopped", reason: "x" }, null)).toBeNull()
   })
 })
 
