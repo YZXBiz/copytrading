@@ -169,6 +169,18 @@ for (const [name, env] of [
   ["activity-filled", { ...fixtures, COPYTRADING_CAPTURE_HASH: "#/activity/8" }],
   ["activity-waiting", { ...fixtures, COPYTRADING_CAPTURE_HASH: "#/activity/9" }],
   ["activity-skipped", { ...fixtures, COPYTRADING_CAPTURE_HASH: "#/activity/3" }],
+  // A day with fills in a live account and a paper one: the money sentence says each apart, real money first.
+  ["activity-real-money-1280x860", { ...fixtures, COPYTRADING_FIXTURE_SCENE: "real-money", COPYTRADING_CAPTURE_SIZE: "1280x860", COPYTRADING_CAPTURE_HASH: "#/activity" }],
+  // The waiting call (9) skipped from its sheet: Activity stops counting it as waiting and its row reads Skipped.
+  [
+    "activity-call-skipped-1280x1500",
+    {
+      ...fixtures,
+      COPYTRADING_CAPTURE_SIZE: "1280x1500",
+      COPYTRADING_CAPTURE_HASH: "#/activity/9",
+      COPYTRADING_CAPTURE_SCRIPT: `(async () => { [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "Skip").click(); await new Promise((r) => setTimeout(r, 1500)) })()`,
+    },
+  ],
   ["activity-needs-you", { ...fixtures, COPYTRADING_CAPTURE_HASH: "#/activity", COPYTRADING_CAPTURE_CLICK: '[aria-label="Filter posts"] button:nth-child(3)' }],
   // Activity and a guru's page in a 1280×860 window and at the 980-wide minimum, on a day of the captured posts,
   // a busy day (a dozen more) and an empty one. "post" opens a post, in the pane beside the list or the sheet.

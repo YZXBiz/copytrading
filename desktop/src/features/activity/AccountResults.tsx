@@ -53,8 +53,8 @@ function AccountBlock({ account }: { account: AccountOutcome }) {
 }
 
 /** What each account did with the post, takeaway first: one line on what happened, a few facts behind it, and a note only when a question is left. */
-export function AccountResults({ post, now, accountId }: { post: SourceActivity; now: Date; accountId: string | null }) {
-  const shown = cardOutcome(post, now).accounts.filter((a) => accountId === null || a.id === accountId)
+export function AccountResults({ post, now, accountId, skipped }: { post: SourceActivity; now: Date; accountId: string | null; skipped: boolean }) {
+  const shown = cardOutcome(post, now, skipped).accounts.filter((a) => accountId === null || a.id === accountId)
   if (shown.length === 0) {
     // "Yet" only while the trade is still on its way to the accounts.
     const onTheWay = post.decision === "trade" && post.delivery_status !== "delivered"

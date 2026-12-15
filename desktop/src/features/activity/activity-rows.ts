@@ -1,12 +1,14 @@
 import type { SourceActivity, TradingConfiguration } from "../../../shared/contract"
 import { type GuruAccountOutcome, guruAccountOutcomes } from "@/features/gurus/model"
-import { type Bucket, bucketOf } from "./post-bucket"
+import { type Bucket, type Skipped, bucketOf } from "./post-bucket"
 import { type Tone, cardOutcome } from "./outcome"
 import { quoteOf, readAsLine } from "./reading"
 
 /** One row of the post table: the post with everything its columns say, worked out once. */
 export interface ActivityRow {
   post: SourceActivity
+  /** The owner skipped its call: it reads as skipped, not as waiting. */
+  skipped: boolean
   bucket: Bucket | null
   guru: string
   /** Their words in quotes, or what came instead of words. */
@@ -21,19 +23,21 @@ export interface ActivityRow {
   accounts: GuruAccountOutcome[]
 }
 
-export function activityRows(posts: SourceActivity[], now: Date, nameOf: (id: string | null) => string, accountId: string | null): ActivityRow[] {
+export function activityRows(posts: SourceActivity[], now: Date, nameOf: (id: string | null) => string, accountId: string | null, isSkipped: Skipped = () => false): ActivityRow[] {
   return posts.map((post) => {
-    const outcome = cardOutcome(post, now)
+    const skipped = isSkipped(post)
+    const outcome = cardOutcome(post, now, skipped)
     return {
       post,
-      bucket: bucketOf(post, now),
+      skipped,
+      bucket: bucketOf(post, now, skipped),
       guru: nameOf(post.guru_id),
       said: quoteOf(post),
       symbol: post.instructions[0]?.symbol ?? post.stops?.[0]?.symbol ?? null,
       meaning: readAsLine(post),
       label: outcome.title,
       tone: outcome.tone,
-      accounts: guruAccountOutcomes(post, now).filter((a) => accountId === null || a.accountId === accountId),
+      accounts: guruAccountOutcomes(post, now, skipped).filter((a) => accountId === null || a.accountId === accountId),
     }
   })
 }

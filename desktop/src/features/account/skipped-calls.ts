@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react"
+import { useMemo, useSyncExternalStore } from "react"
 
 // The waiting calls the owner chose to skip (SkippedCalls.swift, ADR-0007). Skipping places nothing and changes
 // nothing in the engine: it only takes a call off the owner's list, so it is kept in the app's storage and
@@ -61,5 +61,6 @@ const subscribe = (listener: () => void) => (listeners.add(listener), () => list
 /** The skipped calls, the same everywhere, and the ways to change them. */
 export function useSkippedCalls() {
   const now = useSyncExternalStore(subscribe, skippedNow)
-  return { has: (sourceId: string) => sourceId in now, skip: skipCalls, unskip: unskipCalls }
+  // The same object until the list changes, so a screen can recount only when a call is skipped or brought back.
+  return useMemo(() => ({ has: (sourceId: string) => sourceId in now, skip: skipCalls, unskip: unskipCalls }), [now])
 }

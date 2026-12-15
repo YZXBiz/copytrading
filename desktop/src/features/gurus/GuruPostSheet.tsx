@@ -38,11 +38,12 @@ export function GuruPostSheet({
 }) {
   // The post stays on screen while the drawer slides out.
   const shown = useDrawerItem(post)
-  const outcome = shown ? cardOutcome(shown, now) : null
   const skipped = useSkippedCalls()
+  const isSkipped = !!shown && skipped.has(sourceKey(shown))
+  const outcome = shown ? cardOutcome(shown, now, isSkipped) : null
   const { toast } = useToastStack()
   const [review, setReview] = useState<WaitingCall | null>(null)
-  const call = shown ? openCall(shown, { skipped: skipped.has(sourceKey(shown)), now }) : null
+  const call = shown ? openCall(shown, { skipped: isSkipped, now }) : null
 
   const skip = (id: string) => {
     skipped.skip([id])
@@ -59,7 +60,7 @@ export function GuruPostSheet({
               <div className={styles.outcome}>
                 <OutcomeBadge title={outcome.title} tone={outcome.tone} />
               </div>
-              <PostDetail post={shown} now={now} />
+              <PostDetail post={shown} now={now} skipped={isSkipped} />
             </div>
           )}
           {call && <CallActions call={call} onCopy={() => setReview(call)} onSkip={() => skip(sourceKey(call.source))} />}

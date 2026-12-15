@@ -4,7 +4,7 @@ import { waitingCall } from "@/features/account/waiting"
 import { dateTime, timeOfDay } from "@/lib/format"
 import { getTimeZone } from "@/lib/time-zone"
 import { cancelReason, isOwnerSale, orderOutcome, shownOrders } from "./outcome"
-import { bucketOf, dayKey, skipReasonsOf } from "./post-bucket"
+import { type Skipped, bucketOf, dayKey, skipReasonsOf } from "./post-bucket"
 import { headline } from "./reading"
 
 // What happened to the posts that came in since the owner last looked, in the words the rest of Activity uses for each order.
@@ -15,13 +15,13 @@ export interface CatchUpSummary {
   summary: string
 }
 
-/** The posts that arrived after `since`, sorted into what waits for the owner, what was copied (and how much of it filled) and what was skipped and why. Null when none did. `accountId` keeps one account's. */
-export function catchUp(posts: SourceActivity[], since: Date, now: Date, nameOf: (id: string | null) => string, accountId: string | null = null): CatchUpSummary | null {
+/** The posts that arrived after `since`, sorted into what waits for the owner, what was copied (and how much of it filled) and what was skipped and why. Null when none did. `accountId` keeps one account's; a call the owner `skipped` is among the skipped. */
+export function catchUp(posts: SourceActivity[], since: Date, now: Date, nameOf: (id: string | null) => string, accountId: string | null = null, skipped: Skipped = () => false): CatchUpSummary | null {
   const items: CatchUpItem[] = []
   const count = { copied: 0, filled: 0, waiting: 0, skipped: 0 }
   for (const post of posts) {
     if (Date.parse(post.source_at) <= since.getTime()) continue
-    const bucket = bucketOf(post, now)
+    const bucket = bucketOf(post, now, skipped(post))
     const at = { when: timeOfDay(post.source_at), people: [{ name: nameOf(post.guru_id) }] }
     const mine = post.destinations.filter((d) => accountId === null || d.account_id === accountId)
     if (bucket === "waiting") {

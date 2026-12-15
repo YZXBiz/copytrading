@@ -137,6 +137,14 @@ describe("cardOutcome", () => {
     expect(late.accounts[0]!.results[0]!.note).toBe("Too late to copy: its trading day is over.")
   })
 
+  it("reads a call the owner skipped as skipped, not as waiting, and an expired one still as expired", () => {
+    const review = post({ decision: "review", parser_reason: "price_range", destinations: [dest("review_required", [])] })
+    const skipped = cardOutcome(review, NOW, true)
+    expect(skipped).toMatchObject({ title: "Skipped", tone: "inactive" })
+    expect(skipped.accounts[0]).toMatchObject({ waits: false, results: [{ headline: "Not copied", note: "You skipped it.", facts: [] }] })
+    expect(cardOutcome(review, new Date("2026-11-05T15:00:00Z"), true).title).toBe("Expired")
+  })
+
   it("asks to approve, not to copy, for an account that approves every order", () => {
     const p = post({ destinations: [dest("delivered", ["approval_required"])] })
     expect(cardOutcome(p, NOW).accounts[0]!.results[0]!.headline).toBe("Waiting for your approval")

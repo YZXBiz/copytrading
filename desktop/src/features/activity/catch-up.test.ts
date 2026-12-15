@@ -33,6 +33,12 @@ describe("catchUp", () => {
     expect(digest.summary).toMatch(/^2 copied, 1 filled, 1 waiting for you, 1 skipped since /)
   })
 
+  it("lists a call the owner skipped under skipped, not under what waits for them", () => {
+    const digest = catchUp([held, filled], SINCE, NOW, name, null, (p) => p === held)!
+    expect(digest.items.map((i) => i.section)).toEqual(["skipped", "copied"])
+    expect(digest.summary).toMatch(/^1 copied, 1 filled, 1 skipped since /)
+  })
+
   it("is null when nothing new came in, and keeps one account's posts for its page", () => {
     expect(catchUp([old, chat], SINCE, NOW, name)).toBeNull()
     expect(catchUp([filled, refused], SINCE, NOW, name, "b")!.items.map((i) => i.section)).toEqual(["skipped"])

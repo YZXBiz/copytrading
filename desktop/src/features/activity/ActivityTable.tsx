@@ -49,7 +49,7 @@ export function ActivityPosts({
   const open = (sequence: number) => navigate("activity", String(sequence))
 
   const shown = useMemo(() => rows.filter((row) => (accountId === null || row.accounts.length > 0) && matches(row, query)), [rows, accountId, query])
-  const entries = useMemo<PostFeedEntry[]>(() => shown.map((row) => ({ post: row.post, guru: row.guru, readAs: row.meaning, accounts: row.accounts, kinds: row.bucket ? [row.bucket] : [] })), [shown])
+  const entries = useMemo<PostFeedEntry[]>(() => shown.map((row) => ({ post: row.post, guru: row.guru, readAs: row.meaning, accounts: row.accounts, kinds: row.bucket ? [row.bucket] : [], skipped: row.skipped })), [shown])
   const kept = useMemo(() => shown.filter((row) => filter === "all" || row.bucket === filter), [shown, filter])
   const columns = useMemo(() => activityColumns({ onOpen: (row) => open(row.post.sequence) }), [])
   // A header sorts every post that passes the filters, then the first rows of that order are drawn.

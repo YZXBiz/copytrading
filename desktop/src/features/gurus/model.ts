@@ -44,8 +44,8 @@ export interface GuruAccountOutcome {
 
 const CARRIED_ON = ["order_linked", "pending", "waiting_for_quote", "approved_by_owner"]
 
-export function guruAccountOutcomes(post: SourceActivity, now: Date): GuruAccountOutcome[] {
-  const card = cardOutcome(post, now)
+export function guruAccountOutcomes(post: SourceActivity, now: Date, skipped = false): GuruAccountOutcome[] {
+  const card = cardOutcome(post, now, skipped)
   return post.destinations.map((d, index) => {
     const account = card.accounts[index]!
     const [first, ...rest] = account.results

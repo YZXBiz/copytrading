@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from "react"
 import { Message01Icon } from "@/components/icons/Message01Icon"
-import type { AccountOverviewPage } from "../../../shared/contract"
+import type { AccountOverviewPage, SourceActivity } from "../../../shared/contract"
 import { Button } from "@/components/arc/button/button"
 import { EmptyState } from "@/components/arc/empty-state/empty-state"
 import { Skeleton } from "@/components/arc/skeleton/skeleton"
+import { sourceKey } from "@/features/account/post-rows"
+import { useSkippedCalls } from "@/features/account/skipped-calls"
 import { GuruPostSheet } from "@/features/gurus/GuruPostSheet"
 import { guruName } from "@/features/gurus/model"
 import { useGurus } from "@/features/gurus/use-gurus"
@@ -43,6 +45,9 @@ export function ActivityScreen({ selectedSequence, accounts }: { selectedSequenc
   const day = chosen ?? today
   const accountIds = accounts.status === "ready" ? accounts.data.items.map((a) => a.account_id) : []
   const nameOf = (id: string | null) => guruName(gurus, id)
+  // A call the owner skipped on an account's page is not waiting here either: every count, chart and row below is told.
+  const skipped = useSkippedCalls()
+  const isSkipped = (post: SourceActivity) => skipped.has(sourceKey(post))
 
   const all = posts.status === "ready" ? posts.items : null
   const oldest = all?.at(-1)
@@ -54,14 +59,14 @@ export function ActivityScreen({ selectedSequence, accounts }: { selectedSequenc
   }, [posts, readBack, readAll])
 
   const month = useMemo(() => (items ?? []).filter((p) => dayKey(new Date(p.source_at), zone) >= shiftDay(today, 1 - DAYS)), [items, zone, today])
-  const rows = useMemo(() => activityRows(items ?? [], now, nameOf, accountId), [items, accountId, gurus]) // eslint-disable-line react-hooks/exhaustive-deps
+  const rows = useMemo(() => activityRows(items ?? [], now, nameOf, accountId, isSkipped), [items, accountId, gurus, skipped]) // eslint-disable-line react-hooks/exhaustive-deps
   // Chart and card data change only with the posts, the day or the zone: the screen re-renders every few seconds
   // (the accounts refresh), and a fresh array would make every chart animate again.
-  const counts = useMemo(() => dayCounts(items ?? [], day, zone, now), [items, day, zone]) // eslint-disable-line react-hooks/exhaustive-deps
-  const summary = useMemo(() => daySummary(items ?? [], day, zone, now), [items, day, zone]) // eslint-disable-line react-hooks/exhaustive-deps
-  const before = useMemo(() => dayCounts(items ?? [], shiftDay(day, -1), zone, now), [items, day, zone]) // eslint-disable-line react-hooks/exhaustive-deps
-  const mix: Mix = useMemo(() => (gurus.length > 1 ? { kind: "gurus", rows: guruMix(month, now, nameOf) } : { kind: "reasons", rows: skipReasons(month, now) }), [month, gurus]) // eslint-disable-line react-hooks/exhaustive-deps
-  const postsPerDay = useMemo(() => (items ? dayRows(items, today, zone, now, DAYS) : []), [items, today, zone]) // eslint-disable-line react-hooks/exhaustive-deps
+  const counts = useMemo(() => dayCounts(items ?? [], day, zone, now, isSkipped), [items, day, zone, skipped]) // eslint-disable-line react-hooks/exhaustive-deps
+  const summary = useMemo(() => daySummary(items ?? [], day, zone, now, isSkipped), [items, day, zone, skipped]) // eslint-disable-line react-hooks/exhaustive-deps
+  const before = useMemo(() => dayCounts(items ?? [], shiftDay(day, -1), zone, now, isSkipped), [items, day, zone, skipped]) // eslint-disable-line react-hooks/exhaustive-deps
+  const mix: Mix = useMemo(() => (gurus.length > 1 ? { kind: "gurus", rows: guruMix(month, now, nameOf, isSkipped) } : { kind: "reasons", rows: skipReasons(month, now, undefined, isSkipped) }), [month, gurus, skipped]) // eslint-disable-line react-hooks/exhaustive-deps
+  const postsPerDay = useMemo(() => (items ? dayRows(items, today, zone, now, DAYS, isSkipped) : []), [items, today, zone, skipped]) // eslint-disable-line react-hooks/exhaustive-deps
   // While older pages are still being read for the month, the charts would jump with each page: wait for all of them,
   // including while one is in flight (`readBack` is false then, which made the charts flash between pages).
   const monthLoaded = !(posts.status === "ready" && posts.hasOlder && readAll && posts.items.length < MAX_POSTS)

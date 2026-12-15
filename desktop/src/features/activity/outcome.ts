@@ -314,14 +314,14 @@ export function waitingWhy(d: DestinationActivity, post: SourceActivity): { head
   }
 }
 
-function waitingResult(d: DestinationActivity, post: SourceActivity, open: boolean, now: Date): Result {
+function waitingResult(d: DestinationActivity, post: SourceActivity, open: boolean, now: Date, skipped: boolean): Result {
   const approving = d.instruction_outcomes.includes("approval_required") && post.decision !== "review"
-  if (!open) {
+  if (!open || skipped) {
     return {
       tone: "inactive",
       headline: approving ? "Not sent" : "Not copied",
       facts: [],
-      note: approving ? "Too late to approve: its trading day is over." : "Too late to copy: its trading day is over.",
+      note: open ? "You skipped it." : approving ? "Too late to approve: its trading day is over." : "Too late to copy: its trading day is over.",
     }
   }
   return {
@@ -337,7 +337,7 @@ function staleNote(post: SourceActivity): string {
   return `Read ${duration(late)} after it was posted: older than this account copies buys. A sell is always copied.`
 }
 
-function resultsFor(d: DestinationActivity, post: SourceActivity, waits: boolean, open: boolean, now: Date): Result[] {
+function resultsFor(d: DestinationActivity, post: SourceActivity, waits: boolean, open: boolean, now: Date, skipped: boolean): Result[] {
   const postedAt = Date.parse(post.source_at)
   const results = shownOrders(d).map((o) => orderResult(o, postedAt))
   d.instruction_outcomes.forEach((outcome, part) => {
@@ -365,7 +365,7 @@ function resultsFor(d: DestinationActivity, post: SourceActivity, waits: boolean
   })
   // A sell with no fresh bid yet keeps waiting, and asks Alpaca again every 30 seconds.
   if (d.instruction_outcomes.includes("waiting_for_quote")) results.push({ tone: "neutral", headline: reasonText("waiting_for_quote"), facts: [] })
-  if (waits) results.push(waitingResult(d, post, open, now))
+  if (waits) results.push(waitingResult(d, post, open, now, skipped))
   else if (["stale", "out_of_order"].includes(d.status) && results.length === 0) {
     results.push({ tone: "inactive", headline: "Not copied", facts: [], note: d.status === "stale" ? staleNote(post) : reasonText(d.status) })
   }
@@ -373,13 +373,16 @@ function resultsFor(d: DestinationActivity, post: SourceActivity, waits: boolean
   return results
 }
 
-/** How a post ended: one title (Traded, Traded smaller, Waiting for you, Skipped, Ignored, …) and, per account, what it did. */
-export function cardOutcome(post: SourceActivity, now: Date): CardOutcome {
+/**
+ * How a post ended: one title (Traded, Traded smaller, Waiting for you, Skipped, Ignored, …) and, per account, what it did.
+ * `skippedByOwner`: the owner took its call off their list, so it no longer waits for them.
+ */
+export function cardOutcome(post: SourceActivity, now: Date, skippedByOwner = false): CardOutcome {
   const held = waitingAccounts(post)
   const open = isOpenCall(post, now)
   const accounts = post.destinations.map((d) => {
     const waits = held.includes(d.account_id) && !(d.orders ?? []).some(isOwnerEntry)
-    return { id: d.account_id, environment: d.environment ?? "paper", results: resultsFor(d, post, waits, open, now), waits: waits && open }
+    return { id: d.account_id, environment: d.environment ?? "paper", results: resultsFor(d, post, waits, open, now, skippedByOwner), waits: waits && open && !skippedByOwner }
   })
   // The owner's own sales are theirs, not the post's: they never decide how the post did.
   const orders = post.destinations.flatMap(shownOrders).filter((o) => !isOwnerSale(o))
@@ -389,11 +392,11 @@ export function cardOutcome(post: SourceActivity, now: Date): CardOutcome {
   let title: string
   let tone: Tone
   if (post.decision === "ignore") [title, tone] = ["Ignored", "inactive"]
-  else if (open) [title, tone] = ["Waiting for you", "caution"]
+  else if (open && !skippedByOwner) [title, tone] = ["Waiting for you", "caution"]
   else if (unsettled && outcomes.some((o) => o.tone === "positive")) [title, tone] = ["Partly traded", "neutral"]
   else if (unsettled) [title, tone] = [unsettled.title, unsettled.tone]
   else if (outcomes.length > 0) [title, tone] = orders.some(wasTrimmed) ? ["Traded smaller", "neutral"] : ["Traded", "positive"]
-  else if (held.length > 0) [title, tone] = ["Expired", "inactive"]
+  else if (held.length > 0) [title, tone] = [open ? "Skipped" : "Expired", "inactive"]
   else if (skipped) [title, tone] = ["Skipped", "inactive"]
   else if (post.decision === "trade") [title, tone] = [decisionTitle(post), "positive"]
   else if (post.decision === "review") [title, tone] = [decisionTitle(post), "caution"]
