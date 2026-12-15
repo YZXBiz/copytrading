@@ -77,6 +77,14 @@ export function setupProgress(draft: SetupDraft, facts: KeyFacts, isSetUp: boole
   }
 }
 
+/** Getting Started's ticks: the steps done, with its last one ticked only while copying runs, not once a setup is saved. */
+export function checklistDone(progress: Progress, trading: TradingStatus | null): Set<StepId> {
+  const done = new Set(progress.done)
+  done.delete("start")
+  if (trading?.state === "running" || trading?.state === "degraded") done.add("start")
+  return done
+}
+
 // ── Checks ──────────────────────────────────────────────────────────────────
 
 export interface CheckResult {

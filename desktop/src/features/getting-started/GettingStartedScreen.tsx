@@ -5,7 +5,7 @@ import { Skeleton } from "@/components/arc/skeleton/skeleton"
 import { StartControls } from "@/features/connections/StartBar"
 import { derive } from "@/features/connections/derive"
 import { refreshStatus, useSetup } from "@/features/connections/setup-store"
-import { STEPS } from "@/features/connections/state"
+import { STEPS, checklistDone } from "@/features/connections/state"
 import { SectionError } from "@/features/settings/SectionError"
 import { navigate } from "@/features/shell/route"
 import { BEFORE_YOU_GO } from "./before-you-go"
@@ -25,7 +25,8 @@ export function GettingStartedScreen() {
   if (!derived) return <div className={styles.page}><Skeleton label="Loading setup steps" lines={5} /></div>
 
   const { progress } = derived
-  const done = STEPS.filter((step) => progress.done.has(step.id)).length
+  const ticked = checklistDone(progress, derived.facts.trading)
+  const done = STEPS.filter((step) => ticked.has(step.id)).length
   const left = STEPS.length - done
 
   return (
@@ -50,7 +51,7 @@ export function GettingStartedScreen() {
 
         <ol className={styles.tasks} aria-label="Setup steps" style={{ margin: 0, padding: 0, listStyle: "none" }}>
           {STEPS.map((step) => {
-            const isDone = progress.done.has(step.id)
+            const isDone = ticked.has(step.id)
             return (
               <li key={step.id} className={styles.task} data-done={isDone || undefined}>
                 <span className={styles.mark} aria-hidden="true">
@@ -65,7 +66,7 @@ export function GettingStartedScreen() {
                 </div>
                 {!isDone && step.id !== "start" && (
                   <Button type="button" variant="secondary" size="sm" onClick={() => navigate("settings", "connections")}>
-                    Open Connections
+                    {step.title}
                   </Button>
                 )}
               </li>

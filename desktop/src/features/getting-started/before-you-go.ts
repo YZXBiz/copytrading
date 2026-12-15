@@ -7,5 +7,9 @@ export const BEFORE_YOU_GO = [
   },
   { lead: "Discord's terms", rest: "don't allow automating a personal account. Use a separate account that only joins your gurus' servers." },
   { lead: "Your AI service bills you", rest: "for each post it reads, usually a fraction of a cent." },
+  {
+    lead: "After a restart or an update,",
+    rest: "copying that was on comes back by itself, unless a live account is set to Wait for me. Then no account copies until you press Start copying.",
+  },
   { lead: "It copies; it doesn't judge.", rest: "No advice and no stop-losses. The daily loss cap stops buying, not selling. Pause copying stops everything at once." },
 ] as const
