@@ -357,7 +357,7 @@ async function settleOnce(ctx: Ctx): Promise<"committed" | "pending"> {
  * the engine holds with buys off is resumed, as AppModel.turnOnEveryAccount does. The engine opens accounts one at a time,
  * so this looks again for a while before giving up on one.
  */
-async function turnOnAccounts(ctx: Ctx, wanted: string[]): Promise<void> {
+async function turnOnAccounts(ctx: Ctx, wanted: string[], keepPaused = false): Promise<void> {
   const { looks, waitMs } = ctx.activation ?? { looks: 30, waitMs: 1000 }
   const done = new Set<string>()
   for (let look = 0; look < looks && done.size < wanted.length; look++) {
@@ -371,7 +371,8 @@ async function turnOnAccounts(ctx: Ctx, wanted: string[]): Promise<void> {
     for (const account of items) {
       if (!wanted.includes(account.account_id) || done.has(account.account_id) || !account.active_configuration) continue
       done.add(account.account_id)
-      if (account.entry_permission === "enabled") continue
+      // A relaunch has no dialog naming the accounts, so buys the owner paused stay paused; only a new account is turned on.
+      if (account.entry_permission === "enabled" || (keepPaused && account.entry_permission === "paused")) continue
       await ctx.engine
         .request("control_account", { command: { command_id: randomUUID(), account_id: account.account_id, action: "resume" } })
         .catch(() => {}) // the account's page says it is still paused
@@ -529,16 +530,16 @@ const ACT_HANDLERS: Record<ActName, Handler> = {
       const engineRevision = ctx.validated && ctx.validated.token === p.validation_token ? ctx.validated.revision : undefined
       return {
         text: startText(configuration),
-        send: { configuration, revision, engineRevision, secrets: engineSecrets(configuration, ctx), validation_token: p.validation_token, activation_id: p.activation_id },
+        send: { configuration, revision, engineRevision, resume: p.resume === true, secrets: engineSecrets(configuration, ctx), validation_token: p.validation_token, activation_id: p.activation_id },
       }
     },
-    async ({ revision, engineRevision, ...request }, ctx) => {
+    async ({ revision, engineRevision, resume, ...request }, ctx) => {
       // The file is what the dialog described, or nothing starts: a page cannot swap the setup while the dialog is open.
       const now = ctx.setup.current()
       if (!now || now.revision !== revision || !isDeepStrictEqual(now.configuration, request.configuration)) throw new Refusal("The saved setup changed while you were confirming. Try again.")
       ctx.validated = undefined
       const outcome = await runStart(ctx, request, typeof engineRevision === "string" ? engineRevision : undefined)
-      if (outcome === null) await turnOnAccounts(ctx, (request.configuration as TradingConfiguration).accounts.map((a) => a.id))
+      if (outcome === null) await turnOnAccounts(ctx, (request.configuration as TradingConfiguration).accounts.map((a) => a.id), resume === true)
       return value("trading")(await ctx.engine.request("get_trading_status"))
     },
     // Declined in the dialog: the setup saved for this start is not kept, and neither are the keys typed for it.

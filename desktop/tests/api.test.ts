@@ -700,6 +700,23 @@ describe("start journal", () => {
     expect(h.asked).toHaveLength(1)
   })
 
+  it("leaves an account the owner paused alone when the start is a relaunch's resume, and still turns on a new one", async () => {
+    const { h } = await changed()
+    activation(h, { ...COMMITTED, candidate_revision: "b".repeat(64), committed_revision: "b".repeat(64) })
+    h.replies.get_accounts = () => ({
+      type: "accounts",
+      accounts: {
+        items: [
+          { account_id: "zhap-account-2", active_configuration: true, entry_permission: "paused" },
+          { account_id: "zhap-account-3", active_configuration: true, entry_permission: "disabled" },
+        ],
+      },
+    })
+    expect(await h.api.act("startTrading", { ...START, resume: true })).toMatchObject({ ok: true })
+    expect(h.sent("control_account").map((c) => (c.params.command as { account_id: string }).account_id)).toEqual(["zhap-account-3"])
+    expect(h.sent("start_trading")[0]!.params).not.toHaveProperty("resume")
+  })
+
   describe("the key store when a start does not take", () => {
     const NEW = "SENTINEL-new-discord-token-0008"
     /** What a fresh launch would read from the encrypted file. */
