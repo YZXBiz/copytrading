@@ -21,7 +21,7 @@ import { PostsTable } from "./PostsTable"
 import { useSkippedCalls } from "./skipped-calls"
 import { type WaitingCall, openCall } from "./waiting"
 
-/** The account page: its state and the one action (Pause buys, Resume buys, or Start copying), the balance, the figures, limits beside holdings, then the posts. */
+/** The account page: its state and the one action (Stop or Start copying), the balance, the figures, limits beside holdings, then the posts. */
 export function AccountPage({
   account,
   accounts,
