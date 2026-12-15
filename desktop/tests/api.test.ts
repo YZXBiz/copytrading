@@ -352,6 +352,27 @@ describe("read-only market and performance asks", () => {
     expect(h.sent("get_guru_performance")[0]!.params).toEqual({ account_id: "zhap-account-2", guru_id: "guru-1" })
     expect(h.asked).toEqual([])
   })
+
+  it("returns saved limits for an account even before a guru is routed to it", async () => {
+    const h = harness(true)
+    const config = structuredClone(saved.configuration)
+    config.accounts.push({ id: "live-spare", environment: "live", policy: { ...config.accounts[0].policy, max_order_usd: "250", daily_loss_cap_usd: "500" } })
+    h.setup.save(config, "a".repeat(64))
+    h.setup.stage("9d3f2c1a-0000-4000-8000-000000000009")
+    h.setup.finalize("9d3f2c1a-0000-4000-8000-000000000009")
+    expect(await h.api.read("getLimits", { account_id: "live-spare" })).toEqual({
+      ok: true,
+      value: {
+        guru: null,
+        full_position_usd: null,
+        daily_loss_cap_usd: 500,
+        max_total_usd: 2500,
+        max_order_usd: 250,
+        max_symbol_usd: 600,
+        max_entries_per_day: 30,
+      },
+    })
+  })
 })
 
 describe("secrets", () => {
@@ -597,6 +618,52 @@ describe("start journal", () => {
     activation(h, COMMITTED)
     await h.api.read("getStatus", undefined)
     expect(onDisk(h)).not.toHaveProperty("pendingActivation")
+  })
+
+  it("settles a start and adopts the engine's revision when an upgrade changed how the setup hashes", async () => {
+    const h = harness(true)
+    const newerRevision = "e".repeat(64)
+    h.secrets.setRevision(saved.secretRevision)
+    h.setup.stage(ACTIVATION)
+    expect(onDisk(h).pendingActivation).toMatchObject({ activationID: ACTIVATION, candidateRevision: saved.revision })
+    activation(h, { ...COMMITTED, candidate_revision: newerRevision, committed_revision: newerRevision })
+    await h.api.read("getStatus", undefined)
+    expect(onDisk(h)).not.toHaveProperty("pendingActivation")
+    expect(onDisk(h).revision).toBe(newerRevision)
+  })
+
+  it("stages and settles startCopying with the engine's current revision when the saved revision is stale", async () => {
+    const h = harness(true)
+    const newerRevision = "e".repeat(64)
+    h.secrets.setRevision(saved.secretRevision)
+    h.secrets.merge({ discord_token: DISCORD })
+    h.replies.validate_trading = () => ({
+      type: "trading_validation",
+      report: { configuration_revision: newerRevision, activatable: true, checks: [], cost_notice: "" },
+      activation_token: "tok-upgrade",
+    })
+    let stagedId = ""
+    h.replies.start_trading = (params) => {
+      stagedId = String(params.activation_id)
+      expect(onDisk(h).pendingActivation).toMatchObject({ activationID: stagedId, candidateRevision: newerRevision, previous: { revision: saved.revision } })
+      return { type: "ok", trading: {} }
+    }
+    h.replies.get_trading_activation = () => ({
+      type: "trading_activation",
+      activation: {
+        activation_id: stagedId,
+        candidate_revision: newerRevision,
+        committed_revision: newerRevision,
+        committed_activation_id: stagedId,
+        phase: "ready",
+        runtime_state: "running",
+        error_code: null,
+      },
+    })
+    h.replies.get_trading_status = () => ({ type: "trading_status", trading: { state: "running" } })
+    expect(await h.api.act("startCopying", undefined)).toMatchObject({ ok: true, value: { state: "running" } })
+    expect(onDisk(h)).not.toHaveProperty("pendingActivation")
+    expect(onDisk(h).revision).toBe(newerRevision)
   })
 
   it("reports a start that a status read rolled back meanwhile as not started, never as started", async () => {

@@ -13,6 +13,7 @@ import { Skeleton } from "@/components/arc/skeleton/skeleton"
 import type { Icon } from "@/lib/icon"
 import { SectionError } from "@/features/settings/SectionError"
 import { providerShortTitle, requiresApiKey } from "../../../shared/providers"
+import { joinAnd } from "../../../shared/start-failure"
 import { AccountSheet } from "./AccountSheet"
 import { AlertsSheet } from "./AlertsSheet"
 import { CheckResults } from "./CheckResults"
@@ -177,12 +178,16 @@ export function ConnectionsScreen({ sheet }: { sheet: string | null }) {
         empty={<EmptyState title="No gurus yet" description="Add one to copy their calls." icon={<UserGroupIcon width={24} height={24} aria-hidden="true" />} />}
         providers={draft.gurus.map((guru) => {
           const channel = guru.channel_id.trim() || channels[0] || ""
+          const targets = guru.connections.map((c) => c.account_id.trim()).filter(Boolean)
           return row({
             id: guru.uid,
             icon: UserIcon,
             label: guru.display_name.trim() || "new guru",
             title: guru.display_name.trim() || "New guru",
-            detail: channel && guru.account_id ? `Channel ${channel.length > 10 ? `${channel.slice(0, 4)}…${channel.slice(-4)}` : channel} into ${guru.account_id}` : "Needs a channel and an account",
+            detail:
+              channel && targets.length
+                ? `Channel ${channel.length > 10 ? `${channel.slice(0, 4)}…${channel.slice(-4)}` : channel} into ${joinAnd(targets)}`
+                : "Needs a channel and an account",
             status: guruStatus(facts, guru),
             onEdit: () => setOpen({ kind: "guru", uid: guru.uid }),
           })

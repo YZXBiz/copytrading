@@ -9,12 +9,13 @@ import { SelectField } from "./SelectField"
 import { SwitchField } from "./SwitchField"
 import { TextField } from "./TextField"
 import { NumberInput } from "./NumberInput"
+import { joinAnd } from "../../../shared/start-failure"
 import { DEFAULT_REPEAT_WINDOW_MINUTES, PLAYBOOK_MAX_LENGTH, REPEAT_WINDOW_RANGE, accountChoices, effectiveChannel, policyOf, split } from "./draft"
 import { editGuru, learnPlaybook, removeGuru, useSetup } from "./setup-store"
 import { sizing } from "./sizing"
 import styles from "./connections.module.css"
 
-/** One guru: where they post, how to read their calls, and the account that copies them. */
+/** One guru: where they post, how to read their calls, and the accounts that copy them. */
 export function GuruSheet({ uid, onClose }: { uid: string; onClose: () => void }) {
   const s = useSetup()
   const { draft } = s
@@ -27,10 +28,24 @@ export function GuruSheet({ uid, onClose }: { uid: string; onClose: () => void }
   const channel = effectiveChannel(draft, guru)
   const channelChoices = channel && !channels.includes(channel) ? [...channels, channel] : channels
   const accounts = accountChoices(draft, guru)
-  const accountList = guru.account_id && !accounts.includes(guru.account_id) ? [...accounts, guru.account_id] : accounts
-  const policy = policyOf(draft, guru.account_id)
-  const sized = guru.account_id ? sizing(guru.full_position_usd, policy) : null
+  const selectedIds = guru.connections.map((c) => c.account_id.trim()).filter(Boolean)
+  const accountList = [...accounts, ...selectedIds.filter((id) => !accounts.includes(id))]
   const length = [...guru.playbook].length
+
+  const toggleAccount = (accountId: string, on: boolean) => {
+    const next = on
+      ? guru.connections.some((c) => c.account_id.trim() === accountId)
+        ? guru.connections
+        : [...guru.connections, { account_id: accountId, full_position_usd: "" }]
+      : guru.connections.filter((c) => c.account_id.trim() !== accountId)
+    editGuru(uid, { connections: next })
+  }
+
+  const setFullPosition = (accountId: string, full_position_usd: string) => {
+    editGuru(uid, {
+      connections: guru.connections.map((c) => (c.account_id.trim() === accountId ? { ...c, full_position_usd } : c)),
+    })
+  }
 
   const learn = async () => {
     setLearning(true)
@@ -43,8 +58,8 @@ export function GuruSheet({ uid, onClose }: { uid: string; onClose: () => void }
     <EditorSheet
       title={guru.display_name.trim() || "New guru"}
       description={
-        channel && guru.account_id
-          ? `Copies channel ${channel.length > 10 ? `${channel.slice(0, 4)}…${channel.slice(-4)}` : channel} into ${guru.account_id}.`
+        channel && selectedIds.length
+          ? `Copies channel ${channel.length > 10 ? `${channel.slice(0, 4)}…${channel.slice(-4)}` : channel} into ${joinAnd(selectedIds)}.`
           : "Needs a Discord channel and an account."
       }
       onClose={onClose}
@@ -98,37 +113,51 @@ export function GuruSheet({ uid, onClose }: { uid: string; onClose: () => void }
       <fieldset className={styles.fieldset}>
         <legend>Copies into</legend>
         {accountList.length ? (
-          <SelectField label="Account" hint="Each account copies one guru." value={guru.account_id} placeholder="Choose an account" choices={accountList.map((a) => ({ value: a, label: a }))} onChange={(account_id) => editGuru(uid, { account_id })} />
+          <div className={styles.switches}>
+            {accountList.map((accountId) => {
+              const account = draft.accounts.find((a) => a.name.trim() === accountId)
+              const hint = account ? (account.environment === "live" ? "Live · real money" : "Paper") : "Removed from broker accounts"
+              const checked = guru.connections.some((c) => c.account_id.trim() === accountId)
+              return <SwitchField key={accountId} title={accountId} hint={hint} checked={checked} onChange={(on) => toggleAccount(accountId, on)} />
+            })}
+          </div>
         ) : (
           <div className={styles.field}>
-            <span className={styles.fieldLabel}>Account</span>
+            <span className={styles.fieldLabel}>Accounts</span>
             <p className={styles.fieldHint}>Every account already copies a guru. Add a broker account in Connections first.</p>
           </div>
         )}
-        {guru.account_id && (
-          <MoneyField
-            label="Full position"
-            hint={`The guru's whole position, in dollars. A 1/6 call buys a sixth.${policy?.max_symbol_usd.trim() ? ` Blank uses the account's maximum per stock, $${policy.max_symbol_usd.trim()}.` : ""}`}
-            value={guru.full_position_usd}
-            onChange={(full_position_usd) => editGuru(uid, { full_position_usd })}
-          />
-        )}
-        {sized ? (
-          <dl className={styles.figures} aria-label="What this guru's calls buy">
-            {sized.figures.map((figure) => (
-              <div key={figure.label}>
-                <dt>{figure.label}</dt>
-                <dd>
-                  {figure.cutFrom && <span className={styles.cut}>cut from {figure.cutFrom}</span>}
-                  {figure.amount}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        ) : (
-          guru.account_id && <p className={styles.note}>Set the guru’s full position, or this account’s max per stock.</p>
-        )}
-        {(sized?.warning ?? sized?.note) && <p className={styles.note}>{sized?.warning ?? sized?.note}</p>}
+        {guru.connections.map((connection) => {
+          const accountId = connection.account_id.trim()
+          const policy = policyOf(draft, accountId)
+          const sized = accountId ? sizing(connection.full_position_usd, policy) : null
+          return (
+            <div key={accountId} className={styles.fields}>
+              <MoneyField
+                label={guru.connections.length > 1 ? `Full position (${accountId})` : "Full position"}
+                hint={`The guru's whole position, in dollars. A 1/6 call buys a sixth.${policy?.max_symbol_usd.trim() ? ` Blank uses ${accountId}'s maximum per stock, $${policy.max_symbol_usd.trim()}.` : ""}`}
+                value={connection.full_position_usd}
+                onChange={(value) => setFullPosition(accountId, value)}
+              />
+              {sized ? (
+                <dl className={styles.figures} aria-label={`What this guru's calls buy in ${accountId}`}>
+                  {sized.figures.map((figure) => (
+                    <div key={figure.label}>
+                      <dt>{figure.label}</dt>
+                      <dd>
+                        {figure.cutFrom && <span className={styles.cut}>cut from {figure.cutFrom}</span>}
+                        {figure.amount}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : (
+                accountId && <p className={styles.note}>Set the guru’s full position, or {accountId}’s max per stock.</p>
+              )}
+              {(sized?.warning ?? sized?.note) && <p className={styles.note}>{sized?.warning ?? sized?.note}</p>}
+            </div>
+          )
+        })}
       </fieldset>
 
       <fieldset className={styles.fieldset}>

@@ -95,6 +95,25 @@ def _two_gurus(accounts=("paper-a", "paper-b"), full_position="600"):
     )
 
 
+def test_one_guru_can_copy_into_multiple_accounts():
+    from copytrading_engine.trading.domain.config import TradingConfiguration
+
+    raw = _two_gurus()
+    raw["routes"] = [
+        {
+            **raw["routes"][0],
+            "connections": [
+                {"account_id": "paper-a", "full_position_usd": "600"},
+                {"account_id": "paper-b", "full_position_usd": "1000"},
+            ],
+        }
+    ]
+    raw["profiles"] = [raw["profiles"][0]]
+
+    config = TradingConfiguration.model_validate(raw)
+    assert [c.account_id for c in config.routes[0].connections] == ["paper-a", "paper-b"]
+
+
 @pytest.mark.parametrize(
     ("change", "problem"),
     [
@@ -103,15 +122,15 @@ def _two_gurus(accounts=("paper-a", "paper-b"), full_position="600"):
                 guru_id=raw["routes"][0]["guru_id"],
                 profile_revision=raw["routes"][0]["profile_revision"],
             ),
-            "a guru copies into one account",
+            "a guru has one route",
             id="one-guru-in-two-routes",
         ),
         pytest.param(
             lambda raw: raw["routes"][0]["connections"].append(
-                {"account_id": "paper-b", "full_position_usd": "600"}
+                {"account_id": "paper-a", "full_position_usd": "600"}
             ),
-            "exactly one account",
-            id="one-guru-into-two-accounts",
+            "a guru copies into each account once",
+            id="one-guru-into-same-account-twice",
         ),
         pytest.param(
             lambda raw: raw["routes"][1]["connections"][0].update(account_id="paper-a"),
@@ -120,7 +139,7 @@ def _two_gurus(accounts=("paper-a", "paper-b"), full_position="600"):
         ),
     ],
 )
-def test_one_guru_copies_into_one_account(change, problem):
+def test_route_account_and_guru_uniqueness(change, problem):
     from copytrading_engine.trading.domain.config import TradingConfiguration
 
     raw = _two_gurus()

@@ -3,6 +3,7 @@ import { closeSync, fsyncSync, lstatSync, mkdirSync, openSync, readFileSync, ren
 import { join } from "node:path"
 import { isDeepStrictEqual } from "node:util"
 import type { SetupView, TradingConfiguration } from "../../shared/contract"
+import { EARLIEST_UPGRADABLE_VERSION, type UpgradeFacts, upgradeConfiguration } from "./setup-upgrade"
 
 // The file the SwiftUI app writes (TradingConfigurationStore.swift), read and written unchanged:
 // {version: 1, configuration, revision, secretRevision, pendingActivation?}. The envelope's keys are
@@ -10,6 +11,7 @@ import type { SetupView, TradingConfiguration } from "../../shared/contract"
 // data, so a saved `repeat_window_minutes: null` or an absent `base_url` survives a save untouched.
 
 export const SETUP_FILE = "trading-configuration.json"
+export const SET_ASIDE_FILE = "trading-configuration-before-upgrades.json"
 const MAX_BYTES = 1_048_576
 const CONFIGURATION_VERSION = 10
 
@@ -47,7 +49,13 @@ export class SetupFile {
     return join(this.dataDir, SETUP_FILE)
   }
 
-  private read(): Envelope | null {
+  /** Where a setup too old to carry over (< v8) is moved aside, keeping its keys intact. */
+  get setAsidePath(): string {
+    return join(this.dataDir, SET_ASIDE_FILE)
+  }
+
+  /** Reads the raw JSON envelope without rejecting earlier configuration versions. */
+  private readRaw(): Record<string, unknown> | null {
     let stat
     try {
       stat = lstatSync(this.path)
@@ -56,14 +64,73 @@ export class SetupFile {
       throw new SetupFileError("The saved setup could not be read.")
     }
     if (!stat.isFile() || stat.size > MAX_BYTES) throw new SetupFileError("The saved setup is not a valid file.")
-    let saved: Envelope
+    let parsed: unknown
     try {
-      saved = JSON.parse(readFileSync(this.path, "utf8")) as Envelope
+      parsed = JSON.parse(readFileSync(this.path, "utf8"))
     } catch {
       throw new SetupFileError("The saved setup is not a valid file.")
     }
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+      throw new SetupFileError("The saved setup is not a valid file.")
+    }
+    return parsed as Record<string, unknown>
+  }
+
+  /** The saved setup's version when an earlier CopyTrading saved it; null when there is none or it is current. */
+  olderVersion(): number | null {
+    try {
+      const raw = this.readRaw()
+      const configuration = raw?.configuration
+      if (typeof configuration !== "object" || configuration === null || Array.isArray(configuration)) return null
+      const version = (configuration as Record<string, unknown>).version
+      return typeof version === "number" && Number.isInteger(version) && version < CONFIGURATION_VERSION ? version : null
+    } catch {
+      return null
+    }
+  }
+
+  /** Moves a setup saved before upgrades existed (< v8) aside so a fresh setup can be saved without deleting data. */
+  setAsideBeforeUpgrades(): boolean {
+    const version = this.olderVersion()
+    if (version === null || version >= EARLIEST_UPGRADABLE_VERSION) return false
+    try {
+      rmSync(this.setAsidePath, { force: true })
+      renameSync(this.path, this.setAsidePath)
+      return true
+    } catch {
+      throw new SetupFileError("The older setup could not be moved aside.")
+    }
+  }
+
+  /**
+   * Rewrites an earlier saved setup (v8/v9) at the current version (v10), once, keeping its `secretRevision`.
+   * `computeRevision` asks the engine for the upgraded setup's canonical revision.
+   */
+  async upgradeOlderVersion(facts: UpgradeFacts, computeRevision: (configuration: TradingConfiguration) => Promise<string>): Promise<TradingConfiguration> {
+    const raw = this.readRaw()
+    if (!raw || raw.version !== 1 || typeof raw.secretRevision !== "string") {
+      throw new SetupFileError("The saved setup is not a valid file.")
+    }
+    const configuration = raw.configuration
+    if (typeof configuration !== "object" || configuration === null || Array.isArray(configuration)) {
+      throw new SetupFileError("The saved setup is not a valid file.")
+    }
+    if (raw.pendingActivation !== undefined && raw.pendingActivation !== null) {
+      throw new SetupFileError("A start is waiting for the engine to confirm it.")
+    }
+    const upgraded = upgradeConfiguration(configuration as Record<string, unknown>, facts)
+    const engineRevision = await computeRevision(upgraded)
+    if (!isRevision(engineRevision)) throw new SetupFileError("The setup is invalid.")
+    this.write({ version: 1, configuration: upgraded, revision: engineRevision, secretRevision: raw.secretRevision })
+    return upgraded
+  }
+
+  private read(): Envelope | null {
+    const raw = this.readRaw()
+    if (!raw) return null
+    const saved = raw as unknown as Envelope
     const version = saved?.configuration?.version
-    // An earlier version is upgraded by a later step, never read in its old shape here.
+    // An earlier version is upgraded at launch (`upgradeSavedSetup`), never read in its old shape here.
     if (typeof version === "number" && version < CONFIGURATION_VERSION) {
       throw new SetupFileError(`The saved setup is from an earlier version (${version}) and has not been upgraded.`)
     }
@@ -103,23 +170,30 @@ export class SetupFile {
     return saved && { configuration: saved.configuration, revision: saved.revision, secretRevision: saved.secretRevision }
   }
 
-  /** Journals a start before it is sent (`stageValidatedActivation`): the candidate, and the setup to put back if it does not take. */
-  stage(activationId: string): void {
+  /** Journals a start before it is sent (`stageValidatedActivation` / `stageSavedResume`): the candidate, and the setup to put back if it does not take. */
+  stage(activationId: string, engineRevision?: string): void {
     const saved = this.read()
     if (!saved) throw new SetupFileError("There is no saved setup yet.")
     if (saved.pendingActivation) throw new SetupFileError("A start is waiting for the engine to confirm it.")
     if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(activationId)) throw new SetupFileError("The start has no valid id.")
+    if (engineRevision !== undefined && !isRevision(engineRevision)) throw new SetupFileError("The setup is invalid.")
     const { configuration, revision, secretRevision } = saved
+    const candidateRevision = engineRevision ?? revision
     const previous = this.confirmed === undefined ? { configuration, revision, secretRevision } : this.confirmed
-    this.write({ ...saved, pendingActivation: { activationID: activationId, candidateRevision: revision, ...(previous ? { previous } : {}) } })
+    this.write({
+      ...saved,
+      revision: candidateRevision,
+      pendingActivation: { activationID: activationId, candidateRevision, ...(previous ? { previous } : {}) },
+    })
   }
 
-  /** The engine committed this start: the candidate is the saved setup. */
-  finalize(activationId: string): void {
+  /** The engine committed this start: the candidate is the saved setup, adopting the engine's revision when it changed across versions. */
+  finalize(activationId: string, committedRevision?: string): void {
     const saved = this.read()
     if (saved?.pendingActivation?.activationID !== activationId) throw new SetupFileError("The start in the saved setup is not this one.")
     const { pendingActivation: _pending, ...settled } = saved
-    this.write(settled)
+    const revision = committedRevision && isRevision(committedRevision) ? committedRevision : settled.revision
+    this.write({ ...settled, revision })
     this.confirmed = undefined
   }
 

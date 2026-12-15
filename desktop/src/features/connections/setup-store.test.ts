@@ -17,7 +17,7 @@ async function savedSetup(): Promise<SetupView> {
   draft.provider = "deepseek"
   draft.model = "deepseek-flash"
   draft.accounts = [{ ...newAccount([]), name: "zhap" }]
-  draft.gurus = [{ ...newGuru(draft), display_name: "Zhao", account_id: "zhap", full_position_usd: "1000" }]
+  draft.gurus = [{ ...newGuru(draft), display_name: "Zhao", connections: [{ account_id: "zhap", full_position_usd: "1000" }] }]
   return { configuration: await buildConfiguration(draft), revision: "a".repeat(64), keys_present: true, pending_activation: null }
 }
 
@@ -338,9 +338,9 @@ describe("accounts and limits", () => {
     await reload()
     edit((d) => ({ ...d, gurus: [newGuru(d)] }))
     const uid = addAccount()
-    expect(setupState().draft.gurus[0]!.account_id).toBe("primary")
+    expect(setupState().draft.gurus[0]!.connections).toEqual([{ account_id: "primary", full_position_usd: "" }])
     editAccount(uid, (a) => ({ ...a, name: "paper-1" }))
-    expect(setupState().draft.gurus[0]!.account_id).toBe("paper-1")
+    expect(setupState().draft.gurus[0]!.connections).toEqual([{ account_id: "paper-1", full_position_usd: "" }])
   })
 
   it("applies one account's limits to the saved setup, and nothing else", async () => {

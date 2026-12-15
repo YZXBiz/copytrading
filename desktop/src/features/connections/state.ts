@@ -68,7 +68,7 @@ export function setupProgress(draft: SetupDraft, facts: KeyFacts, isSetUp: boole
   })
   if (hasAccount) done.add("account")
   const ids = new Set(accountIds(draft))
-  if (draft.gurus.some((g) => g.display_name.trim() && effectiveChannel(draft, g) && ids.has(g.account_id.trim()))) done.add("guru")
+  if (draft.gurus.some((g) => g.display_name.trim() && effectiveChannel(draft, g) && g.connections.some((c) => ids.has(c.account_id.trim())))) done.add("guru")
   if (isSetUp) done.add("start")
   return {
     done,
@@ -220,7 +220,8 @@ export function guruStatus(facts: Facts, guru: GuruDraft): Status {
   const { draft } = facts
   if (!guru.display_name.trim()) return caution("Needs a name")
   if (!effectiveChannel(draft, guru)) return caution("Needs a channel")
-  if (!accountIds(draft).includes(guru.account_id.trim())) return caution("Needs an account to copy into")
+  const ids = new Set(accountIds(draft))
+  if (!guru.connections.length || guru.connections.some((c) => !ids.has(c.account_id.trim()))) return caution("Needs an account to copy into")
   if (!isGuruSaved(facts, guru)) return inactive("Not saved yet")
   return running(facts, () => positive("Copying")) ?? inactive("Saved")
 }

@@ -117,6 +117,32 @@ describe("SetupFile", () => {
     expect(written(dir).revision).toBe("a".repeat(64))
   })
 
+  it("adopts the engine's committed revision when finalizing a start", () => {
+    const id = "9d3f2c1a-0000-4000-8000-000000000001"
+    const dir = folder()
+    const file = new SetupFile(dir)
+    file.stage(id)
+    file.finalize(id, "e".repeat(64))
+    expect(written(dir)).not.toHaveProperty("pendingActivation")
+    expect(written(dir).revision).toBe("e".repeat(64))
+  })
+
+  it("stages a saved setup with the engine's current revision and puts the old revision back on rollback", () => {
+    const id = "9d3f2c1a-0000-4000-8000-000000000001"
+    const nextRevision = "e".repeat(64)
+    const dir = folder()
+    const file = new SetupFile(dir)
+    file.stage(id, nextRevision)
+    expect(written(dir).revision).toBe(nextRevision)
+    expect(written(dir).pendingActivation).toMatchObject({
+      activationID: id,
+      candidateRevision: nextRevision,
+      previous: { revision: original.revision },
+    })
+    file.rollback(id)
+    expect(written(dir)).toEqual(original)
+  })
+
   it("refuses to stage a start with an id the engine would not take", () => {
     expect(() => new SetupFile(folder()).stage("a")).toThrow(/valid id/)
     expect(() => new SetupFile(folder(false)).stage("9d3f2c1a-0000-4000-8000-000000000001")).toThrow(/no saved setup/)
