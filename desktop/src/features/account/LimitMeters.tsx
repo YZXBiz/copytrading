@@ -1,5 +1,6 @@
 import { useId } from "react"
 import type { AccountLimits, AccountOverview } from "../../../shared/contract"
+import { limitTitle } from "../../../shared/proposal-words"
 import { Button } from "@/components/arc/button/button"
 import { EmptyState } from "@/components/arc/empty-state/empty-state"
 import { Progress } from "@/components/arc/progress/progress"
@@ -58,9 +59,9 @@ export function LimitMeters({ account, limits, onOpenConnections }: { account: A
           <Meter label="Invested" used={Number(account.total_exposure_usd ?? 0)} cap={set.max_total_usd} usedText={`${money(account.total_exposure_usd ?? 0)} invested`} capText={`${money(set.max_total_usd)} total`} />
           <dl className={styles.limitFacts}>
             {[
-              ["Each order", money(set.max_order_usd)],
-              ["Each stock", money(set.max_symbol_usd)],
-              ["Buys per day", String(set.max_entries_per_day)],
+              [limitTitle("max_order_usd"), money(set.max_order_usd)],
+              [limitTitle("max_symbol_usd"), money(set.max_symbol_usd)],
+              [limitTitle("max_entries_per_day"), String(set.max_entries_per_day)],
             ].map(([label, value]) => (
               <div key={label}>
                 <dt>{label}</dt>

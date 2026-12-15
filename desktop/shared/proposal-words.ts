@@ -1,3 +1,4 @@
+import { BEHAVIORS, POSITION_LIMITS, TIMING_LIMITS } from "../src/features/account/limits"
 import type { AgentProposal } from "./contract"
 
 // What an agent or the assistant asked for, in plain words (AgentProposal+Display.swift, AgentCallerName.swift).
@@ -13,22 +14,10 @@ export function humanCode(raw: string | null | undefined): string {
 export const ASSISTANT = "CopyTrading Assistant"
 export const isAssistant = (path: string | null): boolean => path === ASSISTANT
 
+// The Edit limits sheet's names, so a request, a dialog and the account page name a limit as the sheet does.
 const LIMIT_TITLES: Record<string, string> = {
-  max_order_usd: "Largest single buy",
-  max_symbol_usd: "Maximum per stock",
-  max_total_usd: "Maximum total exposure",
-  daily_loss_cap_usd: "Daily loss cap",
-  max_above_signal_pct: "Maximum above signal price (%)",
-  max_below_signal_pct: "Lowest sell price (% under the guru's)",
-  max_entries_per_day: "Entries per day",
-  max_signal_age_seconds: "Maximum signal age (seconds)",
-  order_timeout_seconds: "Order timeout (seconds)",
+  ...Object.fromEntries([...POSITION_LIMITS, ...TIMING_LIMITS, ...BEHAVIORS].map((f) => [f.key, f.title])),
   poll_seconds: "Check for posts every (seconds)",
-  extended_hours: "Trade in extended hours",
-  overnight: "Trade overnight",
-  copy_exits: "Copy exits",
-  approve_orders: "Ask me before sending orders",
-  follow_stops: "Follow the guru's stops",
 }
 const DOLLAR_LIMITS = new Set(["max_order_usd", "max_symbol_usd", "max_total_usd", "daily_loss_cap_usd"])
 

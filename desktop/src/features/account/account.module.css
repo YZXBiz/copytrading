@@ -67,9 +67,9 @@ button.figure { cursor: pointer; transition: background-color var(--duration-fas
 .meterHead { display: flex; justify-content: space-between; gap: var(--space-3); font-size: var(--text-sm); }
 .meterShare { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .meterFoot { display: flex; justify-content: space-between; gap: var(--space-3); color: var(--text-muted); font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
-.limitFacts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); margin: 0; padding-top: var(--space-4); border-top: 1px solid var(--border-subtle); }
-.limitFacts div { display: grid; gap: 2px; min-width: 0; }
-.limitFacts dt { overflow: hidden; color: var(--text-muted); font-size: var(--text-xs); text-overflow: ellipsis; white-space: nowrap; }
+.limitFacts { display: grid; gap: var(--space-2); margin: 0; padding-top: var(--space-4); border-top: 1px solid var(--border-subtle); }
+.limitFacts div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); min-width: 0; }
+.limitFacts dt { overflow: hidden; color: var(--text-muted); font-size: var(--text-sm); text-overflow: ellipsis; white-space: nowrap; }
 .limitFacts dd { margin: 0; font-size: var(--text-sm); font-weight: 500; font-variant-numeric: tabular-nums; }
 
 /* Holdings: pressing a row opens its stock; the sell menu sits above that press area */

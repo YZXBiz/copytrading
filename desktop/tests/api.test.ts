@@ -156,12 +156,12 @@ const CONFIRMED: [string, string, (h: Harness) => Promise<unknown>, Record<strin
       h.replies.update_account_limits = () => ({ type: "account_limits", revision: "a".repeat(64) })
     },
     { configuration: withLimits({ max_order_usd: "250", approve_orders: true }) },
-    "Change copying limits now?\n\nzhap-account-2: Each order $100 → $250; Approve each order off → on\n\nCopying uses them from the next post.",
+    "Change copying limits now?\n\nzhap-account-2: Largest single buy $100 → $250; Ask me before sending orders off → on\n\nCopying uses them from the next post.",
   ],
   [
     "applyChanges", "pause_trading", async (h) => void copyingEngine(h),
     { configuration: withLimits({ max_order_usd: "250" }) },
-    "Apply changes?\n\n赵哥 into zhap-account-2 (paper)\nStandard stock alerts into zhap-account-2 (paper) and zhap-account-3 (paper)\n\nzhap-account-2: Each order $100 → $250\n\nCopying pauses for a few seconds, checks every connection, and starts with the new setup. A post sent meanwhile is still copied. If a check fails, your saved setup starts again.\n\nThis places paper orders.",
+    "Apply changes?\n\n赵哥 into zhap-account-2 (paper)\nStandard stock alerts into zhap-account-2 (paper) and zhap-account-3 (paper)\n\nzhap-account-2: Largest single buy $100 → $250\n\nCopying pauses for a few seconds, checks every connection, and starts with the new setup. A post sent meanwhile is still copied. If a check fails, your saved setup starts again.\n\nThis places paper orders.",
   ],
   ["pauseTrading", "pause_trading", async () => {}, undefined, "Pause copying? No new posts are copied until you start again."],
   [

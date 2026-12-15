@@ -11,6 +11,7 @@ import type {
   PendingRestoreCandidate,
   TradingConfiguration,
 } from "../../shared/contract"
+import { limitTitle, limitValue } from "../../shared/proposal-words"
 
 // The words of every confirmation dialog. They come from what the engine told main (a preview it
 // planned, the proposal it holds, the saved setup), never from text the renderer sends, so the
@@ -83,29 +84,22 @@ function alertLines(saved: TradingConfiguration, requested: TradingConfiguration
 
 type Show = (value: string | number | boolean) => string
 const USD: Show = (v) => `$${v}`
-const PCT: Show = (v) => `${v}%`
 const FLAG: Show = (v) => (v ? "on" : "off")
-const SECONDS: Show = (v) => `${v} seconds`
-// How the owner reads each account limit, as Settings words it, and how its value is written.
-// A limit missing here still shows, under its own name, so no change goes unnamed.
-const LIMITS: Partial<Record<keyof AccountPolicy, [label: string, show: Show]>> = {
-  max_order_usd: ["Each order", USD],
-  max_symbol_usd: ["Each stock", USD],
-  max_total_usd: ["Invested in total", USD],
-  daily_loss_cap_usd: ["Loss per day", USD],
-  max_entries_per_day: ["Buys per day", String],
-  max_signal_age_seconds: ["Oldest post to copy", SECONDS],
-  order_timeout_seconds: ["Order timeout", SECONDS],
-  poll_seconds: ["Check for orders every", SECONDS],
-  extended_hours: ["Extended hours", FLAG],
-  overnight: ["Overnight", FLAG],
-  copy_exits: ["Copy sells", FLAG],
-  approve_orders: ["Approve each order", FLAG],
-  follow_stops: ["Follow the guru's stops", FLAG],
-  max_above_signal_pct: ["Buy above the guru's price by up to", PCT],
-  max_below_signal_pct: ["Sell below the guru's price by up to", PCT],
-  recovery_preference: ["After a restart", (v) => (v === "automatic" ? "resume by itself" : "wait for you")],
+// How each account limit's value is written; it is named as the Edit limits sheet names it, whose seconds and percent
+// titles carry their unit. A limit missing here still shows, so no change goes unnamed.
+const SHOW: Partial<Record<keyof AccountPolicy, Show>> = {
+  max_order_usd: USD,
+  max_symbol_usd: USD,
+  max_total_usd: USD,
+  daily_loss_cap_usd: USD,
+  extended_hours: FLAG,
+  overnight: FLAG,
+  copy_exits: FLAG,
+  approve_orders: FLAG,
+  follow_stops: FLAG,
+  recovery_preference: (v) => (v === "automatic" ? "resume by itself" : "wait for you"),
 }
+const limitLabel = (key: keyof AccountPolicy) => (key === "recovery_preference" ? "After a restart" : limitTitle(key))
 
 /** What changing the saved limits to the requested ones does, account by account. */
 function limitLines(saved: TradingConfiguration, requested: TradingConfiguration): string[] {
@@ -116,8 +110,8 @@ function limitLines(saved: TradingConfiguration, requested: TradingConfiguration
     const changes = [...keys]
       .filter((key) => before[key] !== account.policy[key])
       .map((key) => {
-        const [label, show] = LIMITS[key] ?? [key, String]
-        return `${label} ${show(before[key])} → ${show(account.policy[key])}`
+        const show = SHOW[key] ?? String
+        return `${limitLabel(key)} ${show(before[key])} → ${show(account.policy[key])}`
       })
     return changes.length ? [`${account.id}: ${changes.join("; ")}`] : []
   })
@@ -180,7 +174,7 @@ export function proposalText(proposal: AgentProposal): string {
       return `${sell ? "Sell" : "Buy"} ${s.quantity} ${s.symbol} ${price} ${sell ? "from" : "in"} ${s.account_id}?`
     }
     case "set_account_limits":
-      return `Change ${s.account_id}: ${s.changes.map((c) => `${c.field} to ${c.value}`).join(", ")}?`
+      return `Change ${s.account_id}: ${s.changes.map((c) => `${limitTitle(c.field)} to ${limitValue(c.field, c.value)}`).join(", ")}?`
     case "start_processing":
       return "Start copying the saved setup?"
     case "apply_setup":
