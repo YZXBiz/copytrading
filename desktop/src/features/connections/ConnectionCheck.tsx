@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react"
 import { Alert } from "@/components/arc/alert/alert"
 import { Button } from "@/components/arc/button/button"
 import { ConnectorSetup, type Connector } from "@/components/arc/connector-setup/connector-setup"
@@ -50,7 +51,8 @@ export function ConnectionCheck({
   }
 
   return (
-    <div style={{ display: "grid", gap: 12 }}>
+    // The card's Connect is accent words on the accent tint; the stronger accent keeps them at 4.5:1 in dark mode too.
+    <div style={{ display: "grid", gap: 12, "--accent": "var(--accent-strong)" } as CSSProperties}>
       {notice && (
         <Alert tone="warning" title="Nothing to check yet" data-subject={subject}>
           {notice}
