@@ -18,6 +18,12 @@ export type RangeStats = {
   changeRatio: number
 }
 
+/** The range's closes with the live balance after them, so the line ends on the figure the header shows. */
+export function withLive(points: BalancePoint[], live: BalancePoint | null): BalancePoint[] {
+  const last = points[points.length - 1]
+  return live && last && Date.parse(live.at) > Date.parse(last.at) ? [...points, live] : points
+}
+
 /** The range's points as rows, each read against the range's opening balance. */
 export function balanceRows(points: BalancePoint[]): BalanceRow[] {
   if (points.length === 0) return []

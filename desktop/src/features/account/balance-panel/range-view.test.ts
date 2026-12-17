@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { balanceRows, rangeStats } from "./range-view"
+import { balanceRows, rangeStats, withLive } from "./range-view"
 
 const at = (day: number) => `2026-10-${String(day).padStart(2, "0")}T20:00:00Z`
 
@@ -21,5 +21,24 @@ describe("balanceRows", () => {
     expect(rangeStats(rows)).toMatchObject({ open: 3000, close: 2800, change: -200 })
     expect(rangeStats(rows).changeRatio).toBeCloseTo(-0.06667, 4)
     expect(balanceRows([])).toEqual([])
+  })
+})
+
+describe("withLive", () => {
+  const closes = [
+    { at: at(1), equity: 3068.26 },
+    { at: at(2), equity: 3078.86 },
+  ]
+
+  it("ends the range on the live balance, so the range's change counts today", () => {
+    const rows = balanceRows(withLive(closes, { at: "2026-10-03T14:53:00Z", equity: 3099.71 }))
+    expect(rows).toHaveLength(3)
+    expect(rangeStats(rows).change).toBeCloseTo(31.45, 2)
+  })
+
+  it("adds nothing when the last point is as new as the live balance, or there is none", () => {
+    expect(withLive(closes, { at: at(2), equity: 3099.71 })).toBe(closes)
+    expect(withLive(closes, null)).toBe(closes)
+    expect(withLive([], { at: at(2), equity: 3099.71 })).toEqual([])
   })
 })
