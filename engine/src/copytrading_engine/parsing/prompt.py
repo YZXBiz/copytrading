@@ -47,7 +47,10 @@ Each call is a buy or a sell, with the stock and the price:
   protects says which shares: lot with the buy price the post names (剩下一半49.5的tqqq names 49.5),
   alongside with the place among the calls of the buy this same post makes (43.4加了…soxl
   止损放38.4 is a buy call, then a stop call alongside call 0), or not_said when it names no buy
-  (it then protects every share bought of the stock). 或者…全出都可以 and other options the guru
+  (it then protects every share bought of the stock). share says how much of those shares the
+  stop sells: all with its words when the post says so (出剩下的, 全出), a fraction when it sells
+  only part (跌破135出10%cbrs总仓位的保护 is fraction 0.1 with words 10%), not_given when it states
+  none (止损放38.4). 或者…全出都可以 and other options the guru
   floats beside a stop are not calls; chat about orders the reader may set in their own app
   (在条件单 回落卖出 或者跌破止盈两个选项) is commentary, with no calls.
 

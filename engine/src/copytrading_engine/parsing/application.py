@@ -245,6 +245,8 @@ def _act_on(
             return "review", reading.kind, (), ()
         case r.TradeMade() | r.Instruction():
             try:
+                if any(_for_a_part(call) for call in reading.calls):
+                    raise _Wait("stop_for_part")
                 calls = tuple(
                     _placeable(call, playbook)
                     for call in reading.calls
@@ -253,6 +255,12 @@ def _act_on(
             except _Wait as wait:
                 return "review", wait.reason, (), ()
             return "trade", reading.summary, calls, _stops(reading.calls)
+
+
+def _for_a_part(call: r.Call) -> bool:
+    """A stop that sells only part of what it protects. The engine's stop covers every protected
+    share, so placing this one would sell more than the guru said."""
+    return isinstance(call, r.Stop) and isinstance(call.share, r.Fraction) and call.share.value < 1
 
 
 def _stops(calls: tuple[r.Call, ...]) -> tuple[StopCall, ...]:

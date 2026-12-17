@@ -85,6 +85,7 @@ def stop(
     price_said: str | None = None,
     bought_at: str | None = None,
     alongside: int | None = None,
+    share: Fraction | All | NotGiven | None = None,
 ) -> Stop:
     """A stop at an exact price, protecting the buy at `bought_at`, the buy at place `alongside`
     among the post's calls, or, with neither, every share bought of the stock."""
@@ -98,6 +99,7 @@ def stop(
         stock=Stock(ticker=ticker, words=ticker_said or ticker.lower()),
         price=Exact(value=Decimal(price), words=price_said or price),
         protects=protects,
+        share=share or NotGiven(),
     )
 
 

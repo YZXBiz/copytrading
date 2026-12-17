@@ -40,6 +40,7 @@ REASONS = {
     "missing_or_ambiguous_lot": "No unique copier-owned lot matches the quoted entry price",
     "named_buy_not_held": "None of your buys is at the buy price the guru named",
     "sell_share_not_given": "The sell doesn't say how much",
+    "stop_for_part": "The stop is for only part of the position",
     "batch_size_not_given": "The playbook doesn't say how big a batch is",
     "unsupported_asset": "The broker does not support trading this asset",
     "crypto_paper_only": "Crypto is copied on paper accounts only",

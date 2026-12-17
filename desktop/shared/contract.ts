@@ -428,7 +428,7 @@ export type ReadCall =
       sell_from: ReadSellFrom
       repeats?: string | null
     }
-  | { action: "stop"; action_words: string; stock: { ticker: string; words: string }; price: ReadPrice; protects: ReadProtects }
+  | { action: "stop"; action_words: string; stock: { ticker: string; words: string }; price: ReadPrice; protects: ReadProtects; share?: ReadShare }
 export type PostReading =
   | { kind: "trade_made" | "instruction" | "suggestion"; summary: string; calls: ReadCall[] }
   | { kind: "conditional"; summary: string; condition: string; calls: ReadCall[] }

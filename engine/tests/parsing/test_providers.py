@@ -128,7 +128,7 @@ def test_prompt_bytes_match_the_pre_adapter_prompt():
 
     assert (
         hashlib.sha256(INSTRUCTIONS.encode()).hexdigest()
-        == "fd971bc44564072a30bcf8a91ea2a5819b65726443358cff31b8737589887a4f"
+        == "36fac146ecc466c2a157977b2139e80e3de306cc4ea4ccc21ea85f1f9a167a66"
     )
 
 

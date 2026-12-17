@@ -9,7 +9,7 @@ from copytrading_engine.parsing.application import transform
 from copytrading_engine.parsing.extraction import GroundingError, check_reading
 from copytrading_engine.parsing.history import RecentCall
 from copytrading_engine.parsing.routes import Route
-from copytrading_engine.shared.reading import Alongside, Lot, NotSaid
+from copytrading_engine.shared.reading import All, Alongside, Fraction, Lot, NotSaid
 
 from ..readings import buy, commentary, stop, trade
 from .builders import raw
@@ -19,6 +19,7 @@ THIRD = "0.3333333333333333333333333333"
 HALF_LEFT = "剩下一半49.5的tqqq 设置下 跌破50.95出剩下的保护"
 ALL_SOXL = "剩下的一点soxl做个跌破44.5全出的保护 或者不想博弈全出都可以 扛不住要休息下了"
 BUY_WITH_STOP = "43.4加了3分之一常规仓soxl 止损放38.4"
+TENTH_OF_CBRS = "cbrs今天突破后又发了利好 均线在135 可以设置个跌破135出10%cbrs总仓位的保护"
 CHATTER = (
     "两个都是夜盘的均价低个1毛左右自己也可以按自己的调整 在条件单 回落卖出或者跌破止盈两个选项"
 )
@@ -156,3 +157,31 @@ async def test_a_stop_posted_with_a_repeated_buy_goes_with_it():
     signal = await transform(posted, route, FakeDecoder(reading), "test", recent)
     assert (signal.decision, signal.reason) == ("ignore", "repeats_a_recent_call")
     assert signal.stops == ()
+
+
+async def test_a_stop_for_part_of_the_position_waits_for_the_owner():
+    """The engine's stop covers every protected share, so one that sells 10% is never placed."""
+    tenth = Fraction(value=Decimal("0.1"), words="10%")
+    reading = trade(stop("CBRS", "135", said="保护", ticker_said="cbrs", share=tenth))
+    check_reading(reading, TENTH_OF_CBRS, Route())
+    signal = await read(TENTH_OF_CBRS, reading)
+    assert (signal.decision, signal.reason) == ("review", "stop_for_part")
+    assert (signal.stops, signal.instructions) == ((), ())
+
+
+def test_a_stop_read_without_the_share_the_post_gives_it_is_refused():
+    reading = trade(stop("CBRS", "135", said="保护", ticker_said="cbrs"))
+    with pytest.raises(GroundingError) as raised:
+        check_reading(reading, TENTH_OF_CBRS, Route())
+    assert raised.value.issue.code == "source_fraction_omitted"
+
+
+async def test_a_stop_on_everything_left_is_placed_whole():
+    whole = trade(stop("TQQQ", "50.95", said="跌破", bought_at="49.5", share=All(words="剩下的")))
+    check_reading(whole, HALF_LEFT, Route())  # 一半 names the lot, before the stop's own words
+    assert len((await read(HALF_LEFT, whole)).stops) == 1
+    third = Fraction(value=Decimal("0.3"), words="30%")
+    not_in_post = trade(stop("CBRS", "135", said="保护", ticker_said="cbrs", share=third))
+    with pytest.raises(GroundingError) as raised:
+        check_reading(not_in_post, TENTH_OF_CBRS, Route())
+    assert raised.value.issue.code == "fraction_not_grounded"
