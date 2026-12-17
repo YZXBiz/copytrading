@@ -20,7 +20,7 @@
 .step { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 8px; font-size: var(--text-sm); }
 .step svg { margin-top: 2px; color: var(--accent); }
 .step[data-refusal] svg { color: var(--warning); }
-.answerText { margin: 0; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.answerText { margin: 0; line-height: 20px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .answerText code { padding: 1px 4px; border-radius: 4px; background: var(--surface-muted); font-family: var(--font-mono, ui-monospace, monospace); font-size: .85em; }
 .answerText strong { font-weight: 500; }
 .thinking { display: inline-flex; align-items: center; gap: 8px; color: var(--text-muted); font-size: var(--text-sm); }

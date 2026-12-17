@@ -3,7 +3,7 @@
 
 .header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
 /* The day in money leads the page on a line of its own; its waiting calls are a link to where they are answered. */
-.summary { flex: 1 0 100%; margin: 0; font-size: var(--text-lg); line-height: 1.4; font-variant-numeric: tabular-nums; text-wrap: balance; }
+.summary { flex: 1 0 100%; margin: 0; font-size: var(--text-lg); line-height: 24px; font-variant-numeric: tabular-nums; text-wrap: balance; }
 .summary a { color: var(--accent-strong); text-decoration: underline; text-underline-offset: 3px; }
 .picker { display: flex; flex: none; align-items: center; gap: 8px; }
 /* The field is named for assistive technology; the date itself says what it is. */
@@ -24,7 +24,7 @@
 
 .tablePanel { display: grid; gap: 16px; min-width: 0; border: 1px solid var(--border); border-radius: var(--radius-surface); padding: 20px 24px 24px; background: var(--surface); }
 .tablePanel header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
-.tablePanel h2 { margin: 0; font-size: var(--text-base); font-weight: 500; line-height: 1.4; }
+.tablePanel h2 { margin: 0; font-size: var(--text-base); font-weight: 500; line-height: 24px; }
 .tableScroll { overflow-x: auto; overscroll-behavior-x: contain; margin-inline: -8px; padding-inline: 8px; }
 .tableScroll table { min-width: 880px; }
 .more { display: flex; justify-content: center; }

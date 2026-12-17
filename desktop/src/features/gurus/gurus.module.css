@@ -19,7 +19,7 @@
 .panel { display: grid; align-content: start; gap: 16px; min-width: 0; border: 1px solid var(--border); border-radius: var(--radius-surface); padding: 24px; background: var(--surface); }
 .panelHeader { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .panelHead { display: grid; gap: 4px; }
-.panelHead h2 { margin: 0; font-size: var(--text-base); font-weight: 500; line-height: 1.4; }
+.panelHead h2 { margin: 0; font-size: var(--text-base); font-weight: 500; line-height: 24px; }
 .panelHead p { margin: 0; color: var(--text-secondary); font-size: var(--text-sm); }
 .chartBlock { min-height: 260px; }
 
@@ -28,7 +28,7 @@
 .rows li { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; font-size: var(--text-sm); }
 .rowName { display: grid; min-width: 0; gap: 2px; }
 .rowName > span { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 500; }
-.rowName small { color: var(--text-muted); font-size: var(--text-xs); line-height: 1.5; }
+.rowName small { color: var(--text-muted); font-size: var(--text-xs); line-height: 16px; }
 .amount { flex: none; font-weight: 500; font-variant-numeric: tabular-nums; }
 .amount[data-tone="gain"] { color: var(--success-strong); }
 .amount[data-tone="loss"] { color: var(--danger); }
