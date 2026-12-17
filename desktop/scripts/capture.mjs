@@ -4,6 +4,7 @@
 // COPYTRADING_CAPTURE_CLICK to a selector to press first (a sheet), or COPYTRADING_CAPTURE_SCRIPT to a page script
 // for a panel that needs more than one press. Never shows a window or takes focus.
 // `node scripts/capture.mjs settings logs` captures only the entries whose name contains one of the words.
+// `COPYTRADING_CAPTURE_CONTRAST=1 node scripts/capture.mjs sheet` also prints each capture's text that is under its contrast minimum.
 import { spawnSync } from "node:child_process"
 import { mkdtempSync, rmSync } from "node:fs"
 import { createRequire } from "node:module"

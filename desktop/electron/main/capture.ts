@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { type BrowserWindow, app, nativeTheme } from "electron"
 import { CHANNELS } from "../../shared/contract"
+import { CONTRAST_SCAN } from "./contrast-scan"
 
 const SETTLE_MS = 2500
 const FRAME_GAP_MS = Number(process.env.COPYTRADING_CAPTURE_GAP) || 120
@@ -56,6 +57,8 @@ export function captureWindow(window: BrowserWindow, dir: string, name: string, 
       await new Promise((done) => setTimeout(done, 400))
       const image = await window.webContents.capturePage()
       writeFileSync(join(dir, `${name}-${theme}.png`), image.toPNG())
+      // COPYTRADING_CAPTURE_CONTRAST=1: also print each theme's text that is under its contrast minimum.
+      if (process.env.COPYTRADING_CAPTURE_CONTRAST) console.log(`${name} ${theme}: ${await window.webContents.executeJavaScript(CONTRAST_SCAN)}`)
     }
     app.quit()
   })
