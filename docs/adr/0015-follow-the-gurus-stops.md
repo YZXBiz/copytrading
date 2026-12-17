@@ -26,9 +26,12 @@ What Alpaca does with a stop, from its documentation and from paper checks on 32
   price"). Cancelling a stop and then selling worked every time.
 
 ## Decision
-1. **Off by default, per account.** `follow_stops` sits beside the limits in the saved setup. A
-   setup without it reads as false ([ADR-0013](0013-saved-setups-upgrade.md): the field has a
-   default, so no ledger or setup version moves). With it off, a stop post is recorded as skipped
+1. **On unless the owner turns it off, per account** (off by default until December 2026).
+   `follow_stops` sits beside the limits in the saved setup, and a setup without it reads as true
+   ([ADR-0013](0013-saved-setups-upgrade.md): the field has a default, so no ledger or setup
+   version moves). A setup saved while it was off by default holds a `false` nobody chose, so the
+   app turns it on once at launch and records that in its preferences; after that the owner's
+   choice stands. With it off, a stop post is recorded as skipped
    with `follow_stops_off` ("Following the guru's stops is off"). It is never held for the owner.
 2. **A stop is a call of its own.** The reading ([ADR-0007](0007-one-reading-contract.md)) gains
    `stop`: the stock, an exact price whose words are in the post, and which buy it protects: a named

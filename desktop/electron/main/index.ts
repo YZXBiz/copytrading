@@ -27,6 +27,7 @@ import { ResumeMarker, resumeCopying, waitsForOwner } from "./resume"
 import { SecretStore, redact, redactState } from "./secrets"
 import { SetupFile } from "./setup-file"
 import { upgradeSavedSetup } from "./setup-upgrade"
+import { turnStopsOnOnce } from "./stops-default"
 import { CHECK_EVERY_MS, HELP_URL, ISSUES_URL, Updates } from "./update"
 
 // COPYTRADING_CAPTURE_DIR + COPYTRADING_CAPTURE_NAME: save PNGs of the window and quit (npm run capture).
@@ -198,6 +199,9 @@ async function startServices(): Promise<Api> {
       if (engine.state.state !== "running") throw new Error(engine.state.state === "stopped" ? engine.state.reason : "The engine did not start.")
       await upgradeSetup().catch((error: unknown) => {
         console.error(`CopyTrading could not upgrade the saved setup: ${error instanceof Error ? error.message : String(error)}`)
+      })
+      await turnStopsOnOnce({ setup, prefs, request }).catch((error: unknown) => {
+        console.error(`CopyTrading could not turn on following the guru's stops: ${error instanceof Error ? error.message : String(error)}`)
       })
       await readers.attach(true) // every start, restarts and restores included: a new engine holds no keys
     }

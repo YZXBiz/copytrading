@@ -66,7 +66,7 @@ CopyTrading is a macOS app that reads the stock calls traders post on Discord, t
 - **Every position traces to its post.** Each copied buy is kept as a lot that names the post behind it, and you can sell any lot on its own. Shares you trade yourself in Alpaca are counted as yours on the next sync.
 - **See how a guru is doing.** Each guru's page shows the realized profit of the trades copied from them, their win rate, and their best and worst call; with several gurus, Gurus compares them side by side.
 - **A page for each stock.** Press any ticker to see its daily candles with volume and moving averages, your lots in it, and the guru's calls on it, and sell from there.
-- **Follow the guru's stops, if you choose.** Off by default; when on, a stop the guru posts becomes a stop order for the shares CopyTrading bought.
+- **Follow the guru's stops.** A stop the guru posts becomes a stop order for the shares CopyTrading bought. On for each account unless you turn it off.
 - **Always live.** Balances, positions, and the balance chart are read from your broker even while copying is paused, held prices update every few seconds, and a fill arrives as a notice in the app. The menu bar shows your balance and today's change.
 - **Calls that need you, in one place.** A call the app should not place on its own (a suggestion, a conditional order, a sell of a buy it never made) waits on the account page with **Copy** and **Skip**, or **Skip all**.
 - **Fast to get around.** ⌘K finds any page, account, guru, post, or action; ⌘1 to ⌘4 open Accounts, Gurus, Activity, and Connections; ⌘, opens Settings. Dark and light themes, one consistent icon set, and motion that settles quickly: figures roll to new values, selections slide, and charts draw in once.
