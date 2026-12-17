@@ -326,6 +326,8 @@ async def test_schema_failure_records_typed_diagnostic_and_never_becomes_comment
     )
     assert box.pending()[0].signal.decision == "review"
     assert decisions == ["review"]
+    # The service answered; only its reading was refused, so it is not reported as down.
+    assert worker.model_ready
 
 
 @pytest.mark.parametrize(

@@ -19,6 +19,11 @@ from copytrading_engine.shared.signals import StockSignal
 
 log = logging.getLogger(__name__)
 
+# Failures of one reading, not of the service: the model answered and its reading was refused.
+ANSWERED = frozenset(
+    {"invalid_model_output", "evidence_validation_failed", "model_output_budget_exceeded"}
+)
+
 
 class ParseWorker:
     def __init__(
@@ -111,7 +116,7 @@ class ParseWorker:
             return result
         except DecodeError as exc:
             # Provider internals are not durable business state or safe log fields.
-            self.model_health.record(exc.reason)
+            self.model_health.record(None if exc.reason in ANSWERED else exc.reason)
             issues = exc.issues
             await self.store.diagnose(key, attempt, now, exc.reason, issues)
             log.warning(
