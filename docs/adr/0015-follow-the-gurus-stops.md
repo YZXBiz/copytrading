@@ -34,7 +34,10 @@ What Alpaca does with a stop, from its documentation and from paper checks on 32
    `stop`: the stock, an exact price whose words are in the post, and which buy it protects: a named
    buy price (`lot`), the buy in the same post (`alongside`, by call index), or none (`not_said`,
    all CopyTrading-held shares of the stock for this guru). The usual grounding applies, and the
-   reader profile version moves to `stock-reading-v10`.
+   reader profile version moves to `stock-reading-v10`. A stop also says how much of those shares
+   it sells (`share`, `stock-reading-v11`). A stop for part of them ("跌破135出10%cbrs总仓位的保护")
+   is held for the owner with `stop_for_part`: the order below covers every protected share, and
+   placing it would sell more than the guru said.
 3. **A rule, then orders.** A stop is a durable rule in the ledger (`StopRule`), and the order at
    Alpaca is its current expression: a sell `stop` order, `day`, regular session, for the shares of
    the protected buy that CopyTrading still holds ([ADR-0010](0010-the-reader-reads-rules-pick-shares.md)'s

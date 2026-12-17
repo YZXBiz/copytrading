@@ -110,6 +110,7 @@ const KNOWN: Record<string, string> = {
   already_selling: "Already selling these shares",
   waiting_for_quote: "Waiting for a price to sell at",
   sell_share_not_given: "The sell doesn't say how much",
+  stop_for_part: "The stop is for only part of the position",
   batch_size_not_given: "The playbook doesn't say how big a batch is",
   repeats_an_earlier_call: "The post repeats an earlier call of the guru's",
   repeats_a_recent_call: "A re-post of a call already copied",

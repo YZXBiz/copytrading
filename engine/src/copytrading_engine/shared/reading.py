@@ -203,6 +203,10 @@ class Stop(_Part):
     stock: Stock
     price: Exact
     protects: Protects
+    # How much of the protected shares the stop sells. A stated part (出10%…的保护) is not an
+    # order CopyTrading places, so it waits for the owner; records from before stops carried a
+    # share have none.
+    share: Share = NotGiven()
 
 
 type Call = Annotated[Buy | Sell | Stop, Field(discriminator="action")]

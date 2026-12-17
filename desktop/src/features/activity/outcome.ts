@@ -123,6 +123,7 @@ const WAITING_REASONS: Record<string, string> = {
   price_not_given: "no price given",
   named_buy_not_held: "no buy at the guru's price",
   sell_share_not_given: "the sell gives no size",
+  stop_for_part: "the stop is for only part of the position",
   batch_size_not_given: "no batch size given",
 }
 

@@ -38,7 +38,7 @@ from copytrading_engine.shared.reading import (
 from copytrading_engine.shared.signals import same_fraction
 from copytrading_engine.shared.symbols import crypto_pair, is_crypto
 
-PROMPT_VERSION = "stock-reading-v10"
+PROMPT_VERSION = "stock-reading-v11"
 
 # Chinese characters and ASCII letters both count as Unicode word characters.
 # Match complete numeric tokens and bound English words by ASCII letters so
@@ -428,6 +428,25 @@ def _check_stop(stop: Stop, calls: tuple[Call, ...], text: str, path: str) -> No
                 f"{path}.protects",
                 "alongside must be the place of a buy of the same stock among the post's calls",
             )
+    share = stop.share
+    if isinstance(share, All):
+        _words(share.words, text, f"{path}.share")
+    elif isinstance(share, Fraction):
+        if not allocation_is_grounded(share.value, share.words, text):
+            raise GroundingError(
+                "fraction_not_grounded", f"{path}.share", "The share is not in the post"
+            )
+    elif _states_a_part(stop, text):
+        raise GroundingError("source_fraction_omitted", f"{path}.share", "The stop states a share")
+
+
+def _states_a_part(stop: Stop, text: str) -> bool:
+    """Whether the words that set the stop give it a share of the position (跌破135出10%的保护):
+    the words from the stop's price to 保护 or the end of its line. Read from the post, not from
+    the model, because a stop with no share covers every protected share."""
+    _, _, after = text.partition(stop.price.words)
+    clause = after.split("\n", 1)[0].split("保护", 1)[0][:30]
+    return any(match.lastgroup != "full" for match in EXPLICIT_ALLOCATION.finditer(clause))
 
 
 def _check_call(call: Call, text: str, route: Route, path: str) -> None:
