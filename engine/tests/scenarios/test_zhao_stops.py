@@ -43,7 +43,8 @@ async def place_buy_and_stop(rig, clock) -> dict:
 
 
 async def test_with_the_setting_off_a_stop_is_skipped_and_nothing_rests_at_the_broker(tmp_path):
-    async with Rig(tmp_path, {"paper": Account(cash="1000")}, {"SOXL": "43.4"}) as rig:
+    accounts = {"paper": Account(cash="1000", limits={"follow_stops": False})}
+    async with Rig(tmp_path, accounts, {"SOXL": "43.4"}) as rig:
         rig.reader.expect(BUY_AND_STOP, buy("SOXL", "43.4"), stop("SOXL", "38.4", alongside=0))
         activity = await rig.post(BUY_AND_STOP)
         assert outcomes(activity, "paper") == ("order_linked",)

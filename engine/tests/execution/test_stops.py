@@ -68,8 +68,8 @@ def buy_at(engine: CopyEngine, id: str, price: str) -> None:
     deliver(engine, event(id, price=price))
 
 
-def test_a_stop_is_off_by_default_and_a_setup_without_it_reads_as_off():
-    assert CopyConfig(sources=["discord:demo"]).follow_stops is False
+def test_stops_are_followed_unless_the_owner_turns_them_off():
+    assert CopyConfig(sources=["discord:demo"]).follow_stops is True
 
 
 def test_a_stop_post_is_skipped_when_following_stops_is_off():
