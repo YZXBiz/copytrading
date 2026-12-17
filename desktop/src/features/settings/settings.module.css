@@ -12,7 +12,7 @@
 .rowText { display: grid; min-width: 0; gap: 2px; }
 .rowTitle { display: flex; align-items: center; gap: 8px; font-size: var(--text-sm); font-weight: 500; line-height: 20px; }
 .rowDescription { display: grid; gap: 2px; color: var(--text-muted); font-size: var(--text-xs); line-height: var(--leading-body); }
-.rowDescription[data-tone="caution"] { color: var(--warning); }
+.rowDescription[data-tone="caution"] { color: var(--warning-strong); }
 .rowControl { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
 .row[data-stacked] .rowControl { justify-content: flex-start; }
 .value { color: var(--text-secondary); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
