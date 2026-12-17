@@ -30,7 +30,7 @@
 .balanceValue > span, .figureValue > span, .holdingFigure span:not(.holdingShares) { font: inherit; letter-spacing: inherit; }
 .changeLine { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-height: 20px; font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
 .change { display: inline-flex; align-items: center; gap: 2px; color: var(--text-secondary); }
-.change[data-direction="up"] { color: var(--success); }
+.change[data-direction="up"] { color: var(--success-strong); }
 .change[data-direction="down"] { color: var(--danger); }
 .chart { position: relative; height: 160px; margin-top: var(--space-2); }
 .chart svg { display: block; width: 100%; height: 100%; overflow: visible; }
@@ -130,5 +130,5 @@ button.figure { cursor: pointer; transition: background-color var(--duration-fas
 /* The search's placeholder names it; its label stays for screen readers only, so the header keeps one line. */
 .quietLabel label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* The one figure that is a button reads as one: its line under the number is a link. */
-button.figure .figureContext { color: var(--accent); }
+button.figure .figureContext { color: var(--accent-strong); }
 @media (hover: hover) and (pointer: fine) { button.figure:hover .figureContext { text-decoration: underline; } }

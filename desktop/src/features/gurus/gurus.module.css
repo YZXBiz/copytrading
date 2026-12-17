@@ -30,7 +30,7 @@
 .rowName > span { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 500; }
 .rowName small { color: var(--text-muted); font-size: var(--text-xs); line-height: 1.5; }
 .amount { flex: none; font-weight: 500; font-variant-numeric: tabular-nums; }
-.amount[data-tone="gain"] { color: var(--success); }
+.amount[data-tone="gain"] { color: var(--success-strong); }
 .amount[data-tone="loss"] { color: var(--danger); }
 .note { margin: 0; color: var(--text-secondary); font-size: var(--text-xs); }
 
@@ -48,7 +48,7 @@
 .stacked { display: grid; gap: 1px; font-variant-numeric: tabular-nums; }
 .stacked > span { font-weight: 500; }
 .stacked > small { color: var(--text-muted); font-size: var(--text-xs); }
-.stacked[data-tone="gain"] > span { color: var(--success); }
+.stacked[data-tone="gain"] > span { color: var(--success-strong); }
 .stacked[data-tone="loss"] > span { color: var(--danger); }
 /* A counter inside a table cell reads at the cell's size, in the body face. */
 .stacked { --text-3xl: var(--text-sm); --font-display: var(--font-inter); --tracking-display: var(--tracking-body); }

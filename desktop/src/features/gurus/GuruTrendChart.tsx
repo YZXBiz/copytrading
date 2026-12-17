@@ -39,7 +39,7 @@ export function GuruTrendChart({
   children?: ReactNode
 }) {
   const up = (rows.at(-1)?.value ?? 0) >= 0
-  const color = up ? "var(--success)" : "var(--danger)"
+  const color = up ? "var(--success-strong)" : "var(--danger)"
   const series = useMemo(
     () => [
       { key: "realized", label: "Made so far", color, area: true },

@@ -102,12 +102,16 @@
     --sidebar-border: oklch(0 0 0 / 8%);
     --sidebar-ring: oklch(0.585 0.2 277);
     --destructive-foreground: var(--color-red-800);
-    --success: var(--color-emerald-500);
+    /* Status fills on a light surface: deep enough to read as a dot or line (3:1) and as a badge's words (4.5:1). */
+    --success: oklch(0.57 0.14 164);
     --success-foreground: var(--color-emerald-900);
+    /* A status colour as words on the surface (a gain, a caution): 4.5:1. */
+    --success-strong: var(--color-emerald-700);
     --info: var(--color-violet-500);
     --info-foreground: var(--color-violet-900);
-    --warning: var(--color-yellow-500);
+    --warning: oklch(0.64 0.155 72);
     --warning-foreground: var(--color-yellow-900);
+    --warning-strong: var(--color-yellow-700);
     --invert: var(--color-zinc-900);
     --invert-foreground: var(--color-zinc-50);
     /* Arc's semantic names, on the same desk: the accent is the indigo, status colours are the old kit's. */
@@ -115,7 +119,8 @@
     --surface-raised: var(--popover);
     --surface-muted: var(--muted);
     --text-secondary: var(--muted-foreground);
-    --text-muted: oklch(0.58 0.014 275);
+    /* 4.5:1 on the surface and on the muted surface. */
+    --text-muted: oklch(0.54 0.014 275);
     --border-subtle: oklch(0 0 0 / 5%);
     --border-strong: var(--input);
     --accent: var(--primary);
@@ -142,7 +147,7 @@
     --card-foreground: oklch(0.97 0.004 275);
     --popover: oklch(0.225 0.012 275);
     --popover-foreground: oklch(0.97 0.004 275);
-    --primary: oklch(0.585 0.215 277);
+    --primary: oklch(0.57 0.215 277);
     --primary-foreground: oklch(0.985 0.005 275);
     --secondary: oklch(0.26 0.014 275);
     --secondary-foreground: oklch(0.97 0.004 275);
@@ -170,10 +175,12 @@
     --destructive-foreground: var(--color-red-600);
     --success: var(--color-emerald-500);
     --success-foreground: var(--color-emerald-600);
-    --info: var(--color-violet-500);
+    --success-strong: var(--color-emerald-500);
+    --info: var(--color-violet-400);
     --info-foreground: var(--color-violet-600);
     --warning: var(--color-yellow-500);
     --warning-foreground: var(--color-yellow-600);
+    --warning-strong: var(--color-yellow-500);
     --invert: var(--color-zinc-700);
     --invert-foreground: var(--color-zinc-50);
     --surface: var(--card);
