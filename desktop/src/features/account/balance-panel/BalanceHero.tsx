@@ -17,7 +17,7 @@ import { dayChange } from "../model"
 import styles from "../account.module.css"
 import { DEFAULT_RANGE, RANGES } from "./data"
 import { formatSignedPercent, formatSignedUsd, formatUsd, formatWeekday } from "./format"
-import { type BalanceRow, balanceRows, rangeStats } from "./range-view"
+import { type BalanceRow, balanceRows, rangeStats, withLive } from "./range-view"
 
 const W = 560
 const H = 120
@@ -50,8 +50,25 @@ export function BalanceHero({
     60_000,
   )
   const data = history.status === "ready" ? history.data : null
+  const balance = account.balance
+  const liveAt = balance?.observed_at
+  const liveEquity = balance ? Number(balance.equity) : null
   // Stable between the page's own re-renders: new rows would redraw the line.
-  const read = useMemo(() => (data?.history ? { range: data.range, rows: balanceRows(data.history.points.map((p) => ({ at: p.at, equity: Number(p.equity) }))) } : null), [data])
+  const read = useMemo(
+    () =>
+      data?.history
+        ? {
+            range: data.range,
+            rows: balanceRows(
+              withLive(
+                data.history.points.map((p) => ({ at: p.at, equity: Number(p.equity) })),
+                liveAt && liveEquity !== null ? { at: liveAt, equity: liveEquity } : null,
+              ),
+            ),
+          }
+        : null,
+    [data, liveAt, liveEquity],
+  )
   // A new range keeps drawing the last one until its points land, so the line morphs instead of being redrawn.
   const last = useRef(read)
   if (read) last.current = read
@@ -64,7 +81,6 @@ export function BalanceHero({
   const axis = useMemo(() => (rows.length >= 2 ? balanceAxis(rows.map((r) => r.balance)) : null), [rows])
   const tick = (key: string) => (shown?.range === "day" ? timeOfDay(key) : monthDay(key))
 
-  const balance = account.balance
   const change = dayChange(account)
   const scrubbed = point !== null ? rows[point] : undefined
   const figure = scrubbed ? scrubbed.balance : balance ? Number(balance.equity) : null
@@ -74,7 +90,10 @@ export function BalanceHero({
   const points = stats && axis ? rows.map((row, i) => `${x(i).toFixed(1)},${y(row.balance).toFixed(1)}`).join(" ") : ""
   const gliding = picked.current && !reduced
   const showChart = stats && axis && (!pending || switching) && history.status !== "error"
-  const moved = scrubbed ? scrubbed.sinceStart : (change?.amount ?? 0)
+  // The line under the figure follows the range: the week's or month's return up to now, today's for 1D, the point's while scrubbing.
+  const ranged = !scrubbed && stats && range.value !== "day"
+  const move = scrubbed ? { amount: scrubbed.sinceStart, ratio: scrubbed.sinceStartRatio } : ranged ? { amount: stats.change, ratio: stats.changeRatio } : change ? { amount: change.amount, ratio: change.fraction } : null
+  const moved = move?.amount ?? 0
 
   return (
     <section className={styles.balance} aria-labelledby="balance-title">
@@ -87,13 +106,13 @@ export function BalanceHero({
             {figure === null ? <span className={styles.muted}>No balance yet</span> : <AnimatedCounter value={Number(figure.toFixed(2))} prefix="$" decimals={2} />}
           </div>
           <div className={styles.changeLine}>
-            {(scrubbed || change) && (
+            {move && (
               <span className={styles.change} data-direction={moved < 0 ? "down" : moved > 0 ? "up" : "flat"}>
                 {moved < 0 ? <ArrowDownRight01Icon width={16} height={16} aria-hidden="true" /> : moved > 0 ? <ArrowUpRight01Icon width={16} height={16} aria-hidden="true" /> : null}
-                {formatSignedUsd(moved)}
+                {`${formatSignedUsd(moved)} (${formatSignedPercent(move.ratio)})`}
               </span>
             )}
-            <span className={styles.muted}>{scrubbed ? "since the start of the range" : change && balance ? `today · as of ${new Date(balance.observed_at).toDateString() === new Date().toDateString() ? timeOfDay(balance.observed_at) : dateTime(balance.observed_at)}` : ""}</span>
+            <span className={styles.muted}>{scrubbed ? "since the start of the range" : move && balance ? `${ranged ? range.name : "today"} · as of ${new Date(balance.observed_at).toDateString() === new Date().toDateString() ? timeOfDay(balance.observed_at) : dateTime(balance.observed_at)}` : ""}</span>
           </div>
         </div>
         <SegmentedControl
@@ -163,7 +182,6 @@ export function BalanceHero({
           </div>
           <div className={styles.chartFoot}>
             <span>{tick(rows[0]!.key)}</span>
-            <span className={styles.chartSummary}>{`${formatSignedUsd(stats.change)} (${formatSignedPercent(stats.changeRatio)}) ${range.name}`}</span>
             <span>{tick(rows[rows.length - 1]!.key)}</span>
           </div>
         </>
