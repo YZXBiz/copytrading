@@ -2,6 +2,17 @@
 
 User-visible changes for each release are recorded here. Every GitHub release's notes come from its section. See [releases](docs/releases.md) for how a release is cut and [validation](docs/validation.md) for what is and is not proven.
 
+## 0.1.0-beta.14 — developer preview
+
+The guru's stops are followed unless you turn them off, returns for the range you pick, and colours you can read.
+
+- **Stops are followed unless you turn them off.** "Follow the guru's stops" is on for new accounts. **If you are updating, it is turned on once for every account you already have**: a stop the guru posts then places a day stop order, regular hours only, for the shares CopyTrading bought. To go back, turn it off under **Edit limits → More limits**; it stays off through later updates.
+- **A stop for part of a position waits for you.** A post such as "跌破135出10%的保护" sets a stop on a tenth of the position. It used to be read as a stop on all of it; now nothing is placed and the post says "The stop is for only part of the position".
+- **The return for the range you pick.** Under the balance, 1W, 1M, 3M and 1Y show the change over that range in dollars and percent; 1D shows today's. The chart now ends at the live balance, so its last point and the headline agree.
+- **Readable colours in both themes.** Muted text, gains in green, cautions in amber, and the words in status badges all meet 4.5:1 contrast in light and dark. Connect and Check again in setup are readable in dark mode too.
+- **Tidier text.** Lines of text sit on whole pixels, posts read with taller lines, and the figures under a post (such as "Waited 60 seconds") stay under their labels.
+- **Fixed:** "The model service isn't answering" appeared, and the model was marked not ready, after the model had answered and only one reading was refused. That alert is now only for a service that does not answer.
+
 ## 0.1.0-beta.13 — developer preview
 
 Copying that comes back by itself, a screen that says when it is off, one set of words for every button, and older setups carried over.
