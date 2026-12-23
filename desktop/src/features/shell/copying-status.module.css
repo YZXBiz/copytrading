@@ -2,8 +2,8 @@
 .dot[data-tone="success"] { background: var(--success); }
 .dot[data-tone="warning"] { background: var(--warning); }
 .dot[data-tone="destructive"] { background: var(--danger); }
-/* The one loop in the app: it shows that copying is live, and stops with it or when the window is not in front. */
-.dot[data-live]::before, .dot[data-live]::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--success); animation: ping 1.5s var(--ease-standard) infinite; }
+/* Two pulses when copying starts or the window comes to the front, then still: a pulse that never ends redraws the whole window for every frame. */
+.dot[data-live]::before, .dot[data-live]::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--success); animation: ping 1.5s var(--ease-standard) 2; }
 .dot[data-live]::after { animation-delay: .5s; opacity: .4; }
 @keyframes ping { 75%, 100% { transform: scale(2.5); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .dot[data-live]::before, .dot[data-live]::after { animation: none; display: none; } }

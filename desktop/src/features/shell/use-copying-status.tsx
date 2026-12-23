@@ -57,7 +57,7 @@ function subscribeFocus(changed: () => void) {
 /** The sidebar's status line (the engine starting or stopped, with why, else whether copying is on), and the reading behind it for the banner and Pause all. */
 export function useCopyingStatus(engine: EngineState, accounts: AccountOverview[]): { rail: RailStatus; status: TradingStatus | null; reload: () => void } {
   const { read, now, reload } = useCopyingRead(engine.state === "running")
-  // Not visibilityState: the page counts as visible behind other windows, and the pulse redraws the window for every frame.
+  // Not visibilityState: the page counts as visible behind other windows, where nobody sees the pulse.
   const focused = useSyncExternalStore(subscribeFocus, () => document.hasFocus())
 
   let text: string
@@ -100,7 +100,7 @@ export function useCopyingStatus(engine: EngineState, accounts: AccountOverview[
     else if (!problem && read.status.state !== "paused") note = ago(read.at, now)
   }
 
-  // The dot pulses only while copying runs and the window is in front; otherwise it is a still dot.
+  // The dot pulses twice when copying starts or the window comes to the front, then stays still.
   const live = focused && engine.state === "running" && read !== null && !("error" in read) && read.status.state === "running"
   const status = engine.state === "running" && read !== null && !("error" in read) ? read.status : null
   return { rail: { marker: <span className={styles.dot} data-tone={tone} data-live={live || undefined} />, text, note, title, sentence }, status, reload }
