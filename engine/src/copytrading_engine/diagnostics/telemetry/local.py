@@ -121,7 +121,6 @@ class LocalTelemetry:
         self._secrets_lock = threading.Lock()
         self._known_secrets: set[str] = set()
         self._secret_registry_overflow = False
-        self._stop_requested = threading.Event()
         self._state: DiagnosticState = "healthy"
         self._dropped_records = 0
         self._last_error_code: str | None = None
@@ -359,7 +358,7 @@ class LocalTelemetry:
         deadline = time.monotonic() + timeout_seconds
         try:
             self._queue.put(barrier, timeout=timeout_seconds)
-        except queue.Full:
+        except queue.Full, queue.ShutDown:
             return False
         completed = barrier.completed.wait(max(0.0, deadline - time.monotonic()))
         return completed and barrier.successful
@@ -373,7 +372,7 @@ class LocalTelemetry:
             if self._closed:
                 return
             self._closed = True
-            self._stop_requested.set()
+            self._queue.shutdown()
         self._worker.join(max(0.0, deadline - time.monotonic()))
         if self._worker.is_alive():
             self._discard_queued_on_shutdown()
@@ -402,11 +401,11 @@ class LocalTelemetry:
                     next_prune = time.monotonic() + _PRUNE_INTERVAL_SECONDS
                     self._prune()
                 try:
-                    item = self._queue.get(timeout=0.01)
+                    item = self._queue.get(timeout=max(0.0, next_prune - time.monotonic()))
                 except queue.Empty:
-                    if self._stop_requested.is_set():
-                        return
-                    continue
+                    continue  # time to prune
+                except queue.ShutDown:
+                    return  # closed, and everything accepted before that is written
                 if isinstance(item, _FlushBarrier):
                     item.successful = True
                     item.completed.set()
@@ -454,7 +453,7 @@ class LocalTelemetry:
         while True:
             try:
                 item = self._queue.get_nowait()
-            except queue.Empty:
+            except queue.Empty, queue.ShutDown:
                 break
             if isinstance(item, _FlushBarrier):
                 item.completed.set()

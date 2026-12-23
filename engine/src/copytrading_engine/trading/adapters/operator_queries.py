@@ -2,6 +2,7 @@
 
 import datetime as dt
 import functools
+import hashlib
 import json
 import sqlite3
 from contextlib import closing
@@ -449,12 +450,19 @@ def historical_source_message(database: Path, source_id: str) -> RawMessage:
     return source
 
 
-@functools.lru_cache(maxsize=8)
-def _decoded_snapshot(raw: str) -> LedgerSnapshot:
+_decoded: dict[tuple[str, str], tuple[bytes, LedgerSnapshot]] = {}
+
+
+def _decoded_snapshot(identity: tuple[str, str], raw: str) -> LedgerSnapshot:
     """A ledger row decoded once per content: every screen reads the same few accounts every few
     seconds, and decoding a busy account's row costs far more than reading it (the snapshot is
-    frozen, so sharing it is safe)."""
-    return decode_ledger_snapshot(raw)
+    frozen, so sharing it is safe). Only each account's latest is kept, known by its digest: a
+    busy account's row is megabytes of text, and its decoded ledger several times that."""
+    digest = hashlib.sha256(raw.encode()).digest()
+    held = _decoded.get(identity)
+    if held is None or held[0] != digest:
+        _decoded[identity] = held = (digest, decode_ledger_snapshot(raw))
+    return held[1]
 
 
 def _retained_snapshot(db: sqlite3.Connection) -> LedgerSnapshot:
@@ -469,7 +477,7 @@ def _retained_snapshot(db: sqlite3.Connection) -> LedgerSnapshot:
     row = db.execute("SELECT data FROM snapshot WHERE singleton=1").fetchone()
     if identity is None or row is None:
         raise RuntimeError("Retained account evidence is incomplete")
-    snapshot = _decoded_snapshot(row[0])
+    snapshot = _decoded_snapshot(identity, row[0])
     if (snapshot.environment, snapshot.account_id) != identity:
         raise RuntimeError("Retained account identity mismatch")
     return snapshot
@@ -528,6 +536,40 @@ def retained_account(
     return overview, snapshot, events
 
 
+def _ledger_stamp(path: Path) -> tuple[tuple[int, int, int] | None, ...]:
+    """Changes whenever the ledger file, or the write-ahead log beside it, does."""
+    stamps: list[tuple[int, int, int] | None] = []
+    for file in (path, path.with_name(f"{path.name}-wal")):
+        try:
+            found = file.stat()
+        except FileNotFoundError:
+            found = None
+        # An empty log holds nothing; opening a ledger to read it can leave one behind.
+        stamps.append(
+            (found.st_ino, found.st_size, found.st_mtime_ns)
+            if found is not None and found.st_size
+            else None
+        )
+    return tuple(stamps)
+
+
+# An account that isn't copying never changes, and the app asks about each one every two seconds:
+# it is read again only once its files change.
+@functools.lru_cache(maxsize=8)
+def _account_as_of(
+    _stamp: tuple[tuple[int, int, int] | None, ...], path: Path, before_seq: int | None, limit: int
+) -> tuple[AccountOverview, LedgerSnapshot, AccountEventPage]:
+    return retained_account(path, before_seq=before_seq, limit=limit)
+
+
+@functools.lru_cache(maxsize=16)
+def _message_events_as_of(
+    _stamp: tuple[tuple[int, int, int] | None, ...], path: Path, message_ids: frozenset[str]
+) -> tuple[JournalEvent, ...]:
+    with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
+        return message_events(db, set(message_ids))
+
+
 class SQLiteOperatorEvidence:
     """The OperatorEvidence port over read-only SQLite connections."""
 
@@ -558,7 +600,7 @@ class SQLiteOperatorEvidence:
     def retained_account(
         self, path: Path, *, before_seq: int | None = None, limit: int = 50
     ) -> tuple[AccountOverview, LedgerSnapshot, AccountEventPage]:
-        return retained_account(path, before_seq=before_seq, limit=limit)
+        return _account_as_of(_ledger_stamp(path), path, before_seq, limit)
 
     def retained_feed(self, path: Path, *, before_seq: int | None, limit: int) -> AccountFeedPage:
         return retained_feed(path, before_seq=before_seq, limit=limit)
@@ -569,8 +611,7 @@ class SQLiteOperatorEvidence:
     def retained_message_events(
         self, path: Path, message_ids: set[str]
     ) -> tuple[JournalEvent, ...]:
-        with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
-            return message_events(db, message_ids)
+        return _message_events_as_of(_ledger_stamp(path), path, frozenset(message_ids))
 
     def manual_source_evidence(self, database: Path, source_id: str) -> ManualSourceEvidence:
         return manual_source_evidence(database, source_id)

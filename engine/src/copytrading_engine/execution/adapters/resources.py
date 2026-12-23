@@ -143,6 +143,7 @@ class ExecutionResources:
     _equity_histories: dict[HistoryWindow, tuple[dt.datetime, EquityHistory]] = field(
         default_factory=dict
     )
+    _destination_views: tuple[int, frozenset[str], dict[str, DestinationView]] | None = None
 
     @property
     def runtime_entries_ready(self) -> bool:
@@ -192,7 +193,7 @@ class ExecutionResources:
 
     def operator_overview(self) -> AccountOverview:
         return account_overview(
-            self.engine.ledger.snapshot(),
+            self.engine.ledger.state,
             self.last_inspection,
             local_account_id=self.data_dir.name,
             active_configuration=True,
@@ -202,9 +203,16 @@ class ExecutionResources:
         )
 
     def destination_views(self, source_ids: set[str]) -> dict[str, DestinationView]:
-        return destination_views(
-            self.engine.ledger.snapshot(), source_ids, self.store.message_events(source_ids)
-        )
+        """What this account did with each post. The app asks every two seconds, so the last answer
+        is given again until the account's journal moves."""
+        last_event, posts = self.store.last_event_id(), frozenset(source_ids)
+        held = self._destination_views
+        if held is None or held[:2] != (last_event, posts):
+            views = destination_views(
+                self.engine.ledger.state, source_ids, self.store.message_events(source_ids)
+            )
+            self._destination_views = held = (last_event, posts, views)
+        return held[2]
 
     def equity_history(self, window: HistoryWindow, now: dt.datetime) -> EquityHistory:
         """The broker's curve, fetched at most once a minute so charts never crowd out trading."""
@@ -223,7 +231,7 @@ class ExecutionResources:
     def feed_page(self, before_seq: int | None, limit: int) -> AccountFeedPage:
         return account_feed(
             self.data_dir.name,
-            self.engine.ledger.snapshot(),
+            self.engine.ledger.state,
             self.store.feed_events(before_seq, limit),
             limit,
         )
@@ -336,7 +344,8 @@ class ExecutionResources:
         *,
         halted: bool,
         stopping: threading.Event,
-    ) -> ExecutionObservation:
+    ) -> bool:
+        """Check the account once; true while a call or an order still waits on a clock."""
         # `now` is when the cycle was asked for, and work queued ahead of it (an approved order,
         # say) may have run since: every step records the time it runs, never an earlier one.
         started_at = _not_before(now)
@@ -362,7 +371,7 @@ class ExecutionResources:
         self.last_inspection = RecoveryApplication(
             self.engine.ledger, self.broker
         ).inspect_ownership(account=self.account, positions=positions)
-        return self.observation()
+        return self.engine.ledger.state.has_outstanding_work
 
     def receive(self, delivery: DestinationSignal, now: dt.datetime) -> None:
         self.engine.receive(delivery, now)

@@ -439,7 +439,8 @@ async def test_symbol_incident_blocks_only_affected_symbol_after_manual_resume(t
         # An AAPL share appears outside the app: its question is open until the next sync
         # settles it from the filled count, and meanwhile only AAPL waits.
         broker.holdings["AAPL"] = Decimal("1")
-        observation = await owner.cycle(NOW + dt.timedelta(seconds=1), halted=False)
+        await owner.cycle(NOW + dt.timedelta(seconds=1), halted=False)
+        observation = await owner.observation()
         incidents = tuple(observation.ledger.ownership_incidents.values())
         assert any(incident.symbol == "AAPL" and not incident.resolved for incident in incidents)
 

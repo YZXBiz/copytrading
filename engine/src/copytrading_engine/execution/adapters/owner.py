@@ -226,7 +226,7 @@ class ExecutionOwner:
     async def record_rejection(self, payload_hash: str, reason: str, now: dt.datetime) -> None:
         await self._submit(lambda resource: resource.record_rejection(payload_hash, reason, now))
 
-    async def cycle(self, now: dt.datetime, *, halted: bool) -> ExecutionObservation:
+    async def cycle(self, now: dt.datetime, *, halted: bool) -> bool:
         return await self._submit(
             lambda resource: resource.cycle(now, halted=halted, stopping=self._stop_event)
         )
