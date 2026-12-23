@@ -2,10 +2,18 @@
 
 User-visible changes for each release are recorded here. Every GitHub release's notes come from its section. See [releases](docs/releases.md) for how a release is cut and [validation](docs/validation.md) for what is and is not proven.
 
-## Unreleased
+## 0.1.0-beta.16 — developer preview
 
-- **Fixed:** when an account's cash was below zero (it owed its broker) and a buy was waiting, no sell on that account was sent until the buy expired. The buy is now skipped for lack of cash and sells go out at once.
-- **Fixed:** when an account's buys were paused or off and a post contained a stop, that account stopped copying altogether, sells included, and a restart did not bring it back. The stop is now followed like any other. An account that was already stuck recovers when the app opens.
+Nine fixes to copying and selling. If you copy into a real account, please update.
+
+- **Sells go out when an account owes its broker.** With cash below zero and a buy waiting, no sell on that account was sent until the buy expired. The buy is now skipped for lack of cash and sells go out at once.
+- **A stop no longer freezes an account whose buys are paused or off.** One post with a stop made that account stop copying altogether, sells included, and a restart did not bring it back. The stop is now followed like any other. An account that was already stuck recovers when the app opens.
+- **One post can no longer stop copying.** A post whose trade was described in a very long sentence, a buy of more than $100,000 stated in dollars, or an empty answer from the model service stopped copying in every account, and again after a restart. Such a trade is now copied within your limits, and a post that can't be read waits for you.
+- **One failed request no longer stops copying.** Selling shares from the account page while Alpaca could not be reached ended the engine, and copying in every account with it. So could opening a guru's page on a very busy Mac, or an agent asking for an impossibly small limit. The app now says what could not be done, and copying goes on.
+- **A sale that went out is always reported as sent.** If copying paused at the moment an order was on its way, the app could say a filled sale might not have been sent, and selling again sold the shares twice.
+- **Two old records for one Alpaca account no longer block every account.** Versions before beta.8 could leave them behind when an account was renamed. The one under the account's name is used; if neither is, only that account waits, and the app says to delete the one you don't need in **Settings → Old records**.
+- **A Finder file in the data folder is ignored.** Opening the accounts folder in Finder left a hidden file there, and after that no changed setup would start and no backup could be made.
+- **A broken picture link no longer loses a post.** A Discord post whose embedded picture had a malformed address was not saved, and copying stopped at it again after every restart. The post is now copied without the picture. We have not seen this happen.
 
 ## 0.1.0-beta.15 — developer preview
 
