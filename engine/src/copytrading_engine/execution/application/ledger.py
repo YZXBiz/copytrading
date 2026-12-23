@@ -1028,8 +1028,9 @@ class TradingLedger:
             account_id=account_id,
             message_id=key,
             observed_at=now,
-            cash=cash,
-            buying_power=buying_power,
+            # An account that owes its broker has nothing for this post to spend.
+            cash=max(cash, ZERO),
+            buying_power=max(buying_power, ZERO),
         )
         self._commit(
             self._message_state(key, cash_anchor=anchor),

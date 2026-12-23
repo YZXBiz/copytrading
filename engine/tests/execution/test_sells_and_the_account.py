@@ -5,8 +5,9 @@ import datetime as dt
 
 from copytrading_engine.execution.domain.progress import OrderLinked, Pending, Skipped
 from copytrading_engine.execution.domain.recovery import ReleaseEvidence
+from copytrading_engine.shared.signals import StockSignal
 
-from .builders import NOW, deliver, event, evidence
+from .builders import NOW, deliver, event, evidence, receive
 
 
 def _on(symbol, *args, **kwargs):
@@ -143,3 +144,18 @@ def test_an_order_incident_on_the_stock_holds_its_sell(system):
     # It waits for the owner to settle the incident, and is never lost.
     assert _part(engine, "abc-sell") == Pending()
     assert broker.holdings["ABC"] == 4
+
+
+def test_an_account_that_owes_its_broker_skips_the_buy_and_still_sends_the_sell(system):
+    """A margin account's cash can fall below zero. Its buy has nothing to spend, and the sell
+    posted after it goes out in the same pass."""
+    engine, broker, _ = system
+    deliver(engine, event())
+    broker.account_data |= {"cash": "-12.34", "buying_power": "-12.34"}
+
+    later = NOW + dt.timedelta(minutes=1)
+    receive(engine, StockSignal.model_validate(event("buy", price="26", timestamp=later)), later)
+    deliver(engine, event("sell", "close", "27", "25", timestamp=later), later)
+
+    assert _part(engine, "buy") == Skipped(reason="insufficient_cash")
+    assert isinstance(_part(engine, "sell"), OrderLinked)

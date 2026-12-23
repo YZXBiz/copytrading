@@ -2,6 +2,10 @@
 
 User-visible changes for each release are recorded here. Every GitHub release's notes come from its section. See [releases](docs/releases.md) for how a release is cut and [validation](docs/validation.md) for what is and is not proven.
 
+## Unreleased
+
+- **Fixed:** when an account's cash was below zero (it owed its broker) and a buy was waiting, no sell on that account was sent until the buy expired. The buy is now skipped for lack of cash and sells go out at once.
+
 ## 0.1.0-beta.15 — developer preview
 
 Far less CPU while nothing is happening.
