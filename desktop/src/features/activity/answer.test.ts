@@ -46,6 +46,7 @@ describe("answerLabel", () => {
   it("adds up the accounts, and falls back to the part when one holding is not known", () => {
     expect(answerLabel(sell, [account("9.4"), account("0.6", "b")], null, null)).toBe("Sell 1 share in 2 accounts")
     expect(answerLabel(sell, [account("9.4"), account("0", "b")], null, 41.32)).toBe("Sell 10% of CIFR in 2 accounts")
+    expect(answerLabel(sell, [], null, 41.32)).toBe("Sell 10% of CIFR")
   })
 
   it("says what a buy spends, never more than the part of a full position", () => {

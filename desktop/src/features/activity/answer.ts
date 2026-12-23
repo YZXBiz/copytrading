@@ -45,7 +45,8 @@ export function answerLabel(draft: Draft, accounts: AccountOverview[], fullPosit
   const where = accounts.length > 1 ? ` in ${accounts.length} accounts` : ""
   if (draft.isSell) {
     const each = accounts.map((a) => sharesToSell(draft, a))
-    if (each.some((n) => n === null)) return `Sell ${portion(draft.fraction)} of ${draft.symbol}${at}${where}`
+    // No account read yet, or one whose holding is not known: the part, never a count of shares.
+    if (each.length === 0 || each.some((n) => n === null)) return `Sell ${portion(draft.fraction)} of ${draft.symbol}${at}${where}`
     const shares = each.reduce<number>((sum, n) => sum + n!, 0)
     const worth = at || now === null ? at : `, about ${money(shares * now)}`
     return `Sell ${count(shares)} ${shares === 1 ? "share" : "shares"}${worth}${where}`
