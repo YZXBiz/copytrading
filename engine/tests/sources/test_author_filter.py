@@ -86,7 +86,7 @@ async def test_unconfigured_author_is_audited_but_not_delivered(tmp_path):
     parser = await SQLiteExtractionStore.open(path)
     await parser.close()
 
-    page = source_page(path, before_seq=None, limit=10, destinations={})
+    page = source_page(path, before_seq=None, limit=10)
     assert len(page.rejected_items) == 1
     rejected = page.rejected_items[0]
     assert rejected.source_id == rejected_id
@@ -137,7 +137,7 @@ async def test_invalid_rejected_message_attachment_is_explicit_without_fetch(tmp
     parser = await SQLiteExtractionStore.open(path)
     await parser.close()
 
-    page = source_page(path, before_seq=None, limit=10, destinations={})
+    page = source_page(path, before_seq=None, limit=10)
     assert page.rejected_items[0].reason == "text_too_long"
     assert page.rejected_items[0].source_event.attachments[0].status == "skipped_rejected"
     stored = path.read_bytes()
@@ -197,7 +197,7 @@ async def test_live_capture_preserves_attachment_metadata_without_persisting_url
 
     parser = await SQLiteExtractionStore.open(path)
     try:
-        page = source_page(path, before_seq=None, limit=10, destinations={})
+        page = source_page(path, before_seq=None, limit=10)
         source = page.items[0]
         assert source.source_event.content == "Review attached chart"
         assert source.source_event.embeds[0].title == "Trade alert"

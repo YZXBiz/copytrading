@@ -5,6 +5,8 @@ import functools
 import hashlib
 import json
 import sqlite3
+import time
+from collections.abc import Callable, Hashable
 from contextlib import closing
 from pathlib import Path
 from typing import Literal
@@ -26,7 +28,6 @@ from copytrading_engine.execution.presentation.guru_performance import REPLAY_KI
 from copytrading_engine.execution.presentation.operator_views import (
     AccountEventPage,
     AccountOverview,
-    DestinationView,
     account_overview,
     event_page,
 )
@@ -68,7 +69,6 @@ def source_page(
     *,
     before_seq: int | None,
     limit: int,
-    destinations: dict[str, tuple[DestinationView, ...]],
     source_ids: tuple[str, ...] | None = None,
     channel: tuple[str, str] | None = None,
     channels: tuple[tuple[str, str], ...] | None = None,
@@ -248,7 +248,7 @@ def source_page(
                 guru_id=decision.guru if decision else None,
                 profile_revision=decision.profile_revision if decision else None,
                 source_event=source_event,
-                destinations=destinations.get(source_id, ()),
+                destinations=(),
                 read_started_at=_moment(read_started_at),
                 read_at=_moment(read_at),
                 delivered_at=_moment(delivered_at),
@@ -536,36 +536,46 @@ def retained_account(
     return overview, snapshot, events
 
 
-def _ledger_stamp(path: Path) -> tuple[tuple[int, int, int] | None, ...]:
-    """Changes whenever the ledger file, or the write-ahead log beside it, does."""
+# How long a database must have been left alone before what was read from it is kept. SQLite writes
+# a commit to its log, waits for the disk, and only then shows it to readers: a read in between
+# finds the file changed but the old rows, and must not be remembered as the new ones.
+_QUIET_NS = 10_000_000_000
+
+type _Stamp = tuple[tuple[int, int, int] | None, ...]
+
+
+def _quiet_stamp(path: Path) -> _Stamp | None:
+    """What a database's file and the write-ahead log beside it look like, which every commit
+    changes; None while a commit may still be landing."""
     stamps: list[tuple[int, int, int] | None] = []
     for file in (path, path.with_name(f"{path.name}-wal")):
         try:
             found = file.stat()
         except FileNotFoundError:
             found = None
-        # An empty log holds nothing; opening a ledger to read it can leave one behind.
-        stamps.append(
-            (found.st_ino, found.st_size, found.st_mtime_ns)
-            if found is not None and found.st_size
-            else None
-        )
+        # An empty log holds nothing; opening a database to read it can leave one behind.
+        if found is None or not found.st_size:
+            stamps.append(None)
+        elif time.time_ns() - found.st_mtime_ns < _QUIET_NS:
+            return None
+        else:
+            stamps.append((found.st_ino, found.st_size, found.st_mtime_ns))
     return tuple(stamps)
 
 
-# An account that isn't copying never changes, and the app asks about each one every two seconds:
-# it is read again only once its files change.
-@functools.lru_cache(maxsize=8)
-def _account_as_of(
-    _stamp: tuple[tuple[int, int, int] | None, ...], path: Path, before_seq: int | None, limit: int
-) -> tuple[AccountOverview, LedgerSnapshot, AccountEventPage]:
-    return retained_account(path, before_seq=before_seq, limit=limit)
-
-
 @functools.lru_cache(maxsize=16)
-def _message_events_as_of(
-    _stamp: tuple[tuple[int, int, int] | None, ...], path: Path, message_ids: frozenset[str]
-) -> tuple[JournalEvent, ...]:
+def _as_of[T](_stamp: _Stamp, read: Callable[..., T], path: Path, **options: Hashable) -> T:
+    return read(path, **options)
+
+
+def _read_once[T](read: Callable[..., T], path: Path, **options: Hashable) -> T:
+    """`read` of a database, from memory while the database stays as it was: the app asks for the
+    same posts and accounts every two seconds, and they rarely change."""
+    stamp = _quiet_stamp(path)
+    return read(path, **options) if stamp is None else _as_of(stamp, read, path, **options)
+
+
+def _message_events(path: Path, *, message_ids: frozenset[str]) -> tuple[JournalEvent, ...]:
     with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
         return message_events(db, set(message_ids))
 
@@ -579,16 +589,15 @@ class SQLiteOperatorEvidence:
         *,
         before_seq: int | None,
         limit: int,
-        destinations: dict[str, tuple[DestinationView, ...]],
         source_ids: tuple[str, ...] | None = None,
         channel: tuple[str, str] | None = None,
         channels: tuple[tuple[str, str], ...] | None = None,
     ) -> SourceActivityPage:
-        return source_page(
+        return _read_once(
+            source_page,
             database,
             before_seq=before_seq,
             limit=limit,
-            destinations=destinations,
             source_ids=source_ids,
             channel=channel,
             channels=channels,
@@ -600,7 +609,7 @@ class SQLiteOperatorEvidence:
     def retained_account(
         self, path: Path, *, before_seq: int | None = None, limit: int = 50
     ) -> tuple[AccountOverview, LedgerSnapshot, AccountEventPage]:
-        return _account_as_of(_ledger_stamp(path), path, before_seq, limit)
+        return _read_once(retained_account, path, before_seq=before_seq, limit=limit)
 
     def retained_feed(self, path: Path, *, before_seq: int | None, limit: int) -> AccountFeedPage:
         return retained_feed(path, before_seq=before_seq, limit=limit)
@@ -611,7 +620,7 @@ class SQLiteOperatorEvidence:
     def retained_message_events(
         self, path: Path, message_ids: set[str]
     ) -> tuple[JournalEvent, ...]:
-        return _message_events_as_of(_ledger_stamp(path), path, frozenset(message_ids))
+        return _read_once(_message_events, path, message_ids=frozenset(message_ids))
 
     def manual_source_evidence(self, database: Path, source_id: str) -> ManualSourceEvidence:
         return manual_source_evidence(database, source_id)

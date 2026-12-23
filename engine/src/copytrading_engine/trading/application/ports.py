@@ -11,7 +11,6 @@ from copytrading_engine.execution.presentation.account_feed import AccountFeedPa
 from copytrading_engine.execution.presentation.operator_views import (
     AccountEventPage,
     AccountOverview,
-    DestinationView,
 )
 from copytrading_engine.shared.raw_message import RawMessage
 from copytrading_engine.shared.signals import Instruction
@@ -35,7 +34,6 @@ class OperatorEvidence(Protocol):
         *,
         before_seq: int | None,
         limit: int,
-        destinations: dict[str, tuple[DestinationView, ...]],
         source_ids: tuple[str, ...] | None = None,
         channel: tuple[str, str] | None = None,
         channels: tuple[tuple[str, str], ...] | None = None,
