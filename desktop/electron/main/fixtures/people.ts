@@ -3,11 +3,10 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { crc32, deflateSync } from "node:zlib"
-import type {
+import type { AccountFeedPage,
   DestinationActivity,
   GuruDayStats,
   OrderActivity,
-  ReadCall,
   Result,
   SetupView,
   SourceActivity,
@@ -16,7 +15,7 @@ import type {
 } from "../../../shared/contract"
 import activity from "./activity.json"
 
-// Posts, gurus and a captured picture for the Activity and Gurus screens. The texts are the real posts
+// Posts, gurus and a captured picture for the Calls and Gurus screens. The texts are the real posts
 // captured Nov 3; the orders and readings around them are written in the engine's wire shape.
 
 const ACCOUNT = "zhap-account-2"
@@ -27,8 +26,8 @@ const CRYPTO_REVISION = "9a8b7c6d5e4f30211203f4e5d6c7b8a99a8b7c6d5e4f30211203f4e
 
 const policy = {
   max_order_usd: "100",
-  max_symbol_usd: "600",
-  max_total_usd: "2500",
+  max_symbol_usd: "1000",
+  max_total_usd: "3000",
   daily_loss_cap_usd: "250",
   max_entries_per_day: 30,
   max_signal_age_seconds: 600,
@@ -174,7 +173,7 @@ const drafts: Draft[] = [
       summary: "Bought SOXL at $89.37",
       calls: [{ action: "buy", action_words: "进", stock: { ticker: "SOXL", words: "SOXL" }, price: exact("89.37", "89.37"), size: { kind: "fraction", value: "0.1", words: "一成仓" } }],
     },
-    instructions: [{ action: "buy", symbol: "SOXL", price: "89.37" }],
+    instructions: [{ action: "buy", symbol: "SOXL", price: "89.37", fraction: "0.1" }],
     destinations: [
       destination(
         "delivered",
@@ -490,7 +489,7 @@ export const posts: SourceActivity[] = sorted
     destinations: [],
     ...draft,
     sequence: index + 1,
-    // The channel of the guru's route, as the engine writes it: Activity shows only the channels the setup follows.
+    // The channel of the guru's route, as the engine writes it: Calls shows only the channels the setup follows.
     source_id: `discord:110000000000000000${(draft.guru_id ?? ZHAO) === CRYPTO ? 2 : 1}:${index + 1}`,
     captured_at: new Date(Date.parse(draft.source_at) + 500).toISOString(),
     capture_status: "delivered",
@@ -530,9 +529,30 @@ function dayStats(params: Params): GuruDayStats[] {
   })
 }
 
+// SYNTHETIC trades of the past month for the marks on the balance line: single ones, a few on one day, a sale and one by the owner.
+const TRADES: [at: string, symbol: string, kind: "bought" | "sold", amount: string, guru: string | null][] = [
+  ["2026-11-03T17:20:08Z", "SOXL", "bought", "99.94", ZHAO],
+  ["2026-11-02T18:05:00Z", "TQQQ", "sold", "212.40", ZHAO],
+  ["2026-11-02T15:10:00Z", "SOXS", "bought", "62.46", ZHAO],
+  ["2026-10-27T14:40:00Z", "NVDA", "bought", "253.33", ZHAO],
+  ["2026-10-20T18:30:00Z", "IREN", "sold", "310.12", null],
+  ["2026-10-14T16:00:00Z", "MU", "bought", "152.00", ZHAO],
+  ["2026-10-13T15:00:00Z", "IREN", "bought", "288.70", ZHAO],
+  ["2026-10-08T13:45:00Z", "TQQQ", "bought", "168.89", ZHAO],
+]
+const feed = (accountId: string): AccountFeedPage => ({
+  account_id: accountId,
+  next_before_seq: null,
+  items: (scene === "empty" ? [] : TRADES).map(([at, symbol, kind, amount, guru], i) => ({
+    sequence: TRADES.length - i, at, kind, source: guru ? "guru" : "you", side: kind === "bought" ? "buy" : "sell", symbol, shares: null, price: null, amount,
+    guru_id: guru, message_id: null, order_id: null, lot_id: null, changes: [], reason: null,
+  })),
+})
+
 export const peopleReads: Record<string, (params: Params) => Promise<Result<unknown>>> = {
   getSetup: () => ok(setup),
   getSourceActivity: (params) => ok(page(posts, params)),
+  getAccountFeed: (params) => ok(feed(String(params?.account_id))),
   getGuruActivity: (params) => ok(page(posts.filter((p) => p.guru_id === params?.guru_id), params)),
   getGuruDayStats: (params) => ok({ day_start: params?.day_start ?? "", day_end: params?.day_end ?? "", gurus: dayStats(params) }),
 }

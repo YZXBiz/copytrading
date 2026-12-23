@@ -1,5 +1,5 @@
 import { join } from "node:path"
-import { BrowserWindow, Menu, Notification, app, dialog, ipcMain, nativeTheme, protocol, safeStorage, session, shell } from "electron"
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, nativeTheme, Notification, protocol, safeStorage, session, shell } from "electron"
 import { autoUpdater } from "electron-updater"
 import { CHANNELS, type EngineState, type FillAlert, type Theme, type TradingStatus } from "../../shared/contract"
 import { ASSISTANT_EVENT, ASSISTANT_SHORTCUT, COPYING_SHORTCUT, SCREEN_SHORTCUTS } from "../../shared/shortcuts"
@@ -60,7 +60,7 @@ if (packaged && !app.requestSingleInstanceLock()) app.exit(0)
 app.on("second-instance", () => app.isReady() && openWindow())
 
 // The desk opens dark. The saved choice replaces this once the preferences are read, before the window exists, so the page's
-// prefers-color-scheme (and macOS vibrancy behind it) is right at first paint and never flashes light.
+// prefers-color-scheme is right at first paint and never flashes light.
 nativeTheme.themeSource = "dark"
 
 const engine = new EngineProcess()
@@ -304,11 +304,10 @@ function createWindow(): BrowserWindow {
     title: "CopyTrading",
     minWidth: 980,
     minHeight: 640,
-    // A hidden title bar with the traffic lights inset in the sidebar, which shows the desktop through macOS vibrancy. A
-    // capture renders offscreen, where there is no desktop to show through, so it paints the window colour instead.
+    // A hidden title bar: the traffic lights sit in the page's own strip of tabs. The window's colour is the page's, so it never flashes.
     titleBarStyle: "hiddenInset",
-    trafficLightPosition: { x: 16, y: 14 },
-    ...(captureDir ? {} : { vibrancy: "sidebar" as const, backgroundColor: "#00000000" }),
+    trafficLightPosition: { x: 16, y: 15 },
+    backgroundColor: nativeTheme.shouldUseDarkColors ? "#0c0c0c" : "#ededed",
     webPreferences: {
       preload: join(__dirname, "../preload/index.js"),
       contextIsolation: true,
@@ -321,14 +320,11 @@ function createWindow(): BrowserWindow {
   // The window only ever shows the app itself: no popups, no navigating away.
   window.webContents.setWindowOpenHandler(() => ({ action: "deny" }))
   window.webContents.on("will-navigate", (event) => event.preventDefault())
-  if (captureDir) window.webContents.on("dom-ready", () => void window.webContents.insertCSS("body { background: var(--window); }"))
   // Fixture mode pins the page's clock to when the data was captured: posts expire with their trading day.
   const now = fixtures ? "2026-11-03T21:00:00Z" : undefined
-  // And when the owner last looked at Activity: the pinned now (nothing is new) unless COPYTRADING_FIXTURE_LAST_LOOKED says earlier.
-  const lastLooked = fixtures ? (process.env.COPYTRADING_FIXTURE_LAST_LOOKED ?? now) : undefined
   const hash = process.env.COPYTRADING_CAPTURE_HASH ?? ""
-  if (devServer) void window.loadURL(`${devServer}${now ? `?now=${now}&lastLooked=${lastLooked}` : ""}${hash}`)
-  else void window.loadFile(join(__dirname, "../renderer/index.html"), { query: now ? { now, lastLooked: lastLooked! } : undefined, hash })
+  if (devServer) void window.loadURL(`${devServer}${now ? `?now=${now}` : ""}${hash}`)
+  else void window.loadFile(join(__dirname, "../renderer/index.html"), { query: now ? { now } : undefined, hash })
   if (captureDir) captureWindow(window, captureDir, process.env.COPYTRADING_CAPTURE_NAME ?? "window", process.env.COPYTRADING_CAPTURE_CLICK)
   return window
 }
@@ -538,7 +534,11 @@ app.whenReady().then(async () => {
   api = await startServices()
   protocol.handle(PICTURE_SCHEME, (request) => (attachments ? pictures.respond(attachments(), request.url) : new Response(null, { status: 404 })))
   // Fixture and capture runs never reach the network: their logos are the letter tiles.
-  const logos = fixtures ? null : new LogoCache(join(app.getPath("userData"), "logos"))
+  const pixels = (png: Buffer) => {
+    const image = nativeImage.createFromBuffer(png)
+    return { ...image.getSize(), data: image.toBitmap() }
+  }
+  const logos = fixtures ? null : new LogoCache(join(app.getPath("userData"), "logos"), undefined, undefined, pixels)
   protocol.handle(LOGO_SCHEME, (request) => logos?.respond(request.url) ?? new Response(null, { status: 404 }))
   registerIpc()
   buildAppMenu()

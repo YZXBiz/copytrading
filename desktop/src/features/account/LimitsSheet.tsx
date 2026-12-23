@@ -3,7 +3,7 @@ import { ArrowRight01Icon } from "@/components/icons/ArrowRight01Icon"
 import type { AccountPolicy, RecoveryPreference, SetupView } from "../../../shared/contract"
 import { Button } from "@/components/arc/button/button"
 import { Drawer, DrawerContent } from "@/components/arc/drawer/drawer"
-import { EmptyState } from "@/components/arc/empty-state/empty-state"
+import { Nothing } from "@/components/desk/Nothing"
 import { NumberField } from "@/components/arc/number-field/number-field"
 import SegmentedControl from "@/components/arc/segmented-control/segmented-control"
 import { Skeleton } from "@/components/arc/skeleton/skeleton"
@@ -155,7 +155,7 @@ export function LimitsSheet({ accountId, onClose }: { accountId: string; onClose
       <DrawerContent title={`Limits for ${accountId}`} description="Changes apply from the next order." className={styles.sheet}>
         {setup.status === "loading" && <Skeleton label="Loading limits" lines={6} />}
         {setup.status === "error" && <RegionNote title="The saved setup did not load" message={setup.error} onRetry={setup.retry} />}
-        {setup.status === "ready" && !policy && <EmptyState title="No saved limits for this account" description="Save the account in Connections first." />}
+        {setup.status === "ready" && !policy && <Nothing title="No saved limits for this account" description="Save the account in Connections first." />}
         {setup.status === "ready" && setup.data && policy && <Form setup={setup.data} accountId={accountId} policy={policy} onClose={onClose} />}
       </DrawerContent>
     </Drawer>

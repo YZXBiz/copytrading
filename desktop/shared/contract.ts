@@ -225,6 +225,13 @@ export interface AccountBalance {
   observed_at: string
 }
 
+/** One buy inside a lot that still holds shares, at the price the guru's post named. */
+export interface LotBuy {
+  posted_at: string | null
+  remaining_qty: Decimal
+  guru_price: Decimal
+}
+
 export interface PositionLot {
   lot_id: string
   guru_id: string | null
@@ -236,6 +243,7 @@ export interface PositionLot {
   original_qty?: Decimal
   average_price?: Decimal
   unrealized_pl?: Decimal | null
+  buys?: LotBuy[]
 }
 
 /** A stop guarding some of a stock's shares: the guru's price, the shares it covers, and whether its order is open at Alpaca now. */
@@ -994,7 +1002,7 @@ export interface ReadOperations {
   getAgentAccess: Op<undefined, AgentAccessState>
   /** Whether a macOS notification says each order sent and filled (Settings, "Fills"). Other alerts have no switch. */
   getFillAlerts: Op<undefined, boolean>
-  /** Settings > General "Theme". Main also applies it to the window (nativeTheme), so the page and macOS vibrancy follow it before first paint. */
+  /** Settings > General "Theme". Main also applies it to the window (nativeTheme), so the page and its window follow it before first paint. */
   getTheme: Op<undefined, Theme>
   /** Settings > General "Menu bar". Main also applies it live: it shows, narrows or removes the menu bar item. */
   getMenuBar: Op<undefined, MenuBarMode>

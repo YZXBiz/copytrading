@@ -1,3 +1,10 @@
+/* A page of Settings, in the panel: its name and one line about it in the head, then its groups. */
+.about { overflow: hidden; color: var(--ink-3); text-overflow: ellipsis; white-space: nowrap; }
+.sheet { max-width: 760px; padding: 4px 20px 24px; container-type: inline-size; }
+.sheet[data-bar] { padding-bottom: 96px; }
+.dock { position: absolute; z-index: 5; right: 16px; bottom: 20px; left: 16px; display: flex; justify-content: center; pointer-events: none; }
+.dock > * { pointer-events: auto; }
+
 .page { display: grid; gap: 24px; }
 .page > * { min-width: 0; }
 
@@ -20,7 +27,6 @@
 .mono { font-family: var(--font-mono, ui-monospace, monospace); font-size: var(--text-xs); }
 
 .field { width: min(100%, 380px); }
-.problems { display: grid; gap: 16px; }
 
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .toolbarEnd { display: flex; align-items: center; gap: 8px; margin-left: auto; }

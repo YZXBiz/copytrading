@@ -1,4 +1,5 @@
 import type { DailyBar, DailyRange } from "../../../shared/contract"
+import { priceNow } from "./prices"
 
 // SYNTHETIC daily bars (the captured account's engine reads were not taken for daily candles): a seeded walk of
 // weekdays ending on the pinned clock's Nov 3, 2026 at the price the fixture quotes, so the stock page can be
@@ -21,7 +22,7 @@ function walk(symbol: string): DailyBar[] {
   days.reverse()
   // Walk backward from the quote so the last close is the price the page shows.
   const closes: number[] = []
-  let price = 40.43
+  let price = priceNow(symbol)
   for (let i = days.length - 1; i >= 0; i--) {
     closes[i] = price
     price /= 1 + (random() - 0.5) * 0.07 + 0.0012 * Math.sin(i / 17)

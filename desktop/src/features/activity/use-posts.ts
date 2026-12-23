@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import type { Result, SourceActivity, SourceActivityPage } from "../../../shared/contract"
 import { mergePosts } from "./outcome"
 
@@ -6,6 +6,8 @@ import { mergePosts } from "./outcome"
 const PAGE = 100
 /** New posts arrive while the screen is open; the newest page is read again this often. */
 const REFRESH_MS = 15_000
+/** After an answer or a fill the news is seconds away, so the page looks again this soon. */
+const SOON_MS = [1_000, 2_500, 4_500, 7_000, 10_000]
 
 // Posts already read stay for the session, per key: reopening a screen shows them at once and reads only the
 // newest page. shortcut: an older post's outcome is not re-read after it leaves the newest page; read them all
@@ -26,7 +28,7 @@ export type Posts =
       hasOlder: boolean
       showOlder: () => void
       older: "idle" | "loading" | { error: string }
-      /** Reads the newest page again now, after the owner answered a call. */
+      /** Reads the newest page again now, and a few times in the next seconds: the owner answered a call, or an order filled. */
       refresh: () => void
     }
 
@@ -66,9 +68,11 @@ export function usePosts(load: (before: number | undefined, limit: number) => Pr
     }
     void read(true)
     const timer = window.setInterval(() => void read(false), REFRESH_MS)
+    const soon = attempt > 0 ? SOON_MS.map((ms) => window.setTimeout(() => void read(false), ms)) : []
     return () => {
       current = false
       window.clearInterval(timer)
+      soon.forEach((look) => window.clearTimeout(look))
     }
   }, [key, attempt])
 
@@ -90,7 +94,11 @@ export function usePosts(load: (before: number | undefined, limit: number) => Pr
     if (items !== null) kept.set(key, { items, cursor })
   }, [key, items, cursor])
 
-  if (error !== null && items === null) return { status: "error", error, retry: () => setAttempt((n) => n + 1) }
-  if (items === null) return { status: "loading" }
-  return { status: "ready", items, hasOlder: cursor !== null, showOlder, older, refresh: () => setAttempt((n) => n + 1) }
+  const again = useCallback(() => setAttempt((n) => n + 1), [])
+  // The same object until something changes, so every page that shows the posts redraws only then.
+  return useMemo<Posts>(() => {
+    if (error !== null && items === null) return { status: "error", error, retry: again }
+    if (items === null) return { status: "loading" }
+    return { status: "ready", items, hasOlder: cursor !== null, showOlder, older, refresh: again }
+  }, [error, items, cursor, showOlder, older, again])
 }

@@ -1,4 +1,4 @@
-import type { Candle, RangeId, RangeSpec } from "@/components/arc/blocks/market-terminal/market-terminal-data"
+import type { Candle, RangeSpec } from "@/components/arc/blocks/market-terminal/market-terminal-data"
 import type { DailyBar, DailyRange } from "../../../shared/contract"
 
 /** The ranges the chart offers, with the bars each shows by default; the fifty before it only warm the averages and give panning somewhere to go. */
@@ -7,8 +7,6 @@ export const STOCK_RANGES: { value: DailyRange; spec: RangeSpec }[] = [
   { value: "six_months", spec: { id: "6M", label: "6M", interval: "daily", count: 126, warm: 50, minutes: 0 } },
   { value: "year", spec: { id: "1Y", label: "1Y", interval: "daily", count: 252, warm: 50, minutes: 0 } },
 ]
-
-export const rangeOf = (id: RangeId) => STOCK_RANGES.find((r) => r.spec.id === id)!
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 

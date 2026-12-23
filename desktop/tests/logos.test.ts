@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, utimesSync } from "node:
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { LogoCache, logoUrl } from "../electron/main/logos"
+import { LogoCache, isWord, logoUrl } from "../electron/main/logos"
 
 // A real 1x1 PNG.
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64")
@@ -72,6 +72,19 @@ describe("LogoCache", () => {
     const hit = await cache.respond("ct-logo://f")
     expect([hit.status, hit.headers.get("content-type")]).toEqual([200, "image/png"])
     expect((await cache.respond("ct-logo://zzzz")).status).toBe(404)
+  })
+
+  it("leaves a logo that is a word to the page's letter tile", async () => {
+    // A black square with one white bar on it, as wide and as high as given.
+    const bar = (wide: number, high: number, back = 255) => {
+      const data = new Uint8Array(100 * 100 * 4)
+      for (let y = 0; y < 100; y++) for (let x = 0; x < 100; x++) data.set(x >= 5 && x < 5 + wide && y >= 40 && y < 40 + high ? [255, 255, 255, 255] : [0, 0, 0, back], (y * 100 + x) * 4)
+      return { width: 100, height: 100, data }
+    }
+    // Direxion's is 100 by 26 and Micron's, the widest that reads, 78 by 41.
+    expect([isWord(bar(90, 26)), isWord(bar(78, 41)), isWord(bar(90, 26, 0)), isWord(bar(0, 0))]).toEqual([true, false, true, false])
+    const at = (wide: number) => new LogoCache(dir, async () => reply(true), Date.now, () => bar(wide, 26)).respond("ct-logo://soxl")
+    expect([(await at(90)).status, (await at(40)).status]).toEqual([404, 200])
   })
 
   it("keeps an old miss's age from the file, so a restart does not forget it", async () => {

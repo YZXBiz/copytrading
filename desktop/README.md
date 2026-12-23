@@ -19,9 +19,9 @@ tests/                  vitest; a fake engine process in tests/fake-engine.cjs
 ## Add a screen
 
 1. Add its id to `SCREEN_IDS` in `src/features/shell/route.ts` (skip if it already has one; every screen in the
-   sidebar does). The route is `location.hash`: `#/gurus`, `#/accounts/<id>`.
+   icon strip does). The route is `location.hash`: `#/gurus`, `#/accounts/<id>`.
 2. In `src/features/shell/screens.tsx` replace its `render` with your component. Title and icon come from the same
-   entry; the sidebar and the top bar's title read them. `route.id` is the second segment.
+   entry; the tabs and ⌘K read them. `route.id` is the second segment.
 3. Put the screen in `src/features/<name>/`, named per component (`GuruPage.tsx`). Link with
    `<a href={href("gurus", id)}>` or `navigate("gurus", id)`.
 
@@ -98,7 +98,7 @@ wording in `confirmations.ts` and a case in `tests/api.test.ts`.
 
 ## Engine and safety
 
-Main starts the engine on launch, shows its state in the sidebar footer (`window.copytrading.engine`), and on quit
+Main starts the engine on launch, shows its state in the Copying button at the top right (`window.copytrading.engine`), and on quit
 asks it to stop, then terminates, then kills it, as `ProcessSupervisor.swift` does. Dev and tests use a throwaway
 data folder under `$TMPDIR`; `engine/safety.ts` refuses the owner's `~/Library/Application Support/CopyTrading`.
 Never point an engine at it. Only the built app (`app.isPackaged`) runs on it, through `engine/data-root.ts`;
@@ -154,67 +154,65 @@ assistant panel and the time zone list open that way). Fixtures can also serve a
 ## Settings and the assistant
 
 `src/features/settings/` is Settings (`#/settings/general|agents|backups|logs`; the journal is read by main from the
-engine's log folder, newest 2000 records, `electron/main/journal.ts`). `src/features/assistant/` is the assistant, docked on the
-right of the page and opened by the header's Assistant button or ⌘J. The time zone lives in `src/lib/time-zone.ts` and `format.ts` reads it. A request only the
+engine's log folder, newest 2000 records, `electron/main/journal.ts`). `src/features/assistant/` is the assistant, a panel on the
+right of the page, opened by its icon or ⌘J. The time zone lives in `src/lib/time-zone.ts` and `format.ts` reads it. A request only the
 app can carry out (a setup change) cannot be approved yet: main refuses it, the pages offer Reject only.
 
 An account page opens its sheet from the route, so a capture can show one: `#/accounts/<id>?open=review|sale|limits`.
 `COPYTRADING_FIXTURE_SCENE=attention` serves the states the captured account never had (a stopped account, a holdings
-mismatch). `calls` puts six calls waiting for the owner on the page, `quiet` none; `busy` adds a dozen posts to Nov 3 and `empty` serves no posts at all (Activity and the guru page). `COPYTRADING_CAPTURE_SIZE=1280x860` captures a window
+mismatch). `calls` puts six calls waiting for the owner on the page, `quiet` none; `busy` adds a dozen posts to Nov 3 and `empty` serves no posts at all (Calls and the guru page). `COPYTRADING_CAPTURE_SIZE=1280x860` captures a window
 of that size instead of one tall page. Capture waits until no region is still loading before it saves.
 
 ## Theme and window
 
 The desk opens dark. Settings > General has Dark, Light and System (`getTheme` / `setTheme`, saved in `preferences.json`).
-Main sets `nativeTheme.themeSource` from it before the window exists, so the page's `prefers-color-scheme` and macOS
-vibrancy are right at first paint; `src/main.tsx` only follows that media query. The window has a hidden title bar
-(`hiddenInset`, traffic lights inset in the sidebar), a `sidebar` vibrancy material and a transparent background: `body`
-is transparent so the sidebar shows the desktop through its `--sidebar` fill, and the page paints `--background` itself. A capture
-renders offscreen, where there is no desktop, so it paints `--window` instead. The top bar and the strip above the
-sidebar logo are drag areas; anything pressable inside is `no-drag` (one rule in `index.css`). The window is at
-least 980×640.
+Main sets `nativeTheme.themeSource` from it before the window exists, so the page's `prefers-color-scheme` and the window's
+own colour are right at first paint; `src/main.tsx` only follows that media query. The window has a hidden title bar
+(`hiddenInset`), and the tabs share its strip with the traffic lights. The strip is a drag area; anything pressable inside is
+`no-drag` (one rule in `index.css`). The window is at least 980×640.
+
+The frame is in `src/features/shell/`: `TopStrip` (tabs and the Copying button), `Rail` (icons), `SideList` (what the page can be
+about), the page, and beside it either the open call (`features/activity/CallPane`) or the Assistant.
 
 ## Design foundation
 
-`src/components/arc/` holds the shared foundation (`foundation.css`, motion presets) and the pieces built on it: the sidebar
-frame, the ⌘K search, the notice stack and the dialog. `foundation.css` is imported once, in `src/index.css`, inside a
-layer that sits below Tailwind's, so the screens that still use the older components keep their own tokens and sizes
-until they move. `index.css` maps the foundation's semantic names (`--surface`, `--text-secondary`, `--accent`, `--danger`,
-the control tokens) onto the desk's own colours, in dark (the default) and light, with the indigo accent in both; the older
-hover fill that was called `--accent` is `--ui-accent` now. `main.tsx` sets both the `dark` class and `data-theme`. Fonts are
-Geist (`--font-geist`) and Inter (`--font-inter`), bundled with fontsource; the new pieces set Inter on their own roots.
+`src/index.css` holds the app's colours, light in `:root` and dark in `.dark`: the window, the page, bands, four strengths of ink,
+one colour for a call, and one each for a gain and a loss, which are used for nothing else. `src/components/desk/` holds what every
+page is made of: icon buttons that say their name, the raised buttons, the choice track, bands, faces and tiles, the call mark (the
+left half is the call, the right half the copy) and the empty state. Type is the system font in few sizes.
 
-## Rolling numbers
+`src/components/arc/` holds the shared controls and their foundation (`foundation.css`, motion presets), imported once in a layer
+below Tailwind's; `index.css` maps the foundation's names (`--surface`, `--text-secondary`, `--accent`, `--danger`) onto the colours
+above. `main.tsx` sets both the `dark` class and `data-theme`.
 
-The balance, the stat strip and the chart's hover readout are `<RollingNumber>`
-(`src/components/rolling-number.tsx`, NumberFlow): digits roll to a new value, in the direction it moved, and the first
-render and Reduce Motion show the number at once. It formats with the `*_OPTIONS` in `balance-panel/format.ts`, the same
-ones the text formatters use. To watch it, build with `npx electron-vite build --mode tick` and set
-`COPYTRADING_FIXTURE_TICK=1` (with `COPYTRADING_FIXTURES=1`): every accounts read moves the balance. A normal build has no
-tick. `COPYTRADING_CAPTURE_FRAMES=<n>` saves n frames in a row after the capture script (`node scripts/capture.mjs account-roll`).
+## Figures that change
+
+The balance rolls to a new value; the first render and Reduce Motion show the number at once. To watch it, build with
+`npx electron-vite build --mode tick` and set `COPYTRADING_FIXTURE_TICK=1` (with `COPYTRADING_FIXTURES=1`): every accounts read moves
+the balance. A normal build has no tick. `COPYTRADING_CAPTURE_FRAMES=<n>` saves n frames in a row after the capture script
+(`node scripts/capture.mjs account-roll`).
 
 ## Live prices, the fill toast and logos
 
-- **Live prices.** The account page's Positions ask for each held stock's quote through the account's read keys
-  (`getQuote`) every 5 s while the window is visible, and stop while it is hidden (`src/lib/visible-interval.ts`,
-  `features/live/`). The price rolls, the row's value and gain are recomputed from it, and the row flashes green or red
-  for under 600 ms (`TickFlash`, opacity only; none with Reduce Motion). A quote older than two minutes is not live.
-  `COPYTRADING_FIXTURE_TICK=1` in a tick build also moves the fixture quote (`node scripts/capture.mjs account-live-tick`).
-- **Sparklines.** Each Positions row shows a 1-day line from `getBars`: the five-minute IEX
+- **Live prices.** Every place that shows a held stock reads one set of prices (`features/live/use-live-prices.ts`), so the list,
+  the holdings and the pane agree. Each stock is asked for once every 5 s, through the account's read keys (`getQuote`), while the
+  window is visible. A quote older than two minutes is not live, and the last live price stands.
+  `COPYTRADING_FIXTURE_TICK=1` in a tick build also moves the fixture quote.
+- **Sparklines.** Each holding shows a 1-day line from `getBars`: the five-minute IEX
   bars of the stock's latest session (Alpaca, through the account's read keys; the engine caches each symbol for 60 s),
   asked once for all held stocks every minute while the window is visible (`features/account/use-bars.ts`). The line is
   the gain color when the session closed at or above its first open, the loss color below it; a stock with no bars shows
   no line. The fixtures serve real SOXL and SOXS bars of Nov 4 (`electron/main/fixtures/bars.json`).
 - **Guru performance.** A guru's page opens with what their copied sales made (`getGuruPerformance`): the
-  cumulative realized line, realized, unrealized, win rate, best and worst call, or "No closed trades yet". The engine
+  cumulative realized line against break-even, winning sales, and the best and worst call, or "Nothing sold yet". The engine
   reads it from the account's ledger and journal, replaying each sell through the ledger's own lot reduction; a sale it
   cannot match to its buys is counted as unmatched and left out. The captured account has no sales, so
   `COPYTRADING_FIXTURE_SCENE=performance` serves synthetic figures for the capture (`node scripts/capture.mjs guru-performance`).
 - **Fill toast.** The alert monitor's fill notes also go to the page as `engine:fill`; `FillToasts` shows a stacked notice (newest in front, spread open under the pointer, View opens the account).
   The macOS banner shows only when no window is focused.
-- **Logos.** `<SymbolLogo>` shows `ct-logo://<SYMBOL>` (`electron/main/logos.ts`): main fetches
+- **Logos.** `<SymbolMark>` shows `ct-logo://<SYMBOL>` (`electron/main/logos.ts`): main fetches
   `assets.parqet.com/logos/symbol/<SYMBOL>?format=png` once, keeps it in `<userData>/logos/`, and asks again for a ticker
-  Parqet lacks no sooner than a day later. Only the ticker is sent. A miss is a 404 and the page shows a letter tile;
+  Parqet lacks no sooner than a day later. Only the ticker is sent. A miss, or a logo that is a word too small to read, is a 404 and the page shows a letter tile;
   fixture mode never reaches the network, so its captures show letter tiles.
 
 ## Pictures

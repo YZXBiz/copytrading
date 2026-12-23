@@ -5,7 +5,7 @@ import { Button } from "@/components/arc/button/button"
 import { Tooltip } from "@/components/arc/tooltip/tooltip"
 import type { Loaded } from "@/lib/use-result"
 import styles from "./account.module.css"
-import { accountCopying, copyingRuns, resumeBlocked } from "./copying"
+import { accountCopying, copyingRuns, isWarning, resumeBlocked } from "./copying"
 
 type Status = Loaded<TradingStatus> & { retry: () => void }
 
@@ -47,25 +47,28 @@ export function ControlButton({ control }: { control: AccountControl }) {
   const { copying, runs, pending, blocked, status } = control
   return copying ? (
     <Tooltip content="No new buys in this account. Sells of what it holds still follow the guru." side="bottom">
-      <Button type="button" loading={pending} onClick={() => control.control("pause")}>
+      <Button type="button" size="sm" variant="secondary" loading={pending} onClick={() => control.control("pause")}>
         Pause buys
       </Button>
     </Tooltip>
   ) : (
     <Tooltip content={runs ? "Copy the guru's new buys into this account again." : "Start copying for every account in your saved setup."} side="bottom">
-      <Button type="button" loading={pending} disabled={blocked !== null || status.status !== "ready"} onClick={() => control.control("resume")}>
+      <Button type="button" size="sm" loading={pending} disabled={blocked !== null || status.status !== "ready"} onClick={() => control.control("resume")}>
         {runs ? "Resume buys" : "Start copying"}
       </Button>
     </Tooltip>
   )
 }
 
-/** Why the button is off, a state that did not load, a command that failed, and that the limits were just saved. */
+/** What to know about its state, why the button is off, a state that did not load, a command that failed, and that the limits were just saved. */
 export function ControlNotes({ control, saved }: { control: AccountControl; saved: boolean }) {
-  const { blocked, error, status } = control
-  if (!blocked && !error && !saved && status.status !== "error") return null
+  const { blocked, error, state, status } = control
+  // Why it stopped is in the notice below, with what to do about it.
+  const about = state.detail && state.word !== "stopped" && (isWarning(state) || !state.warns) ? `${state.detail}.` : null
+  if (!about && !blocked && !error && !saved && status.status !== "error") return null
   return (
-    <div className={styles.notes}>
+    <>
+      {about && <p className={styles.note}>{about}</p>}
       {blocked && <p className={styles.note}>{blocked}</p>}
       {status.status === "error" && (
         <p role="alert" className={styles.noteDanger}>
@@ -85,6 +88,6 @@ export function ControlNotes({ control, saved }: { control: AccountControl; save
           <Badge tone="success">Saved for the next order</Badge>
         </span>
       )}
-    </div>
+    </>
   )
 }

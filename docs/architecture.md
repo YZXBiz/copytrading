@@ -52,16 +52,14 @@ Restore uses isolated operational generations, manifest/schema checks, a durable
 
 | Place | Holds |
 | --- | --- |
-| Today | Today's change across accounts, intraday equity, what happened today, limit usage |
-| Activity | Every post as a timeline; the inspector shows the message, what it was understood as, and each account's orders |
-| People | Each guru you copy: their latest call, how their recent calls went, and which accounts copy them; gurus are added and edited here |
-| Accounts | Balance, positions, limits, entries and recovery controls, account events; each position opens into the posts that bought it, and any lot can be sold; broker accounts are added here |
-| Connections | Discord, the interpreter (any of 14 model services or an OpenAI-compatible address, its model, and key), and alerts |
+| Accounts | Balance and its history with each trade on the line, how much of each limit is used, and holdings; each opens the stock's page, where any lot can be sold |
+| Calls | Every post by day, the ones waiting for the owner first, with what came of each; the open call is a conversation beside every page: the post, how it was read, what each account did, and the answer when it waits |
+| Gurus | Each guru you copy: what sales on their calls made, their best and worst call, and their calls |
+| Settings (⌘,) | Connections (Discord, the interpreter, broker accounts, gurus, alerts), General, Agent access, Backups, Logs, Old records |
 | Getting Started | The setup guide, with a checklist that ticks itself as the setup fills in |
-| Diagnostics | The engine's private log: captures, model requests and replies, trading outcomes, problems |
-| Settings (⌘,) | A page with its own sidebar: General, Appearance, Updates, Engine, Agent Access, Backups, Logs |
+| Assistant (⌘J) | Answers from the real posts and accounts, beside any page |
 
-The whole setup is edited in Connections, in five numbered steps (Discord, interpreter, broker accounts, gurus, alerts), and waits there in one draft; People and Accounts show only what is saved. One Start Copying at the foot of Connections checks the draft against every service, then saves it and starts copying.
+The whole setup is edited in Connections, in five numbered steps (Discord, interpreter, broker accounts, gurus, alerts), and waits there in one draft; Gurus and Accounts show only what is saved. One Start Copying at the foot of Connections checks the draft against every service, then saves it and starts copying.
 
-Toolbar on every screen: Paper or Live, a freshness indicator (press to refresh, ⌘R), Start / Pause Copying, Lock. ⌘1–⌘6 jump between screens.
+The window is a strip of tabs over an icon strip, a list, the page and the pane. The Copying button at the top right pauses and starts copying. ⌘1–⌘4 jump between screens, ⌘K searches.
 The menu bar extra shows today's change and pauses or starts copying.

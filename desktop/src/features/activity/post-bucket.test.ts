@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { SourceActivity } from "../../../shared/contract"
-import { bucketOf, dayKey, daySummary, shiftDay, skipReasonsOf } from "./post-bucket"
+import { bucketOf, dayKey, daySummary } from "./post-bucket"
 
 const NOW = new Date("2026-11-04T19:00:00Z")
 const ZONE = "America/New_York"
@@ -24,12 +24,8 @@ describe("bucketOf", () => {
     expect(bucketOf(held, new Date("2026-11-06T19:00:00Z"))).toBe("skipped")
   })
 
-  it("counts a call the owner skipped as skipped, not waiting, in every count", () => {
+  it("counts a call the owner skipped as skipped, not waiting", () => {
     expect(bucketOf(held, NOW, true)).toBe("skipped")
-    const other = { ...held, sequence: 15 }
-    const skipped = (p: SourceActivity) => p.sequence === held.sequence
-    expect(daySummary([held, other], "2026-11-04", ZONE, NOW, skipped).waiting?.text).toBe("1 call is waiting for you")
-    expect(daySummary([held], "2026-11-04", ZONE, NOW, skipped).waiting).toBeNull()
   })
 })
 
@@ -37,7 +33,6 @@ describe("days", () => {
   it("reads the day in the zone given", () => {
     expect(dayKey(new Date("2026-11-05T02:00:00Z"), ZONE)).toBe("2026-11-04")
     expect(dayKey(new Date("2026-11-05T02:00:00Z"), "UTC")).toBe("2026-11-05")
-    expect(shiftDay("2026-11-01", -1)).toBe("2026-10-31")
   })
 })
 
@@ -46,58 +41,33 @@ describe("daySummary", () => {
   const bought = post({ sequence: 10, destinations: [dest({ orders: [fill({ filled_quantity: "2", average_fill_price: "49.97" })] })] })
   const partlySold = post({ sequence: 11, destinations: [dest({ orders: [fill({ side: "sell", status: "partially_filled", quantity: "10", filled_quantity: "4", average_fill_price: "13.30" })] })] })
   const ownSale = post({ sequence: 12, destinations: [dest({ orders: [fill({ client_id: "lotsale-1", side: "sell" })] })] })
-  const otherDay = post({ sequence: 13, source_at: "2026-11-03T15:00:00Z", destinations: [dest({ orders: [fill({})] })] })
-  const paperOnly = (p: SourceActivity): SourceActivity => ({ ...p, destinations: p.destinations.map((d) => ({ ...d, environment: "paper" })) })
-  // A setup of paper accounts only, unless a test says otherwise: the day reads with no label.
-  const day = (posts: SourceActivity[], now = NOW) => daySummary(posts.map(paperOnly), "2026-11-04", ZONE, now, undefined, ["paper"])
+  const real = post({ sequence: 16, destinations: [dest({ account_id: "real", environment: "live", orders: [fill({ filled_quantity: "5", average_fill_price: "50" })] })] })
+  const paper = (p: SourceActivity): SourceActivity => ({ ...p, destinations: p.destinations.map((d) => ({ ...d, environment: "paper" })) })
 
-  it("says the day's buys and sells by what filled, and the calls that wait", () => {
-    expect(day([bought, partlySold, ownSale, otherDay, cancelled, held])).toEqual({
-      trades: "Bought $99.94 in 1 order, sold $53.20 in 1 order.",
-      waiting: { text: "1 call is waiting for you", accountId: "a" },
-    })
+  it("adds up what filled on each side, and leaves out the owner's own later sale", () => {
+    expect(daySummary([bought, partlySold, ownSale, cancelled, held].map(paper), ["paper"])).toBe("Bought $99.94, sold $53.20")
+    expect(daySummary([bought, { ...bought, sequence: 14 }].map(paper), ["paper"])).toBe("Bought $199.88")
+    expect(daySummary([paper(partlySold)], ["paper"])).toBe("Sold $53.20")
   })
 
-  it("counts orders and calls in the plural, and one side alone", () => {
-    const more = day([bought, { ...bought, sequence: 14 }, held, { ...held, sequence: 15 }])
-    expect(more.trades).toBe("Bought $199.88 in 2 orders.")
-    expect(more.waiting?.text).toBe("2 calls are waiting for you")
-    expect(day([partlySold]).trades).toBe("Sold $53.20 in 1 order.")
-  })
-
-  it("keeps real money apart from paper, real money first, when the day has fills in both", () => {
-    const paper = paperOnly
-    const real = post({ sequence: 16, destinations: [dest({ account_id: "real", environment: "live", orders: [fill({ filled_quantity: "5", average_fill_price: "50" })] })] })
-    const mixed = (posts: SourceActivity[]) => daySummary(posts, "2026-11-04", ZONE, NOW, undefined, ["paper", "live"])
-    expect(mixed([paper(bought), paper(partlySold), real]).trades).toBe("Real money: bought $250.00 in 1 order. Paper: bought $99.94 in 1 order, sold $53.20 in 1 order.")
-    // One post copied into both accounts is still two kinds of money.
-    const both = post({ sequence: 17, destinations: [...paper(bought).destinations, ...real.destinations, ...real.destinations] })
-    expect(mixed([both]).trades).toBe("Real money: bought $500.00 in 2 orders. Paper: bought $99.94 in 1 order.")
+  it("keeps real money apart from paper, real money first, even in one post", () => {
+    expect(daySummary([paper(bought), paper(partlySold), real], ["paper", "live"])).toBe("Real money: bought $250.00. Paper: bought $99.94, sold $53.20")
+    const both = post({ sequence: 17, destinations: [...paper(bought).destinations, ...real.destinations] })
+    expect(daySummary([both], ["paper", "live"])).toBe("Real money: bought $250.00. Paper: bought $99.94")
+    expect(daySummary([both], ["paper", "live"], "real")).toBe("Real money: bought $250.00")
   })
 
   it("drops the label only when every account of the setup is the one kind that filled", () => {
-    const real = post({ sequence: 16, destinations: [dest({ environment: "live", orders: [fill({ filled_quantity: "5", average_fill_price: "50" })] })] })
-    const at = (posts: SourceActivity[], setup: ("live" | "paper")[] | null) => daySummary(posts, "2026-11-04", ZONE, NOW, undefined, setup).trades
-    expect(at([real], ["live"])).toBe("Bought $250.00 in 1 order.")
-    expect(at([paperOnly(bought)], ["paper", "paper"])).toBe("Bought $99.94 in 1 order.")
-    // A setup with a live account: paper money says it is paper, and real money says it is real.
-    expect(at([paperOnly(bought)], ["paper", "live"])).toBe("Paper: bought $99.94 in 1 order.")
-    expect(at([real], ["paper", "live"])).toBe("Real money: bought $250.00 in 1 order.")
+    expect(daySummary([real], ["live"])).toBe("Bought $250.00")
+    expect(daySummary([paper(bought)], ["paper", "live"])).toBe("Paper: bought $99.94")
     // Before the accounts are read, nothing is assumed.
-    expect(at([paperOnly(bought)], null)).toBe("Paper: bought $99.94 in 1 order.")
+    expect(daySummary([paper(bought)], [])).toBe("Paper: bought $99.94")
     // A fill whose account is not on record as live or paper is never counted as paper, nor left unlabelled.
-    expect(at([real, bought], ["live"])).toBe("Real money: bought $250.00 in 1 order. Account type unknown: bought $99.94 in 1 order.")
-    expect(at([bought], ["paper"])).toBe("Account type unknown: bought $99.94 in 1 order.")
+    expect(daySummary([real, bought], ["live"])).toBe("Real money: bought $250.00. Account type unknown: bought $99.94")
+    expect(daySummary([bought], ["paper"])).toBe("Account type unknown: bought $99.94")
   })
 
-  it("says nothing traded, and stops counting a call once its trading day is over", () => {
-    expect(day([chat, refused, cancelled, held], new Date("2026-11-06T19:00:00Z"))).toEqual({ trades: "Nothing was bought or sold.", waiting: null })
-  })
-})
-
-describe("skipReasonsOf", () => {
-  it("names why a post was skipped, or that it was not copied", () => {
-    expect(skipReasonsOf(refused)).toEqual(["The post gave no price"])
-    expect(skipReasonsOf(cancelled)).toEqual(["Not copied"])
+  it("says nothing when nothing traded", () => {
+    expect(daySummary([chat, refused, cancelled, held], ["paper"])).toBeNull()
   })
 })

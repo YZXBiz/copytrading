@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest"
-import type { DestinationActivity, OrderActivity, PostReading, SourceActivity } from "../../../shared/contract"
-import { guruAccountOutcomes } from "../gurus/model"
-import { bucketOf, skipReasonsOf } from "./post-bucket"
+import type { DestinationActivity, OrderActivity, SourceActivity } from "../../../shared/contract"
+import { bucketOf } from "./post-bucket"
 import { cardOutcome, orderOutcome } from "./outcome"
-import { callHeadline, headline, readAsLine } from "./reading"
+import { callHeadline, headline } from "./reading"
 
 const NOW = new Date("2026-11-04T19:00:00Z")
 const stock = { ticker: "TQQQ", words: "tqqq" }
@@ -53,8 +52,6 @@ describe("a stop post", () => {
     expect(callHeadline(named)).toEqual({ title: "Stop TQQQ at $50.95", detail: "Sells the TQQQ bought at $49.50 if the price falls to it" })
     expect(callHeadline({ ...named, protects: { kind: "not_said" } }).detail).toBe("Sells every TQQQ share CopyTrading holds if the price falls to it")
     expect(callHeadline({ ...named, protects: { kind: "alongside", call: 0 } }).detail).toBe("Sells the buy in this post if the price falls to it")
-    const reading: PostReading = { kind: "trade_made", summary: "A stop", calls: [named] }
-    expect(readAsLine({ ...placed, reading })).toBe("Stop TQQQ at $50.95")
   })
 
   it("counts as traded once its order is placed, reading Stop placed until it fills", () => {
@@ -62,7 +59,6 @@ describe("a stop post", () => {
     expect(bucketOf(filled, NOW)).toBe("traded")
     expect(cardOutcome(placed, NOW)).toMatchObject({ title: "Stop placed", tone: "positive" })
     expect(cardOutcome(filled, NOW)).toMatchObject({ title: "Traded", tone: "positive" })
-    expect(guruAccountOutcomes(placed, NOW)[0]).toMatchObject({ kind: "traded" })
   })
 
   it("words each state of the order", () => {
@@ -74,8 +70,6 @@ describe("a stop post", () => {
     expect(bucketOf(off, NOW)).toBe("skipped")
     expect(cardOutcome(off, NOW).title).toBe("Skipped")
     expect(cardOutcome(off, NOW).accounts[0]!.results[0]).toMatchObject({ headline: "Stop TQQQ at $50.95 not placed", note: "Following the guru's stops is off" })
-    expect(skipReasonsOf(off)).toEqual(["Following the guru's stops is off"])
-    expect(guruAccountOutcomes(off, NOW)[0]).toMatchObject({ kind: "notTraded" })
   })
 
   it("is not held for the owner, so nothing in it is waiting", () => {

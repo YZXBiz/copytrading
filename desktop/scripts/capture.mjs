@@ -22,7 +22,13 @@ const click = (selector, text, ms = 800) =>
 const settings = (page, extra = {}) => ({ ...fixtures, COPYTRADING_CAPTURE_HASH: `#/settings/${page}`, ...extra })
 // Base UI opens a combobox on a full press, not on a bare click event.
 const openTimeZones = `(() => { const t = document.querySelector('[data-slot="input-group-button"]'); for (const type of ["pointerdown", "mousedown", "pointerup", "mouseup", "click"]) t.dispatchEvent(new MouseEvent(type, { bubbles: true, button: 0 })) })()`
-const askAssistant = `(async () => { await ${click("button", "Assistant", 1500)}; const s = [...document.querySelectorAll("button")].find((e) => e.textContent.includes("What's in my paper account?")); s.click(); await new Promise((r) => setTimeout(r, 3000)) })()`
+
+// A page script that presses keys one after the other, half a second apart, then waits. The app's own menu holds ⌘1 to ⌘4, out of a page's reach.
+const press = (...keys) =>
+  `(async () => { for (const key of ${JSON.stringify(keys)}) { document.body.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true })); await new Promise((r) => setTimeout(r, 500)) } await new Promise((r) => setTimeout(r, 1200)) })()`
+const openAssistant = `(async () => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "j", metaKey: true, bubbles: true })); await new Promise((r) => setTimeout(r, 1200)) })()`
+
+const askAssistant = `(async () => { await ${openAssistant}; const s = [...document.querySelectorAll("button")].find((e) => e.textContent.includes("What's in my paper account?")); s.click(); await new Promise((r) => setTimeout(r, 3000)) })()`
 
 // ⌘K opens the search; its posts need a moment to load.
 const pressSearch = `window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", metaKey: true, bubbles: true })); await new Promise((r) => setTimeout(r, 1500))`
@@ -61,7 +67,7 @@ function setupCaptures() {
       {
         ...fixture("#/settings/connections", "none", "paused"),
         COPYTRADING_CAPTURE_SIZE: size,
-        COPYTRADING_CAPTURE_SCRIPT: `(async () => { const r = document.querySelector('[role="region"]'); r.scrollTop = r.scrollHeight; await new Promise((x) => setTimeout(x, 700)) })()`,
+        COPYTRADING_CAPTURE_SCRIPT: `(async () => { const r = document.querySelector("main h1").closest("header").nextElementSibling; r.scrollTop = r.scrollHeight; await new Promise((x) => setTimeout(x, 700)) })()`,
       },
     ]),
     ["footer-degraded", fixture("#/accounts/zhap-account-2", "saved", "degraded")],
@@ -90,20 +96,7 @@ for (const [name, env] of [
       COPYTRADING_CAPTURE_FRAMES: "3",
       COPYTRADING_CAPTURE_SIZE: "1280x860",
       COPYTRADING_CAPTURE_HASH: "#/accounts/zhap-account-2",
-      COPYTRADING_CAPTURE_SCRIPT: `(async () => { const read = () => document.querySelector("main [data-rolling] > [aria-label]").getAttribute("aria-label"); const before = read(); for (let i = 0; i < 300 && read() === before; i++) await new Promise((r) => setTimeout(r, 40)) })()`,
-    },
-  ],
-  // A held row's live price ticking: needs the same tick build. Waits for the first held row's gain to change (a read every 5 s),
-  // then saves frames while its row flashes and the digits roll.
-  [
-    "account-live-tick",
-    {
-      ...fixtures,
-      COPYTRADING_FIXTURE_TICK: "1",
-      COPYTRADING_CAPTURE_FRAMES: "3",
-      COPYTRADING_CAPTURE_SIZE: "1280x1500",
-      COPYTRADING_CAPTURE_HASH: "#/accounts/zhap-account-2",
-      COPYTRADING_CAPTURE_SCRIPT: `(async () => { const read = () => [...document.querySelectorAll("ul li")].find((e) => e.innerText.includes(" shares"))?.querySelector("[data-rolling] > [aria-label]")?.getAttribute("aria-label"); await new Promise((r) => setTimeout(r, 1500)); const before = read(); for (let i = 0; i < 400 && read() === before; i++) await new Promise((r) => setTimeout(r, 40)) })()`,
+      COPYTRADING_CAPTURE_SCRIPT: `(async () => { const read = () => document.querySelector('main [aria-live="polite"]').textContent; const before = read(); for (let i = 0; i < 300 && read() === before; i++) await new Promise((r) => setTimeout(r, 40)) })()`,
     },
   ],
   // The guru's stops (docs/adr/0015): the switch off (the default) and on in the account's limits, a holding with a stop on the account page
@@ -141,29 +134,20 @@ for (const [name, env] of [
   ["account-paused", { ...fixtures, COPYTRADING_FIXTURE_TRADING: "paused", COPYTRADING_CAPTURE_SIZE: "1280x860", COPYTRADING_CAPTURE_HASH: "#/accounts/zhap-account-2" }],
   // Copying runs with this account's buys paused: the badge reads Sells only and the primary action is Resume buys.
   ["account-buys-paused", { ...fixtures, COPYTRADING_FIXTURE_SCENE: "buys-paused", COPYTRADING_CAPTURE_SIZE: "1280x860", COPYTRADING_CAPTURE_HASH: "#/accounts/zhap-account-2" }],
-  // Pressing Copy on the open waiting call opens the review.
-  ["account-row-review", { ...fixtures, COPYTRADING_CAPTURE_HASH: "#/accounts/zhap-account-2", COPYTRADING_CAPTURE_CLICK: '[id$="-detail"] button' }],
-  // The queue of waiting calls on the account page, in the "reasons" scene (a suggestion, an unclear post, a named buy that never filled,
-  // one that never reached the account, a condition, an approval): the queue, a reason opened, J/K moving, S skipping one, Skip all, and nothing waiting.
+  // Change it, on a call that waits, opens the full sheet.
+  ["call-review", { ...fixtures, COPYTRADING_CAPTURE_HASH: "#/activity", COPYTRADING_CAPTURE_SCRIPT: click("button", "Change it", 1500) }],
+  // One call for each reason a call waits ("reasons": a suggestion, a condition, an approval, a named buy that never filled, one that never
+  // reached the account, an unclear post): the list, J down to each, C sending one (the sample engine says yes) and S skipping one, with its Undo.
   ...["1280x860", "980x860"].flatMap((size) => {
-    const win = { ...fixtures, COPYTRADING_FIXTURE_SCENE: "reasons", COPYTRADING_CAPTURE_SIZE: size, COPYTRADING_CAPTURE_HASH: "#/accounts/zhap-account-2" }
-    const pause = (ms) => `await new Promise((r) => setTimeout(r, ${ms}))`
-    const keydown = (key, target = "document.activeElement") => `${target}.dispatchEvent(new KeyboardEvent("keydown", { key: ${JSON.stringify(key)}, bubbles: true }))`
-    const first = `document.querySelector("[data-trigger]")`
-    // The card leads the page while calls wait, under the header: bring it to the top of the window before anything else.
-    const card = `document.querySelector('[aria-labelledby="posts-title"]').scrollIntoView({ block: "start" }); ${pause(300)}`
-    const script = (steps) => ({ ...win, COPYTRADING_CAPTURE_SCRIPT: `(async () => { ${card}; ${steps} })()` })
+    const win = { ...fixtures, COPYTRADING_FIXTURE_SCENE: "reasons", COPYTRADING_CAPTURE_SIZE: size, COPYTRADING_CAPTURE_HASH: "#/activity" }
     return [
-      [`triage-queue-${size}`, script(pause(300))],
-      [
-        `triage-reason-${size}`,
-        script(`[...document.querySelectorAll("[data-trigger]")].find((e) => e.textContent.includes("AEHR")).click(); ${pause(700)}; document.querySelector('[id$="-detail"] button[aria-expanded]').click(); ${pause(700)}`),
-      ],
-      [`triage-keys-${size}`, script(`${first}.focus(); ${keydown("j")}; ${pause(500)}; ${keydown("j")}; ${pause(700)}`)],
-      [`triage-skip-${size}`, script(`${first}.focus(); ${keydown("s")}; ${pause(900)}`)],
-      [`triage-undo-${size}`, script(`${first}.focus(); ${keydown("s")}; ${pause(600)}; ${keydown("s", "document.querySelector('[data-trigger]')")}; ${pause(600)}; [...document.querySelectorAll("button")].find((e) => e.textContent.startsWith("Undo")).click(); ${pause(900)}`)],
-      [`triage-skipall-${size}`, script(`[...document.querySelectorAll("button")].find((e) => e.textContent.trim() === "Skip all").click(); ${pause(900)}`)],
-      [`triage-none-${size}`, { ...win, COPYTRADING_FIXTURE_SCENE: "quiet", COPYTRADING_CAPTURE_SCRIPT: `(async () => { ${card} })()` }],
+      ...[1, 2, 3, 4, 5].map((n) => [`answer-${n}-${size}`, { ...win, COPYTRADING_CAPTURE_SCRIPT: press(...Array(n).fill("j")) }]),
+      [`answer-sent-${size}`, { ...win, COPYTRADING_CAPTURE_SCRIPT: press("c") }],
+      // The first answer is lost, and pressing again sends the same order, not a second one.
+      [`answer-lost-${size}`, { ...win, COPYTRADING_FIXTURE_STATE: "answer-lost", COPYTRADING_CAPTURE_SCRIPT: press("c") }],
+      [`answer-lost-again-${size}`, { ...win, COPYTRADING_FIXTURE_STATE: "answer-lost", COPYTRADING_CAPTURE_SCRIPT: press("c", "", "", "c") }],
+      [`answer-skipped-${size}`, { ...win, COPYTRADING_CAPTURE_SCRIPT: press("s") }],
+      [`answer-paused-${size}`, { ...win, COPYTRADING_FIXTURE_TRADING: "paused" }],
     ]
   }),
   ["account-attention", { ...fixtures, COPYTRADING_FIXTURE_SCENE: "attention", COPYTRADING_CAPTURE_HASH: "#/accounts/zhap-account-2" }],
@@ -174,22 +158,10 @@ for (const [name, env] of [
   ["activity-skipped", { ...fixtures, COPYTRADING_CAPTURE_HASH: "#/activity/3" }],
   // A day with fills in a live account and a paper one: the money sentence says each apart, real money first.
   ["activity-real-money-1280x860", { ...fixtures, COPYTRADING_FIXTURE_SCENE: "real-money", COPYTRADING_CAPTURE_SIZE: "1280x860", COPYTRADING_CAPTURE_HASH: "#/activity" }],
-  // The waiting call (9) skipped from its sheet: Activity stops counting it as waiting and its row reads Skipped.
-  [
-    "activity-call-skipped-1280x1500",
-    {
-      ...fixtures,
-      COPYTRADING_CAPTURE_SIZE: "1280x1500",
-      COPYTRADING_CAPTURE_HASH: "#/activity/9",
-      COPYTRADING_CAPTURE_SCRIPT: `(async () => { [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "Skip").click(); await new Promise((r) => setTimeout(r, 1500)) })()`,
-    },
-  ],
-  // The day picker's arrow, pressed once and twice: every count, sentence and post on the page is that day's.
-  ["activity-day-before-1280x860", { ...fixtures, COPYTRADING_CAPTURE_SIZE: "1280x860", COPYTRADING_CAPTURE_HASH: "#/activity", COPYTRADING_CAPTURE_SCRIPT: `(async () => { for (let i = 0; i < 2; i++) { document.querySelector('button[aria-label="Day before"]').click(); await new Promise((r) => setTimeout(r, 700)) } })()` }],
-  ["activity-yesterday-1280x860", { ...fixtures, COPYTRADING_CAPTURE_SIZE: "1280x860", COPYTRADING_CAPTURE_HASH: "#/activity", COPYTRADING_CAPTURE_SCRIPT: `(async () => { document.querySelector('button[aria-label="Day before"]').click(); await new Promise((r) => setTimeout(r, 900)) })()` }],
-  ["activity-needs-you", { ...fixtures, COPYTRADING_CAPTURE_HASH: "#/activity", COPYTRADING_CAPTURE_CLICK: '[aria-label="Filter posts"] button:nth-child(2)' }],
-  // Activity and a guru's page in a 1280×860 window and at the 980-wide minimum, on a day of the captured posts,
-  // a busy day (a dozen more) and an empty one. "post" opens a post, in the pane beside the list or the sheet.
+  // Each tab over the calls.
+  ...["Waiting", "Copied", "Missed", "Market talk"].map((tab) => [`calls-${tab.toLowerCase().replace(" ", "-")}-1280x860`, { ...fixtures, COPYTRADING_CAPTURE_SIZE: "1280x860", COPYTRADING_CAPTURE_HASH: "#/activity", COPYTRADING_CAPTURE_SCRIPT: click('[role="group"] button', tab) }]),
+  // The calls and a guru's page in a 1280×860 window and at the 980-wide minimum, on a day of the captured posts,
+  // a busy day (a dozen more) and an empty one.
   ...["", "busy", "empty"].flatMap((scene) => ["1280x860", "1440x900", "980x860"].map((size) => [scene, size])).flatMap(([scene, size]) => {
     const env = { ...fixtures, COPYTRADING_FIXTURE_SCENE: scene, COPYTRADING_CAPTURE_SIZE: size }
     const name = `${scene || "day"}-${size}`
@@ -200,9 +172,7 @@ for (const [name, env] of [
   }),
   // A guru's page with figures: the empty performance is the default (guru-day-*); this scene serves synthetic figures with a line, a best and a worst call.
   ...["1280x860", "1440x900", "980x860", ""].map((size) => [`guru-performance-${size || "full"}`, { ...fixtures, COPYTRADING_FIXTURE_SCENE: "performance", COPYTRADING_CAPTURE_SIZE: size, COPYTRADING_CAPTURE_HASH: `#/gurus/${zhao}` }]),
-  // A guru's performance card: the empty state is the default (guru-day-*); this scene serves synthetic figures with a line, a best and a worst call.
-  ...["1280x860", "980x860"].map((size) => [`guru-performance-${size}`, { ...fixtures, COPYTRADING_FIXTURE_SCENE: "performance", COPYTRADING_CAPTURE_SIZE: size, COPYTRADING_CAPTURE_HASH: `#/gurus/${zhao}` }]),
-  // The whole page, down to the table.
+  // The whole list of calls.
   ...["", "busy"].map((scene) => [`activity-full-${scene || "day"}`, { ...fixtures, COPYTRADING_FIXTURE_SCENE: scene, COPYTRADING_CAPTURE_SIZE: "1280x1500", COPYTRADING_CAPTURE_HASH: "#/activity" }]),
   ["activity-full-980", { ...fixtures, COPYTRADING_CAPTURE_SIZE: "980x1500", COPYTRADING_CAPTURE_HASH: "#/activity" }],
   // A post's steps in order: 8 a fill, 5 a buy cancelled at the timeout, 3 a skipped sell with its reason, 2 a coin buy held until Start Copying that filled in two parts;
@@ -210,7 +180,7 @@ for (const [name, env] of [
   ...["1280x860", "980x860"].flatMap((size) => {
     const win = { ...fixtures, COPYTRADING_CAPTURE_SIZE: size }
     const step = (name, post, extra = {}) => [`post-steps-${name}-${size}`, { ...win, COPYTRADING_CAPTURE_HASH: `#/activity/${post}`, ...extra }]
-    const scroll = `(async () => { document.querySelector("[aria-labelledby]")?.scrollIntoView(); const t = [...document.querySelectorAll("h3")].find((h) => h.textContent === "Step by step"); t.scrollIntoView({ block: "center" }); await new Promise((r) => setTimeout(r, 600)) })()`
+    const scroll = `(async () => { const t = [...document.querySelectorAll("summary")].find((h) => h.textContent === "Step by step"); t.click(); t.scrollIntoView({ block: "start" }); await new Promise((r) => setTimeout(r, 600)) })()`
     return [
       step("filled", 8, { COPYTRADING_CAPTURE_SCRIPT: scroll }),
       step("timeout", 5, { COPYTRADING_CAPTURE_SCRIPT: scroll }),
@@ -220,30 +190,8 @@ for (const [name, env] of [
       step("stop-filled", 9, { COPYTRADING_FIXTURE_SCENE: "stops", COPYTRADING_CAPTURE_SCRIPT: scroll }),
     ]
   }),
-  // The card of what came in since the owner last looked: they last looked at 2:00 PM on Nov 3 (the fixtures' clock is 9:00 PM), on Activity and, shorter, on the account page.
-  // "dismissed" presses Dismiss; "calls" has six calls waiting; "busy" a dozen fills; nothing new (no card) is every other Activity and account capture.
-  ...["1280x860", "980x860"].flatMap((size) => {
-    const since = { ...fixtures, COPYTRADING_FIXTURE_LAST_LOOKED: "2026-11-03T14:00:00Z", COPYTRADING_CAPTURE_SIZE: size }
-    const dismiss = `(async () => { await new Promise((r) => setTimeout(r, 600)); [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "Dismiss").click(); await new Promise((r) => setTimeout(r, 900)) })()`
-    return [
-      [`catch-up-activity-${size}`, { ...since, COPYTRADING_CAPTURE_HASH: "#/activity" }],
-      [`catch-up-activity-calls-${size}`, { ...since, COPYTRADING_FIXTURE_SCENE: "calls", COPYTRADING_CAPTURE_HASH: "#/activity" }],
-      [`catch-up-activity-busy-${size}`, { ...since, COPYTRADING_FIXTURE_SCENE: "busy", COPYTRADING_CAPTURE_HASH: "#/activity" }],
-      [`catch-up-activity-dismissed-${size}`, { ...since, COPYTRADING_CAPTURE_HASH: "#/activity", COPYTRADING_CAPTURE_SCRIPT: dismiss }],
-      // Each line's arrow opens its post in the drawer; the short card's "See all activity" goes to Activity.
-      [`catch-up-open-post-${size}`, { ...since, COPYTRADING_CAPTURE_HASH: "#/activity", COPYTRADING_CAPTURE_SCRIPT: `(async () => { await new Promise((r) => setTimeout(r, 600)); document.querySelector('button[aria-label^="Open the post"]').click(); await new Promise((r) => setTimeout(r, 1500)) })()` }],
-      // A post that still waits is answered in its drawer: Copy opens the review over it, and is off while copying is paused.
-      [`catch-up-post-copy-${size}`, { ...since, COPYTRADING_CAPTURE_HASH: "#/activity", COPYTRADING_CAPTURE_SCRIPT: `(async () => { await new Promise((r) => setTimeout(r, 600)); document.querySelector('button[aria-label^="Open the post"]').click(); await new Promise((r) => setTimeout(r, 1500)); [...document.querySelectorAll('[role="dialog"] button')].find((b) => b.textContent.trim() === "Copy").click(); await new Promise((r) => setTimeout(r, 1500)) })()` }],
-      [`catch-up-post-paused-${size}`, { ...since, COPYTRADING_FIXTURE_TRADING: "paused", COPYTRADING_CAPTURE_HASH: "#/activity", COPYTRADING_CAPTURE_SCRIPT: `(async () => { await new Promise((r) => setTimeout(r, 600)); document.querySelector('button[aria-label^="Open the post"]').click(); await new Promise((r) => setTimeout(r, 1500)) })()` }],
-      [`catch-up-see-all-${size}`, { ...since, COPYTRADING_CAPTURE_HASH: "#/accounts/zhap-account-2", COPYTRADING_CAPTURE_SCRIPT: `(async () => { await new Promise((r) => setTimeout(r, 600)); [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "See all activity").click(); await new Promise((r) => setTimeout(r, 1500)) })()` }],
-      [`catch-up-account-${size}`, { ...since, COPYTRADING_CAPTURE_HASH: "#/accounts/zhap-account-2" }],
-      [`catch-up-account-dismissed-${size}`, { ...since, COPYTRADING_CAPTURE_HASH: "#/accounts/zhap-account-2", COPYTRADING_CAPTURE_SCRIPT: dismiss }],
-    ]
-  }),
   ["activity-post-1280x860", { ...fixtures, COPYTRADING_CAPTURE_SIZE: "1280x860", COPYTRADING_CAPTURE_HASH: "#/activity/5" }],
   ["activity-post-980x860", { ...fixtures, COPYTRADING_CAPTURE_SIZE: "980x860", COPYTRADING_CAPTURE_HASH: "#/activity/5" }],
-  ["guru-sheet-1280x860", { ...fixtures, COPYTRADING_CAPTURE_SIZE: "1280x860", COPYTRADING_CAPTURE_HASH: `#/gurus/${zhao}`, COPYTRADING_CAPTURE_CLICK: 'button[data-sequence="5"]' }],
-  ["guru-sheet-980x860", { ...fixtures, COPYTRADING_CAPTURE_SIZE: "980x860", COPYTRADING_CAPTURE_HASH: `#/gurus/${zhao}`, COPYTRADING_CAPTURE_CLICK: 'button[data-sequence="5"]' }],
   // The Gurus list for two or more gurus (the fixtures have two), in each size and state it has. "performance" serves distinct figures per guru.
   ...["1280x860", "980x860"].flatMap((size) => [
     [`gurus-${size}`, { ...fixtures, COPYTRADING_FIXTURE_SCENE: "performance", COPYTRADING_CAPTURE_SIZE: size, COPYTRADING_CAPTURE_HASH: "#/gurus" }],
@@ -256,19 +204,7 @@ for (const [name, env] of [
     [`empty-activity-${size}`, { ...fixtures, COPYTRADING_FIXTURE_SCENE: "empty", COPYTRADING_CAPTURE_SIZE: size, COPYTRADING_CAPTURE_HASH: "#/activity" }],
     [`empty-gurus-${size}`, { ...fixtures, COPYTRADING_FIXTURE_SETUP: "none", COPYTRADING_CAPTURE_SIZE: size, COPYTRADING_CAPTURE_HASH: "#/gurus" }],
   ]),
-  // More actions › Stop copying this guru opens the guru's own sheet in Connections; nothing is changed until the sheet says so.
-  [
-    "guru-stop-copying-1280x860",
-    {
-      ...fixtures,
-      COPYTRADING_CAPTURE_SIZE: "1280x860",
-      COPYTRADING_CAPTURE_HASH: `#/gurus/${zhao}`,
-      COPYTRADING_CAPTURE_SCRIPT: `(async () => { const press = (el) => { for (const type of ["pointerdown", "mousedown", "pointerup", "mouseup", "click"]) el.dispatchEvent(new MouseEvent(type, { bubbles: true, button: 0 })) }; press([...document.querySelectorAll("button")].find((b) => b.textContent.trim().startsWith("More actions"))); await new Promise((r) => setTimeout(r, 600)); press([...document.querySelectorAll('[role="menuitem"]')].find((e) => e.textContent.includes("Stop copying"))); await new Promise((r) => setTimeout(r, 1500)) })()`,
-    },
-  ],
   ["guru-page", { ...fixtures, COPYTRADING_CAPTURE_HASH: `#/gurus/${zhao}` }],
-  ["guru-post-sheet-filled", { ...fixtures, COPYTRADING_CAPTURE_HASH: `#/gurus/${zhao}`, COPYTRADING_CAPTURE_CLICK: 'button[data-sequence="8"]' }],
-  ["guru-post-sheet-waiting", { ...fixtures, COPYTRADING_CAPTURE_HASH: `#/gurus/${zhao}`, COPYTRADING_CAPTURE_CLICK: 'button[data-sequence="9"]' }],
   // Settings and tools
   ["settings-general", settings("general")],
   ["settings-general-timezone-open", settings("general", { COPYTRADING_CAPTURE_SCRIPT: openTimeZones })],
@@ -294,7 +230,7 @@ for (const [name, env] of [
   ...["1280x860", "980x860"].flatMap((size) => {
     const win = { ...fixtures, COPYTRADING_CAPTURE_SIZE: size }
     const account = { ...win, COPYTRADING_FIXTURE_SCENE: "records", COPYTRADING_CAPTURE_HASH: "#/accounts/zhap-account-2" }
-    const open = { COPYTRADING_CAPTURE_SCRIPT: click("button", "Assistant") }
+    const open = { COPYTRADING_CAPTURE_SCRIPT: openAssistant }
     return [
       [`frame-${size}`, account],
       [`frame-paused-${size}`, { ...account, COPYTRADING_FIXTURE_TRADING: "paused" }],
@@ -304,16 +240,16 @@ for (const [name, env] of [
       [`assistant-answer-${size}`, { ...account, COPYTRADING_CAPTURE_SCRIPT: askAssistant }],
       [`assistant-error-${size}`, { ...account, COPYTRADING_FIXTURE_STATE: "assistant-error", COPYTRADING_CAPTURE_SCRIPT: askAssistant }],
       [`assistant-nomodel-${size}`, { ...account, COPYTRADING_FIXTURE_SETUP: "none", ...open }],
-      // The rail of a first run (Getting Started listed above Settings), folded to icons, and ⌘K (empty, then with a query).
+      // A first run (Getting Started above Settings), the list hidden, and ⌘K (empty, then with a query).
       [`frame-first-run-${size}`, { ...account, COPYTRADING_FIXTURE_SETUP: "none" }],
-      [`frame-collapsed-${size}`, { ...account, COPYTRADING_CAPTURE_SCRIPT: `(async () => { document.querySelector('button[aria-label="Collapse sidebar"]').click(); await new Promise((r) => setTimeout(r, 600)) })()` }],
+      [`frame-collapsed-${size}`, { ...account, COPYTRADING_CAPTURE_SCRIPT: `(async () => { document.querySelector('button[aria-label="Hide the list"]').click(); await new Promise((r) => setTimeout(r, 600)) })()` }],
       // Three fills arriving together stack as notices; the pointer is not over them, so they rest tucked.
       [`fills-${size}`, { ...account, COPYTRADING_CAPTURE_FILLS: "3", COPYTRADING_CAPTURE_SCRIPT: "new Promise((r) => setTimeout(r, 300))" }],
       [`search-${size}`, { ...account, COPYTRADING_CAPTURE_SCRIPT: `(async () => { ${pressSearch} })()` }],
       [`search-query-${size}`, { ...account, COPYTRADING_CAPTURE_SCRIPT: `(async () => { ${pressSearch}; const input = document.querySelector('input[role="combobox"]'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, "cifr"); input.dispatchEvent(new Event("input", { bubbles: true })); await new Promise((r) => setTimeout(r, 600)) })()` }],
     ]
   }),
-  ["assistant-empty", { ...fixtures, COPYTRADING_CAPTURE_SCRIPT: click("button", "Assistant") }],
+  ["assistant-empty", { ...fixtures, COPYTRADING_CAPTURE_SCRIPT: openAssistant }],
   ["assistant-answer", { ...fixtures, COPYTRADING_CAPTURE_SCRIPT: askAssistant }],
   // Agent access: requests waiting (one the app can approve, one it can only show), the recent log open, nothing waiting, and an
   // approval the app could not finish (the fixtures do not carry approvals, so Approve ends in its error).
@@ -344,17 +280,6 @@ for (const [name, env] of [
       [`connect-interpreter-failed-${size}`, sheet("interpreter", "check-failed")],
       [`connect-account-connected-${size}`, sheet("account:0", "check-ready")],
       [`connect-row-failed-${size}`, { ...fixtures, COPYTRADING_FIXTURE_SETUP: "saved", COPYTRADING_FIXTURE_TRADING: "paused", COPYTRADING_FIXTURE_STATE: "check-failed", COPYTRADING_CAPTURE_SIZE: size, COPYTRADING_CAPTURE_HASH: "#/settings/connections", COPYTRADING_CAPTURE_SCRIPT: `(async () => { document.querySelector('button[aria-label="Connect Discord"]').click(); await new Promise((r) => setTimeout(r, 1200)) })()` }],
-    ]
-  }),
-  // The rail's highlight and labels: the highlight gliding from Accounts to Settings (frames while it moves), the folded rail with the
-  // pointer over its Settings icon (its tip), and the rail while it folds.
-  ...["1280x860", "980x860"].flatMap((size) => {
-    const win = { ...fixtures, COPYTRADING_CAPTURE_SIZE: size, COPYTRADING_CAPTURE_HASH: "#/accounts/zhap-account-2" }
-    const collapse = `document.querySelector('button[aria-label="Collapse sidebar"]').click()`
-    return [
-      [`rail-glide-${size}`, { ...win, COPYTRADING_CAPTURE_FRAMES: "4", COPYTRADING_CAPTURE_GAP: "70", COPYTRADING_CAPTURE_SCRIPT: `(async () => { await ${click("a", "Settings", 0)} })()` }],
-      [`rail-collapsed-tip-${size}`, { ...win, COPYTRADING_CAPTURE_HOVER: "32,783@2", COPYTRADING_CAPTURE_FRAMES: "4", COPYTRADING_CAPTURE_GAP: "300", COPYTRADING_CAPTURE_SCRIPT: `(async () => { ${collapse}; await new Promise((r) => setTimeout(r, 600)) })()` }],
-      [`rail-folding-${size}`, { ...win, COPYTRADING_CAPTURE_FRAMES: "4", COPYTRADING_CAPTURE_GAP: "60", COPYTRADING_CAPTURE_SCRIPT: `(async () => { ${collapse} })()` }],
     ]
   }),
   // Getting Started and Connections

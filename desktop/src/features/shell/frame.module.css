@@ -1,0 +1,48 @@
+/* The window: a strip of tabs over an icon strip, a list, the page, and the pane beside it. The page and the pane are panels; the rest is the window itself. */
+.app { display: flex; height: 100vh; flex-direction: column; overflow: hidden; background: var(--window); color: var(--ink-1); font-size: 14px; line-height: 20px; }
+.body { display: flex; min-height: 0; flex: 1; }
+
+/* The strip: it drags the window, and nothing pressed in it does. */
+.top { display: flex; flex: none; align-items: center; gap: 4px; height: 44px; padding: 0 12px 0 84px; -webkit-app-region: drag; }
+.tabs { display: flex; min-width: 0; gap: 4px; margin: 0 4px 0 8px; }
+.tab { position: relative; display: flex; min-width: 0; align-items: center; border-radius: 8px; color: var(--ink-2); transition: background-color var(--quick); -webkit-app-region: no-drag; }
+.tab:hover { background: var(--hover); }
+.tab[data-on] { background: var(--control); box-shadow: var(--raise); color: var(--ink); }
+.tab > button:first-child { display: flex; min-width: 0; align-items: center; gap: 8px; height: 28px; border: 0; padding: 0 12px; border-radius: inherit; background: none; color: inherit; font: inherit; white-space: nowrap; cursor: default; }
+.tab > button:first-child > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.shut { position: absolute; right: 4px; display: grid; place-items: center; width: 20px; height: 20px; border: 0; padding: 0; border-radius: 50%; background: var(--solid); box-shadow: 0 0 0 1px var(--line); color: var(--ink-2); opacity: 0; cursor: default; transition: opacity var(--quick); }
+.tab:hover .shut, .shut:focus-visible { opacity: 1; }
+.shut:hover { color: var(--ink); }
+.copying { margin-right: 4px; -webkit-app-region: no-drag; }
+
+/* The icon strip */
+.rail { display: flex; flex: none; flex-direction: column; align-items: center; gap: 4px; width: 52px; padding: 4px 0 12px; }
+.rail .go { width: 36px; height: 36px; border-radius: 10px; }
+.rail .go[aria-current="page"] { background: var(--active); color: var(--ink); }
+.waits { position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--call); box-shadow: 0 0 0 2px var(--window); }
+
+/* The list */
+.side { flex: none; width: 232px; min-width: 0; overflow: hidden auto; padding: 4px 8px 16px 0; scrollbar-width: none; }
+.side h2 { height: 32px; margin: 0; padding: 6px 8px; color: var(--ink); font-size: 14px; font-weight: 600; line-height: 20px; }
+.side h3 { overflow: hidden; margin: 20px 0 4px; padding: 0 8px; color: var(--ink-3); font-size: 12px; font-weight: 500; line-height: 16px; text-overflow: ellipsis; white-space: nowrap; }
+.side p { margin: 0; padding: 6px 8px; color: var(--ink-3); }
+.item { display: flex; align-items: center; gap: 8px; width: 100%; height: 32px; border: 0; padding: 0 8px; border-radius: 8px; background: none; color: var(--ink-1); font: inherit; text-align: left; text-decoration: none; white-space: nowrap; cursor: default; }
+.item:hover { background: var(--hover); }
+.item[aria-current], .item[aria-pressed="true"] { background: var(--active); color: var(--ink); }
+.item > svg { width: 18px; color: var(--ink-3); }
+.item > .name { overflow: hidden; flex: 1; text-overflow: ellipsis; }
+.item small { color: var(--ink-3); font-size: 12px; }
+.item[aria-current] small { color: var(--ink-2); }
+.item small[data-direction="up"] { color: var(--up); }
+.item small[data-direction="down"] { color: var(--down); }
+.item > em { width: 8px; height: 8px; margin-right: 4px; border-radius: 50%; background: var(--call); }
+.add { width: 100%; height: 32px; margin: 4px 0 8px; border-radius: 16px; }
+
+/* The page: one panel. A page with its own head and scrolling fills it; any other scrolls as a whole. */
+.middle { display: flex; min-width: 0; flex: 1; flex-direction: column; }
+.main { position: relative; display: flex; min-width: 0; min-height: 0; flex: 1; flex-direction: column; margin: 0 8px 8px 0; border-radius: 12px; background: var(--page); box-shadow: inset 0 0 0 1px var(--line); }
+.main[data-plain] { overflow: auto; padding: 16px 20px 20px; scrollbar-width: thin; }
+
+@media (max-width: 1280px) { .side { width: 208px; } }
+@media (max-width: 1100px) { .side:not([data-keep]) { display: none; } }
+@media (prefers-reduced-motion: reduce) { .tab, .shut { transition: none; } }

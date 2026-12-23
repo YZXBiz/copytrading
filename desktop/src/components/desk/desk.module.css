@@ -1,0 +1,59 @@
+/* The pieces every page of the desk is made of. */
+
+/* An icon that acts: round, and quiet until pointed at. */
+.icon { position: relative; display: grid; flex: none; place-items: center; width: 28px; height: 28px; border: 0; padding: 0; border-radius: 50%; background: none; color: var(--ink-2); cursor: default; transition: background-color var(--quick), color var(--quick); }
+.icon:hover { background: var(--hover); color: var(--ink); }
+.icon:active, .icon[aria-pressed="true"] { background: var(--active); color: var(--ink); }
+.icon:disabled { background: none; color: var(--ink-3); opacity: .5; }
+
+/* A button with words: round, lit from above. `raised` also goes on the shared Button. */
+.raised { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 8px; height: 28px; border: 0; padding: 0 12px; border-radius: 14px; background: var(--control); box-shadow: var(--raise); color: var(--ink-1); font: inherit; font-weight: 500; white-space: nowrap; cursor: default; transition: background-color var(--quick), color var(--quick); }
+.raised:hover:not(:disabled) { background: var(--control-hover); color: var(--ink); }
+.raised:active:not(:disabled) { background: var(--control-press); }
+.raised:disabled { color: var(--ink-3); }
+
+/* A choice: the shared control, without its box, its highlight finished like a button. */
+.track.track { flex: none; border: 0; background: var(--band); }
+.track.track > div { padding: 2px; }
+.track button { border-radius: 14px; color: var(--ink-2); cursor: default; }
+.track.fill { display: flex; }
+.track.fill > div { flex: 1; }
+.track.fill button { flex: 1; padding: 0 4px; }
+.track button > span[aria-hidden] { border: 0; background: var(--thumb, var(--page)); box-shadow: var(--raise); }
+:global(.dark) .track { --thumb: rgb(255 255 255 / .085); }
+.count { color: var(--call); font-size: 12px; }
+:global(html:not(.dark)) .count { color: #b8430b; }
+
+/* A word about what something is, never a colour alone. */
+.chip { display: inline-flex; flex: none; align-items: center; gap: 6px; height: 20px; padding: 0 8px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--line); color: var(--ink-2); font-size: 12px; line-height: 16px; white-space: nowrap; }
+.chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--hue, var(--ink-3)); }
+
+.tile, .face { display: grid; flex: none; place-items: center; font-size: 12px; font-weight: 600; line-height: 1; }
+.tile { background: color-mix(in srgb, var(--hue) 20%, #141414); color: color-mix(in srgb, var(--hue) 70%, #fff); }
+.face { border-radius: 50%; background: #3a2c25; color: #ffd3bd; }
+:global(html:not(.dark)) .tile { background: color-mix(in srgb, var(--hue) 28%, #fff); color: color-mix(in srgb, var(--hue) 38%, #000); }
+:global(html:not(.dark)) .face { background: #fbe2d5; color: #7c3714; }
+
+/* The head of a page: its name or its choices on the left, what it can do on the right. */
+.bar { display: flex; flex: none; align-items: center; gap: 8px; height: 48px; padding: 0 12px 0 16px; }
+.bar h1 { overflow: hidden; margin: 0; font-size: 14px; font-weight: 600; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
+.space { flex: 1; }
+.scroll { min-height: 0; flex: 1; overflow: hidden auto; padding-bottom: 12px; scrollbar-width: thin; border-radius: 0 0 12px 12px; container: list / inline-size; }
+
+/* The band over a group of lines. As a button it folds them. */
+.band { display: flex; align-items: center; gap: 8px; width: calc(100% - 16px); height: 32px; margin: 12px 8px 4px; border: 0; padding: 0 12px 0 8px; border-radius: 8px; background: var(--band); color: var(--ink); font: inherit; font-size: 12px; font-weight: 500; line-height: 16px; text-align: left; cursor: default; }
+.scroll > :first-child > .group:first-child .band { margin-top: 0; }
+button.band:hover { background: var(--hover); }
+.band svg { color: var(--ink-3); transition: transform var(--small); }
+.band[aria-expanded="false"] svg { transform: rotate(-90deg); }
+.band small { color: var(--ink-3); font-size: 12px; }
+.bandNote { overflow: hidden; margin-left: auto; color: var(--ink-3); font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+
+.none { display: grid; align-content: center; justify-items: center; gap: 4px; min-height: 60%; padding: 24px; color: var(--ink-2); text-align: center; }
+.none strong { color: var(--ink); font-weight: 600; }
+.none button { margin-top: 12px; }
+
+.up { color: var(--up); }
+.down { color: var(--down); }
+
+@media (prefers-reduced-motion: reduce) { .icon, .raised, .band svg { transition: none; } }

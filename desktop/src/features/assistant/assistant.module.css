@@ -1,7 +1,6 @@
-.frame { display: flex; min-height: 0; min-width: 0; flex: 1; }
-.page { display: flex; min-width: 0; flex: 1; flex-direction: column; }
-
-
+/* A panel beside the page, with the same edge, corner and head as the call pane. */
+.beside aside { height: calc(100% - 8px); margin-right: 8px; border: 0; border-radius: 12px; background: var(--page); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
+.beside header { min-height: 48px; border-color: var(--hairline); }
 
 .thread { position: relative; display: flex; min-height: 0; flex: 1 1 auto; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
 .threadInner { display: flex; min-height: 100%; flex-direction: column; padding: 16px 16px 24px; }

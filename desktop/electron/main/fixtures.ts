@@ -1,3 +1,4 @@
+import { byHandActs, byHandReads } from "./fixtures/by-hand"
 import type { AccountOverview, Bar, DailyRange, EquityHistory, GuruPerformance, HistoryRange, Result } from "../../shared/contract"
 import type { Api } from "./api"
 import { TIMED_OUT } from "./engine/bridge"
@@ -5,6 +6,7 @@ import { setupActs, setupReads } from "./fixtures-setup"
 import account from "./fixtures/account.json"
 import bars from "./fixtures/bars.json"
 import { dailyBars } from "./fixtures/daily-bars"
+import { priceNow } from "./fixtures/prices"
 import history from "./fixtures/history.json"
 import { peopleReads } from "./fixtures/people"
 import positions from "./fixtures/positions.json"
@@ -40,7 +42,7 @@ const overview: AccountOverview = {
     owned_qty: p.qty,
     broker_qty: attention && p.symbol === "SOXL" ? "10" : p.qty,
     lots: lots[p.symbol]
-      ? [{ lot_id: `lot-${p.symbol}`, guru_id: lots[p.symbol]!.guru, posted_at: POSTED[p.symbol] ?? null, remaining_qty: p.qty, average_price: p.avg_entry_price, bought_at: POSTED[p.symbol] ?? null, unrealized_pl: p.unrealized_pl }]
+      ? [{ lot_id: `lot-${p.symbol}`, guru_id: lots[p.symbol]!.guru, posted_at: POSTED[p.symbol] ?? null, remaining_qty: p.qty, average_price: p.avg_entry_price, bought_at: POSTED[p.symbol] ?? null, unrealized_pl: p.unrealized_pl, buys: [{ posted_at: POSTED[p.symbol] ?? null, remaining_qty: p.qty, guru_price: p.avg_entry_price }] }]
       : [],
     // COPYTRADING_FIXTURE_SCENE=stops: an account that follows the guru's stops, with one resting on its SOXL.
     stops: process.env.COPYTRADING_FIXTURE_SCENE === "stops" && p.symbol === "SOXL" ? [{ stop_price: "44.5", quantity: p.qty, working: true, source_id: "discord:1100000000000000001:1" }] : [],
@@ -176,18 +178,19 @@ const READS: Record<string, (params: Params) => Promise<Result<unknown>>> = {
   ...peopleReads,
   ...settingsReads,
   ...setupReads,
+  ...byHandReads,
   getBars: (params) => ok(Object.fromEntries(((params?.symbols as string[]) ?? []).map((symbol) => [symbol, barsBySymbol[symbol] ?? []]))),
   getDailyBars: (params) => ok(dailyBars(String(params?.symbol), params?.range as DailyRange)),
   getGuruPerformance: (params) => ok(performance(String(params?.guru_id), String(params?.account_id))),
   // A quote from just before the pinned clock, so Market reads live.
   // In a tick build the quote moves up and down on each ask, so a held row's live price can be watched.
-  getQuote: () => {
-    const by = TICKS.length ? [0.35, -0.5, 0.9][quoted++ % 3]! : 0
-    return ok({ feed: "iex", bid: (40.4 + by).toFixed(2), ask: (40.45 + by).toFixed(2), timestamp: "2026-11-03T20:59:30Z" })
+  getQuote: (params) => {
+    const price = priceNow(String(params?.symbol)) + (TICKS.length ? [0.35, -0.5, 0.9][quoted++ % 3]! : 0)
+    return ok({ feed: "iex", bid: (price - 0.02).toFixed(2), ask: (price + 0.02).toFixed(2), timestamp: "2026-11-03T20:59:30Z" })
   },
 }
 
-const ACTS: Record<string, (params: Params) => Promise<Result<unknown>>> = { ...settingsActs, ...setupActs }
+const ACTS: Record<string, (params: Params) => Promise<Result<unknown>>> = { ...settingsActs, ...setupActs, ...byHandActs }
 
 const notCaptured = async (name: string): Promise<Result<never>> => ({ ok: false, error: `${name} is not in the captured fixtures.` })
 
