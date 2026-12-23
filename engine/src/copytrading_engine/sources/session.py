@@ -1,6 +1,7 @@
 """Own one Discord connection, its callbacks, recovery barrier, and shutdown."""
 
 import asyncio
+import contextlib
 import datetime as dt
 import logging
 import sys
@@ -26,6 +27,8 @@ from copytrading_engine.sources.source import (
 )
 
 log = logging.getLogger(__name__)
+
+SUBSCRIPTION_WAIT_SECONDS = 5.0
 
 
 def _allowed_author(message: discord.Message, authors: Set[int] | None) -> bool:
@@ -138,6 +141,17 @@ async def recover_recent_messages(
         log.info("source_recovery_complete channel=%s cursor=%s", channel_id, last_id)
 
 
+async def _sending_posts(client: discord.Client, channels: Set[int]) -> None:
+    """Wait until Discord is asked for the posts of every server read here. The library asks half a
+    second after it is ready, and a large server sends none until then, so one posted between the
+    catch-up and that request would be missed."""
+    guilds = [getattr(client.get_channel(channel_id), "guild", None) for channel_id in channels]
+    with contextlib.suppress(TimeoutError):
+        async with asyncio.timeout(SUBSCRIPTION_WAIT_SECONDS):
+            while not all(guild is None or guild.is_subscribed() for guild in guilds):
+                await asyncio.sleep(0.05)
+
+
 def token_rejected(error: BaseException | None) -> bool:
     """Discord refused the token itself, so trying again cannot help until a new one is pasted."""
     return isinstance(error, discord.LoginFailure)
@@ -248,6 +262,7 @@ class DiscordSession:
         generation = self._pause()
         async with self._publication_lock:
             log.info("Discord connected; subscribed channels=%d", len(self._channels))
+            await _sending_posts(self._client, self._channels)
             await recover_recent_messages(
                 self._client, self._channels, self._box, authors=self._authors
             )

@@ -129,7 +129,9 @@ def _create_session(
     stop: asyncio.Event,
     report_failure: Callable[[str, BaseException | None], None],
 ) -> SourceSession:
-    client = discord.Client()
+    # Nothing here reads a server's members. By default the library collects them before it says it
+    # is ready, and when Discord leaves one request unanswered it never says so.
+    client = discord.Client(chunk_guilds_at_startup=False)
     return DiscordSession(
         client, channels, source, stop, authors=authors, report_failure=report_failure
     )
