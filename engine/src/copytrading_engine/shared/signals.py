@@ -6,11 +6,12 @@ from typing import Literal, Self
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 from pydantic_core import PydanticCustomError
 
-from copytrading_engine.shared.reading import PostReading
+from copytrading_engine.shared.reading import LONGEST_WORDS, PostReading
 from copytrading_engine.shared.route_keys import guru_for_channel
 from copytrading_engine.shared.symbols import SYMBOL_PATTERN
 
-# The highest price a call may carry: a coin's, such as bitcoin's, runs above any stock's.
+# The highest price a call may carry: a coin's, such as bitcoin's, runs above any stock's. A dollar
+# size has the same bound as in the reading; an account's own limits decide what is bought.
 MAX_PRICE = Decimal(10_000_000)
 # Models write 1/6 as 0.16666666666666666; Decimal division gives 28 digits. Same fraction.
 FRACTION_TOLERANCE = Decimal("1e-9")
@@ -49,7 +50,7 @@ class Instruction(BaseModel):
     fraction: Decimal | None = Field(default=None, gt=0, le=1, allow_inf_nan=False)
     # A buy the post sizes in dollars ("$200 of NFLX"): that amount, never more than the account's
     # full position for the guru, instead of a share of the full position.
-    usd_amount: Decimal | None = Field(default=None, gt=0, le=100000, allow_inf_nan=False)
+    usd_amount: Decimal | None = Field(default=None, gt=0, le=MAX_PRICE, allow_inf_nan=False)
     # An exit's share counts from what is left of the buys it sells from, unless the post or the
     # playbook says the original buy (ADR-0010).
     exit_basis: Literal["original_position", "remaining_position"] | None = None
@@ -76,14 +77,14 @@ class Instruction(BaseModel):
 
 
 class Evidence(Instruction):
-    action_evidence: str = Field(min_length=1, max_length=100)
-    symbol_evidence: str = Field(min_length=1, max_length=30)
+    action_evidence: str = Field(min_length=1, max_length=LONGEST_WORDS)
+    symbol_evidence: str = Field(min_length=1, max_length=LONGEST_WORDS)
     # None for a sell at the market: there is no price to cite. "At market" words, when the post
     # has them, are in the reading.
-    price_evidence: str | None = Field(min_length=1, max_length=30)
-    entry_evidence: str | None = Field(default=None, max_length=30)
-    fraction_evidence: str | None = Field(default=None, max_length=30)
-    usd_amount_evidence: str | None = Field(default=None, max_length=30)
+    price_evidence: str | None = Field(min_length=1, max_length=LONGEST_WORDS)
+    entry_evidence: str | None = Field(default=None, max_length=LONGEST_WORDS)
+    fraction_evidence: str | None = Field(default=None, max_length=LONGEST_WORDS)
+    usd_amount_evidence: str | None = Field(default=None, max_length=LONGEST_WORDS)
 
     @model_validator(mode="after")
     def validate_price_evidence(self) -> Self:
@@ -106,10 +107,10 @@ class StopCall(BaseModel):
     stop_price: Decimal = Field(gt=0, le=MAX_PRICE)
     entry_price: Decimal | None = Field(default=None, gt=0, le=MAX_PRICE)
     buy_part: int | None = Field(default=None, ge=0)
-    action_evidence: str = Field(min_length=1, max_length=100)
-    symbol_evidence: str = Field(min_length=1, max_length=30)
-    price_evidence: str = Field(min_length=1, max_length=30)
-    entry_evidence: str | None = Field(default=None, max_length=30)
+    action_evidence: str = Field(min_length=1, max_length=LONGEST_WORDS)
+    symbol_evidence: str = Field(min_length=1, max_length=LONGEST_WORDS)
+    price_evidence: str = Field(min_length=1, max_length=LONGEST_WORDS)
+    entry_evidence: str | None = Field(default=None, max_length=LONGEST_WORDS)
 
     @model_validator(mode="after")
     def validate_protects(self) -> Self:
