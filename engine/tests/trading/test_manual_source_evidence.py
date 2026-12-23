@@ -74,7 +74,7 @@ async def test_activity_names_the_revision_a_correction_is_checked_against(tmp_p
         await source.confirm(claimed.key)
 
     second = posts[1].identity
-    page = source_page(database, before_seq=None, limit=10, destinations={})
+    page = source_page(database, before_seq=None, limit=10)
     shown = next(item for item in page.items if item.source_id == second)
     assert shown.source_revision == manual_source_evidence(database, second).source_revision
     await parser.close()
