@@ -3,7 +3,6 @@
 import asyncio
 import sqlite3
 from pathlib import Path
-from types import SimpleNamespace
 
 from copytrading_engine.parsing.extraction import Answer
 
@@ -77,7 +76,7 @@ class Owner:
     async def cycle(self, now, *, halted):
         assert not halted
         self.cycles += 1
-        return SimpleNamespace(ledger=SimpleNamespace(has_outstanding_work=self.outstanding_work))
+        return self.outstanding_work
 
     async def update_config(self, config, now):
         assert now.tzinfo is not None

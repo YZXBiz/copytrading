@@ -4,6 +4,7 @@ import io
 import os
 import stat
 import threading
+import time
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -192,6 +193,28 @@ def test_a_full_queue_drops_records_and_reports_it(tmp_path):
     assert health.dropped_records == 5
     assert health.last_error_code == "queue_full"
     assert "Bought AAPL 1/6 at 200" in journal_text(directory)
+
+
+def test_an_idle_journal_sleeps_and_still_closes_at_once(tmp_path, monkeypatch):
+    """It used to wake a hundred times a second to see whether it had been closed."""
+    directory = tmp_path / "diagnostics"
+    sink = LocalTelemetry(TelemetryConfig(journal_directory=directory))
+    waits = []
+    get = sink._queue.get
+    monkeypatch.setattr(sink._queue, "get", lambda **options: waits.append(1) or get(**options))
+    sink.record_stage(**event("last"))
+    assert sink.flush(timeout_seconds=5)
+    waits.clear()
+    time.sleep(0.2)
+    assert len(waits) <= 1
+
+    sink.record_stage(**event("accepted just before closing"))
+    started = time.monotonic()
+    sink.close(timeout_seconds=5)
+
+    assert time.monotonic() - started < 2
+    assert not sink._worker.is_alive()
+    assert len(journal_records(directory)) == 2
 
 
 def test_records_after_close_are_counted_as_dropped(tmp_path):

@@ -202,6 +202,12 @@ class Store:
             ),
         )
 
+    def last_event_id(self) -> int:
+        """The newest journal event. Every commit writes one, so while it stays the same nothing in
+        this account has changed."""
+        self._require_usable()
+        return self.db.execute("SELECT coalesce(max(id), 0) FROM journal").fetchone()[0]
+
     def message_events(self, message_ids: set[str]) -> tuple[JournalEvent, ...]:
         """Every journal event of these posts, plus the account's control changes over the
         same span, for Activity's timeline."""

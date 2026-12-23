@@ -68,7 +68,9 @@ class AccountUnavailable(Exception):
 class AccountOwner(Protocol):
     async def receive(self, delivery: DestinationSignal, now: dt.datetime) -> None: ...
 
-    async def cycle(self, now: dt.datetime, *, halted: bool) -> ExecutionObservation: ...
+    async def cycle(self, now: dt.datetime, *, halted: bool) -> bool:
+        """Check the account once; true while a call or an order still waits on a clock."""
+        ...
 
     async def recover_account(self, now: dt.datetime) -> OwnershipInspection: ...
 
@@ -276,8 +278,9 @@ class AccountSupervisor:
             # Cleared before the cycle: a wake during it starts the next cycle at once.
             self._wake.clear()
             try:
-                observation = await self.owner.cycle(dt.datetime.now(dt.UTC), halted=False)
-                self._outstanding_work = observation.ledger.has_outstanding_work
+                self._outstanding_work = await self.owner.cycle(
+                    dt.datetime.now(dt.UTC), halted=False
+                )
                 faults = 0
                 if failures:
                     failures = 0
