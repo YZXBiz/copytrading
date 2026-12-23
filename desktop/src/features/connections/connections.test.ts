@@ -276,6 +276,7 @@ describe("words", () => {
     expect(
       startFailure(null, [{ id: "a", state: "failed", error_code: "alpaca_account_shared" }, { id: "b", state: "failed", error_code: "alpaca_account_shared" }], "x"),
     ).toMatch(/^a and b use keys for the same Alpaca account/)
+    expect(startFailure(null, [{ id: "a", state: "failed", error_code: "two_account_records" }], "x")).toMatch(/^a didn't open: .* delete the one you don't need\./)
     expect(startFailure("provider_unavailable", [], "DeepSeek")).toBe("DeepSeek couldn't be reached. Check your internet connection and its API key, then start again.")
     expect(startFailure("some_code", [], "x")).toBe("Some code. Start again.")
   })

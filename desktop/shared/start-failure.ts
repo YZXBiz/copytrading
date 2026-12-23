@@ -14,6 +14,8 @@ function accountFailure(name: string, code: string | null): string {
       return `${name} didn't open: another account in this setup uses keys for the same Alpaca account. Remove one of them, or give it the keys of another Alpaca account.`
     case "record_unreadable":
       return `${name} didn't open: its record on this Mac couldn't be read, so nothing was changed. Quit and reopen CopyTrading.`
+    case "two_account_records":
+      return `${name} didn't open: this Mac has two records of its Alpaca account. Open Settings, then Old records, and delete the one you don't need. Then start again.`
     case "broker_keys_rejected":
       return `${name} didn't open: Alpaca didn't accept its API keys. Paste them again from your Alpaca dashboard.`
     case "broker_unreachable":

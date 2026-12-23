@@ -193,6 +193,46 @@ def test_records_of_accounts_no_longer_in_the_setup_stay_where_they_are(tmp_path
     assert set(held_records(tmp_path)) == {"testing", "zhap-account-2"}
 
 
+def test_of_two_records_the_one_under_the_setups_name_is_used_and_both_are_kept(tmp_path):
+    """Every start failed, for every account: the second record could not take the same name."""
+    record(tmp_path, "main", ZHAP, marker="in use")
+    record(tmp_path, "old-name", ZHAP, marker="earlier")
+    record(tmp_path, "zhap-account-2", PRIMARY)
+
+    plan = reconcile_records(tmp_path, {"main": ZHAP, "second": PRIMARY})
+
+    assert (plan.moves, plan.refusals) == ({"zhap-account-2": "second"}, {})
+    assert (tmp_path / "main" / "marker").read_text() == "in use"
+    assert (tmp_path / "old-name" / "marker").read_text() == "earlier"
+
+
+def test_with_neither_of_two_records_under_the_setups_name_only_that_account_waits(tmp_path):
+    record(tmp_path, "old-name", ZHAP)
+    record(tmp_path, "older-name", ZHAP)
+    record(tmp_path, "zhap-account-2", PRIMARY)
+
+    plan = reconcile_records(tmp_path, {"main": ZHAP, "second": PRIMARY})
+
+    assert plan.refusals == {"main": "two_account_records"}
+    assert held_records(tmp_path) == {"old-name": ZHAP, "older-name": ZHAP, "second": PRIMARY}
+    # Once the owner deletes one, the other takes the setup's name.
+    assert delete_record(tmp_path, "older-name") is None
+    assert reconcile_records(tmp_path, {"main": ZHAP, "second": PRIMARY}).refusals == {}
+    assert held_records(tmp_path) == {"main": ZHAP, "second": PRIMARY}
+
+
+def test_the_second_of_two_records_steps_aside_from_a_name_another_account_uses(tmp_path):
+    record(tmp_path, "main", ZHAP, marker="in use")
+    record(tmp_path, "second", ZHAP, marker="earlier")
+    record(tmp_path, "old-name", PRIMARY)
+
+    plan = reconcile_records(tmp_path, {"main": ZHAP, "second": PRIMARY})
+
+    assert plan.refusals == {}
+    assert held_records(tmp_path) == {"main": ZHAP, "second": PRIMARY, "second-earlier": ZHAP}
+    assert (tmp_path / "main" / "marker").read_text() == "in use"
+
+
 def test_a_parked_name_never_takes_one_already_used():
     plan = plan_records(
         {"primary": ZHAP},

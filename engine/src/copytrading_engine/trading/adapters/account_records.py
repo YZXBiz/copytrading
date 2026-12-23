@@ -18,6 +18,7 @@ import logging
 import os
 import shutil
 import sqlite3
+from collections import Counter
 from collections.abc import Generator, Iterator, Mapping
 from contextlib import ExitStack, closing, contextmanager
 from dataclasses import dataclass, field
@@ -116,6 +117,16 @@ def plan_records(
         for identity, names in sharing.items()
         if len(names) == 1 and names[0] not in refusals
     }
+    # Two records of one Alpaca account, as versions before beta.8 could leave: the one under the
+    # setup's name is used and the other stays where it is. With neither there, only the owner can
+    # say which holds the lots, and that account alone doesn't open.
+    records = Counter(identity for identity in held.values() if not isinstance(identity, Unbound))
+    doubled = {identity: owner.pop(identity) for identity in list(owner) if records[identity] > 1}
+    refusals |= {
+        name: "two_account_records"
+        for identity, name in doubled.items()
+        if held.get(name) != identity
+    }
     moves: dict[str, str] = {}
     for folder, identity in held.items():
         if isinstance(identity, Unbound):
@@ -126,7 +137,7 @@ def plan_records(
         target = owner.get(identity)
         if target is not None and folder != target:
             moves[folder] = target
-        elif target is None and folder in known and folder not in refusals:
+        elif target is None and folder not in refusals and known.get(folder, identity) != identity:
             # The name now belongs to another Alpaca account; its old record steps aside.
             moves[folder] = ""
     # An UNNAMED folder only steps aside when a record must take its place.
