@@ -1,6 +1,6 @@
 import type { SourceActivity, TradingConfiguration } from "../../../shared/contract"
 import type { CallState } from "@/components/desk/CallMark"
-import { type WaitingCall, callTitle, openCall } from "@/features/account/waiting"
+import { type WaitingCall, callTitle, openCall, suggestedCalls } from "@/features/account/waiting"
 import { filledUsd, num } from "./amounts"
 import { CARRIED_ON, isOwnerSale, orderOutcome, partOutcomes, shownOrders } from "./outcome"
 import { bucketOf, dayKey } from "./post-bucket"
@@ -140,7 +140,7 @@ export function followedPosts(posts: SourceActivity[], config: TradingConfigurat
 
 /** The price a call named: its first instruction's, else its stop's. Null when it named none. */
 export const callPrice = (post: SourceActivity): { price: number; stop: boolean } | null => {
-  const named = num((post.suggested?.[0] ?? post.instructions[0])?.price)
+  const named = num((suggestedCalls(post)[0] ?? post.instructions[0])?.price)
   if (named !== null) return { price: named, stop: false }
   const stop = num(post.stops?.[0]?.stop_price)
   return stop === null ? null : { price: stop, stop: true }

@@ -15,7 +15,7 @@ import styles from "./sheet.module.css"
 import { TradeFields } from "./TradeFields"
 import { useManualOrder } from "./use-manual-order"
 import { useQuotes } from "./use-quotes"
-import type { WaitingCall } from "./waiting"
+import { type WaitingCall, suggestedCalls } from "./waiting"
 
 const MAX_TRADES = 20
 
@@ -51,7 +51,8 @@ export function ManualReviewSheet({
   // Copying fills in the calls the post waits on; otherwise the reader's reading, and when it had none, the
   // likeliest trade in the post's words.
   const [start] = useState(() => {
-    const calls = call && call.calls.length > 0 ? call.calls : source.suggested?.length ? source.suggested : source.instructions
+    const asked = call && call.calls.length > 0 ? call.calls : suggestedCalls(source)
+    const calls = asked.length > 0 ? asked : source.instructions
     if (calls.length > 0) return { drafts: calls.map(draftFromCall), guessed: false }
     const guess = guessDraft(source.text, heldBy(accounts, selected).map((h) => h.symbol))
     return { drafts: [guess ?? newDraft()], guessed: guess !== null }

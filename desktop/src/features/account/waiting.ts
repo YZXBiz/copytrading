@@ -16,6 +16,21 @@ export interface WaitingCall {
   awaitsApproval: boolean
 }
 
+/**
+ * The calls a post suggests. A sell that gives no size ("trim a little") is not among the engine's own, since there is nothing to copy
+ * until someone says how much: it comes without a share, for the owner to pick one.
+ */
+export function suggestedCalls({ suggested, reading }: SourceActivity): SourceInstruction[] {
+  if (suggested?.length) return suggested
+  const read = reading && "calls" in reading ? reading.calls : []
+  const sells = read.flatMap((c): SourceInstruction[] =>
+    c.action === "sell" && c.share.kind === "not_given"
+      ? [{ action: "reduce", symbol: c.stock.ticker, price: c.price.kind === "exact" ? c.price.value : c.price.kind === "range" ? c.price.high : null, entry_price: c.sell_from.kind === "lot" ? c.sell_from.buy_price : null, fraction: null }]
+      : [],
+  )
+  return sells.length === read.length ? sells : []
+}
+
 /** The waiting call in a post, or null when no account waits on it. */
 export function waitingCall(source: SourceActivity): WaitingCall | null {
   const accounts: string[] = []
@@ -32,11 +47,11 @@ export function waitingCall(source: SourceActivity): WaitingCall | null {
     parts.forEach((i) => held.add(i))
   }
   if (!accounts.length) return null
-  const suggested = source.suggested ?? []
+  const asked = suggestedCalls(source)
   return {
     source,
     accountIds: accounts.sort(),
-    calls: suggested.length ? suggested : source.instructions.filter((_, i) => held.has(i)),
+    calls: asked.length ? asked : source.instructions.filter((_, i) => held.has(i)),
     awaitsApproval: onlyApprovals,
   }
 }
@@ -51,11 +66,11 @@ export function whyWaits(call: WaitingCall, accountId: string): { headline: stri
 export const openCall = (source: SourceActivity, { skipped, now }: { skipped: boolean; now: Date }): WaitingCall | null =>
   skipped || !isOpenCall(source, now) ? null : waitingCall(source)
 
-/** What a call asks for, without its price: "Buy SOXL", "Sell 10% of IREN", "Sell all RIOT", "Trim SOXL" when it gives no size. */
+/** What a call asks for, without its price: "Buy SOXL", "Sell 10% of IREN", "Sell all RIOT", "Sell some of SOXL" when it gives no size. */
 export function callTitle(call: SourceInstruction): string {
   if (call.action === "buy") return `Buy ${call.symbol}`
   if (call.action === "close" || Number(call.fraction) === 1) return `Sell all ${call.symbol}`
-  return call.fraction ? `Sell ${portion(call.fraction)} of ${call.symbol}` : `Trim ${call.symbol}`
+  return call.fraction ? `Sell ${portion(call.fraction)} of ${call.symbol}` : `Sell some of ${call.symbol}`
 }
 
 /** What a waiting call asks for, in one line with its price: its first call and how many more follow, or that the owner enters the trade. */

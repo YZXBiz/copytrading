@@ -10,11 +10,11 @@ export function ReadAs({ post }: { post: SourceActivity }) {
   const { reading } = post
   const calls = reading ? callsOf(reading) : []
   if (calls.length === 0) {
-    const line = reading ? noCallLine(reading) : headline(post)
+    const line = reading ? noCallLine(reading) : post.parser_reason ? reasonText(post.parser_reason) : headline(post)
     return (
       <p className={styles.under}>
         {/[.!?。！？]$/.test(line) ? line : `${line}.`}
-        {enteredByOwner(post) ? " You entered the trade yourself." : !reading && post.parser_reason ? ` ${reasonText(post.parser_reason)}` : ""}
+        {enteredByOwner(post) ? " You entered the trade yourself." : ""}
       </p>
     )
   }

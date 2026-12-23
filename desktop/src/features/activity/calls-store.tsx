@@ -106,6 +106,7 @@ export function CallsProvider({ route, accounts, config, ready, status, onChange
     refresh?.()
     onChanged()
   }, [refresh, onChanged])
+  useEffect(() => window.copytrading.engine.onFill(changed), [changed])
 
   const value = useMemo<Calls>(
     () => ({ posts, rows, waiting, accounts, gurus, nameOf, now, status, tab, setTab, filter, setFilter, selected, select, pane, setPane, changed }),

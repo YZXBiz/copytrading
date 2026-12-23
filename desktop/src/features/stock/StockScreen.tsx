@@ -5,6 +5,7 @@ import { Button } from "@/components/arc/button/button"
 import { Nothing } from "@/components/desk/Nothing"
 import { Skeleton } from "@/components/arc/skeleton/skeleton"
 import desk from "@/components/desk/desk.module.css"
+import { suggestedCalls } from "@/features/account/waiting"
 import page from "@/features/account/account.module.css"
 import { parseDec } from "@/features/account/decimal"
 import { type LotSaleTarget, LotSaleSheet } from "@/features/account/LotSaleSheet"
@@ -31,7 +32,7 @@ const BARS_MS = 300_000
 
 /** Whether a post is about this stock: a call or a stop on it, or an order placed for it. */
 const namesStock = (post: SourceActivity, symbol: string) =>
-  [...(post.suggested ?? []), ...post.instructions, ...(post.stops ?? []), ...post.destinations.flatMap((d) => d.orders ?? [])].some((call) => call.symbol === symbol)
+  [...suggestedCalls(post), ...post.instructions, ...(post.stops ?? []), ...post.destinations.flatMap((d) => d.orders ?? [])].some((call) => call.symbol === symbol)
 
 function StockPage({ symbol, account, onRefresh }: { symbol: string; account: AccountOverview; onRefresh: () => void }) {
   const accountId = account.account_id

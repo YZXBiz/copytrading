@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import type { SourceActivity, SourceInstruction } from "../../../shared/contract"
 import { namedBuyNote } from "@/features/activity/outcome"
-import { callTitle, copyLabel, meaningOf, openCall, waitingCall, whyWaits } from "./waiting"
+import { callTitle, copyLabel, meaningOf, openCall, suggestedCalls, waitingCall, whyWaits } from "./waiting"
 
 const post = (over: Partial<SourceActivity> = {}): SourceActivity => ({
   sequence: 1,
@@ -38,6 +38,18 @@ describe("waitingCall", () => {
     expect(waitingCall(post({ instructions: two, destinations: [dest("a", "delivered", ["order_linked", "approval_required"])] }))?.calls).toEqual([two[1]])
     const suggested = [{ action: "buy" as const, symbol: "NIO", price: null }]
     expect(waitingCall(post({ suggested, destinations: [dest("a", "review_required")] }))?.calls).toEqual(suggested)
+  })
+
+  it("asks how much when the post says to sell but not how much", () => {
+    // "SOFI 冲高到13.3附近可以考虑出", as the engine sent it on Dec 23: read, with nothing it can suggest.
+    const sell = { action: "sell" as const, action_words: "可以考虑出", stock: { ticker: "SOFI", words: "SOFI" }, price: { kind: "exact" as const, value: "13.3", words: "13.3" }, share: { kind: "not_given" as const }, sell_from: { kind: "not_said" as const } }
+    const reads = (...calls: (typeof sell | (Omit<typeof sell, "share"> & { share: { kind: "all"; words: string } }))[]) =>
+      post({ instructions: [], suggested: [], reading: { kind: "suggestion", summary: "", calls }, destinations: [dest("a", "review_required")] })
+    const calls = waitingCall(reads(sell))!.calls
+    expect(calls).toEqual([{ action: "reduce", symbol: "SOFI", price: "13.3", entry_price: null, fraction: null }])
+    expect(callTitle(calls[0]!)).toBe("Sell some of SOFI")
+    // Beside a call the engine could not suggest for another reason, nothing is offered alone: the owner enters both.
+    expect(suggestedCalls(reads(sell, { ...sell, share: { kind: "all", words: "全部" } }))).toEqual([])
   })
 
   it("does not wait when nothing is held", () => {
@@ -80,7 +92,7 @@ describe("how a call reads", () => {
   })
 
   it("never invents a size the post did not give", () => {
-    expect(callTitle({ action: "reduce", symbol: "SOXL", price: null })).toBe("Trim SOXL")
+    expect(callTitle({ action: "reduce", symbol: "SOXL", price: null })).toBe("Sell some of SOXL")
   })
 })
 

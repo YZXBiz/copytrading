@@ -43,7 +43,8 @@ export function AnswerBox({ row, call, onReview }: { row: CallRow; call: Waiting
   const unsettled = order.ready.length > 0 && order.error !== null && !busy
   const canSend = on && ready !== null && isValid(ready) && !!call.source.source_id && accounts.length > 0 && !order.sent
 
-  const why = first ? whyWaits(call, first) : null
+  // A post the reader could not read says so right under its words; saying it here again would be noise.
+  const why = first && call.source.reading ? whyWaits(call, first) : null
   const parts = draft ? answerParts(draft) : []
   // What stopped it: the engine refused the order, an account did not take it, or the broker turned it down.
   const problems = [
@@ -91,9 +92,11 @@ export function AnswerBox({ row, call, onReview }: { row: CallRow; call: Waiting
       <p>
         {why && [why.headline.replace(/^Waiting for you: (.)/, (_, c: string) => c.toUpperCase()), why.note].filter(Boolean).map((line) => (/[.!?]$/.test(line!) ? line : `${line}.`)).join(" ")}{" "}
         {`${expiresText(endOfTradingDay(row.post.source_at), now)}. `}
-        <button type="button" className={styles.link} onClick={onReview}>
-          Change it
-        </button>
+        {draft && (
+          <button type="button" className={styles.link} onClick={onReview}>
+            Change it
+          </button>
+        )}
       </p>
       {parts.length > 0 && !unsettled && (
         <SegmentedControl
