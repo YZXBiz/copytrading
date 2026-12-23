@@ -7,7 +7,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from copytrading_engine.execution.domain.lifecycle import AccountOwnerClosed
+from copytrading_engine.execution.domain.lifecycle import AccountControlCommand, AccountOwnerClosed
+from copytrading_engine.execution.domain.lot_sales import LotSaleConfirmation
 from copytrading_engine.execution.domain.manual_commands import (
     ManualCommandPage,
     ManualCommandPageRequest,
@@ -688,6 +689,55 @@ async def test_a_confirmation_the_account_refuses_names_its_reason(tmp_path):
     runtime._accounts = {}
     gone = await runtime.manual.confirm_manual_orders((request,))
     assert gone.outcomes[0].error == "account_not_running"
+
+
+async def test_copying_that_pauses_during_an_order_never_changes_the_orders_answer(tmp_path):
+    """The owner's sale filled and was answered as not sent, so selling again sold twice."""
+    runtime = TradingRuntime(tmp_path)
+
+    class Owner:
+        async def observation(self):
+            return SimpleNamespace(ledger=SimpleNamespace(manual_commands={"command-1": object()}))
+
+        async def answer(self, request, *_):
+            return ("done", request)
+
+        confirm_lot_sale = control_account = resolve_ownership = answer
+
+        async def confirm_manual_order(self, request, now):
+            record = ManualCommandRecord(
+                request=request,
+                correction_id="correction-1",
+                source_id="discord:demo:review-1",
+                instruction_index=0,
+                confirmed_at=now,
+                state="prepared",
+                client_id="manual-command-1",
+            )
+            return ManualCommandResult(
+                command=record, status="accepted", client_id=record.client_id
+            )
+
+    async def closed():
+        raise AccountOwnerClosed("closed")
+
+    runtime._accounts["account-a"] = SimpleNamespace(
+        id="account-a", owner=Owner(), state="running", refresh=closed
+    )
+    order = ManualConfirmationRequest(
+        command_id="command-1", preview_id="preview-1", account_id="account-a", actor="operator"
+    )
+    sale = LotSaleConfirmation(
+        command_id="sale-1", preview_id="preview-1", account_id="account-a", actor="owner"
+    )
+    pause = AccountControlCommand(command_id="pause-1", account_id="account-a", action="pause")
+
+    [outcome] = (await runtime.manual.confirm_manual_orders((order,))).outcomes
+    assert (outcome.error, outcome.result.status) == (None, "accepted")
+    assert await runtime.manual.confirm_lot_sale(sale) == ("done", sale)
+    assert await runtime.manual.control_account(pause) == ("done", pause)
+    review = SimpleNamespace()
+    assert await runtime.manual.resolve_ownership("account-a", review) == ("done", review)
 
 
 async def test_an_account_that_recorded_a_correction_previews_while_another_could_not(tmp_path):
