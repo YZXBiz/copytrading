@@ -246,14 +246,14 @@ def test_no_stop_is_placed_for_a_buy_that_did_not_fill():
     assert stop_orders(engine) == []
 
 
-def test_a_stop_beside_a_buy_is_placed_once_the_buy_fills():
+def test_a_stop_beside_a_buy_is_placed_as_soon_as_the_buy_fills():
     engine, broker = engine_for()
     broker.auto_fill = False
     buy = event("1", price="43.4")["instructions"][0]
     deliver(engine, stop_post("1", "38.4", buy=buy))
     [buy_order] = engine.ledger.orders()
     broker.fill(buy_order.client_id, buy_order.qty)
-    later = NOW + dt.timedelta(seconds=31)  # a waiting stop asks again every 30 seconds
+    later = NOW + dt.timedelta(seconds=2)  # the next cycle: until then the shares have no stop
     engine.reconcile(later)
     engine.process(later)
     [stop] = live_stops(engine)

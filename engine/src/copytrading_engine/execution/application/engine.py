@@ -914,12 +914,9 @@ class CopyEngine:
         held for a Copy that would sell at once. On, it is recorded against the buys it protects
         and placed as a stop order, in the regular session only, for the shares those buys hold."""
         key, now = message.key, controls.now()
-        retry = (key, message.stop_order_index(index))
         rule_key = stop_rule_key(key, index)
-        if rule_key in self.ledger.state.stops or now < self._sell_retry_at.get(
-            retry, dt.datetime.min.replace(tzinfo=dt.UTC)
-        ):
-            return  # followed already, placed by the sync below; or asked a moment ago
+        if rule_key in self.ledger.state.stops:
+            return  # followed already, placed by the sync below
         if not self.config.follow_stops:
             self.ledger.skip_stop(key, index, "follow_stops_off", now)
             return
@@ -936,8 +933,7 @@ class CopyEngine:
             self.ledger.skip_stop(key, index, target, now)
             return
         if target is None:
-            self._sell_retry_at[retry] = now + dt.timedelta(seconds=SELL_RETRY_SECONDS)
-            return
+            return  # asked again every cycle: it takes no request, and the shares have no stop yet
         lot_id, entries = target
         if any(
             rule.lot_id == lot_id
@@ -947,7 +943,6 @@ class CopyEngine:
         ):
             self.ledger.skip_stop(key, index, "duplicate", now)
             return
-        self._sell_retry_at.pop(retry, None)
         self.ledger.set_stop(
             StopRule(
                 key=rule_key,
