@@ -9,7 +9,7 @@ import { dateTime, signedMoney } from "@/lib/format"
 import { decMul, decText, parseDec } from "./decimal"
 import { reviewLabel, saleChoices, saleOutcome, saleSentence, sharesLine } from "./lot-sale"
 import { usd } from "@/lib/quantity"
-import { reasonText } from "@/lib/reasons"
+import { reasonText, refusalLine } from "@/lib/reasons"
 import styles from "./sheet.module.css"
 
 /** The lot a Sell sheet is open for, in the account it belongs to. */
@@ -60,7 +60,7 @@ export function LotSaleSheet({ target, onClose }: { target: LotSaleTarget; onClo
     if (result.ok) setPhase({ name: "reviewing", preview: result.value })
     else {
       setPhase({ name: "choosing" })
-      setProblem(`${accountId}: ${result.error}`)
+      setProblem(`${accountId}: ${refusalLine(result.error)}`)
     }
   }
 
@@ -74,7 +74,8 @@ export function LotSaleSheet({ target, onClose }: { target: LotSaleTarget; onClo
     else {
       setPhase({ name: "reviewing", preview })
       // The owner said no in the dialog: nothing to say. Anything else may have gone out, so say to check first.
-      if (!result.cancelled) setProblem(`${result.error} Your sale may not have been sent; check Accounts before trying again.`)
+      const said = refusalLine(result.error)
+      if (!result.cancelled) setProblem(said === result.error ? `${said} Your sale may not have been sent; check Accounts before trying again.` : said)
     }
   }
 

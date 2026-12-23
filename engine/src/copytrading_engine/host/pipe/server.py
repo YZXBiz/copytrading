@@ -35,33 +35,23 @@ from copytrading_engine.host.pipe.handlers.trading import TradingLifecycleHandle
 from copytrading_engine.host.pipe.requests import (
     REQUEST_ADAPTER,
     AbortRestoreCandidateRequest,
-    AssistantAskRequest,
-    AssistantCancelRequest,
-    AssistantResetRequest,
-    AssistantTurnRequest,
     CheckConnectionRequest,
     CompleteRestoreCandidateRequest,
+    ConfirmLotSaleRequest,
     ConfirmManualOrdersRequest,
     ControlAccountRequest,
     CreateBackupRequest,
     EvaluateHistoricalProfileRequest,
-    GetAccountFeedRequest,
-    GetAccountsRequest,
-    GetEquityHistoryRequest,
-    GetGuruActivityRequest,
-    GetGuruDayStatsRequest,
     GetManualCommandRequest,
-    GetQuoteRequest,
-    GetSourceActivityRequest,
     GetStatusRequest,
     GetTradingActivationRequest,
     GetTradingStatusRequest,
     GetWorkflowRequest,
     LearnGuruPlaybookRequest,
     ListManualCommandsRequest,
-    PauseTradingRequest,
     PipeRequest,
     PrepareRestoreCandidateRequest,
+    PreviewLotSaleRequest,
     PreviewManualOrderRequest,
     PreviewRestoreRequest,
     RequestHandler,
@@ -94,16 +84,11 @@ MANUAL_FAILURES: dict[type, ManualRefusalReason] = {
     ConfirmManualOrdersRequest: "confirm_failed",
     GetManualCommandRequest: "status_failed",
     ListManualCommandsRequest: "history_failed",
+    PreviewLotSaleRequest: "preview_failed",
+    ConfirmLotSaleRequest: "confirm_failed",
 }
 _READ_CHUNK_BYTES = 64 * 1024
 _PROCESS_LIMIT = 100
-# An assistant failure ends that one request as `unavailable`, never the pipe.
-ASSISTANT_REQUESTS = (
-    AssistantAskRequest,
-    AssistantTurnRequest,
-    AssistantCancelRequest,
-    AssistantResetRequest,
-)
 
 
 class _Output(Protocol):
@@ -282,9 +267,7 @@ class PipeServer:
                 else:
                     code = "invalid_request"
                 return reply(request.version, request.request_id, error=code)
-            if isinstance(request, ASSISTANT_REQUESTS):
-                code = "unavailable"
-            elif isinstance(
+            refused = isinstance(
                 request,
                 (
                     StartTradingRequest,
@@ -294,10 +277,8 @@ class PipeServer:
                     ControlAccountRequest,
                     ResolveOwnershipRequest,
                 ),
-            ):
-                code = "invalid_request"
-            else:
-                raise
+            )
+            code = "invalid_request" if refused else "unavailable"
         except (
             ForeignInstallation,
             InstallationAlreadyRunning,
@@ -306,47 +287,13 @@ class PipeServer:
             UnknownSchemaVersion,
         ):
             code = "unavailable"
-        except Exception as exc:
-            # One request's failure is answered, never fatal: a correction or a manual order that
-            # trips on bad local state must not take copying down with it. Messages may carry
-            # input, so only the type is recorded.
+        except Exception as exc:  # noqa: BLE001 - every request is answered
+            # One request's failure is answered, never fatal, whichever request it is: anything
+            # raised from here ends the engine and stops copying in every account. Messages may
+            # carry input, so only the type is recorded.
             log.error(
                 "request_failed operation=%s error=%s", type(request).__name__, type(exc).__name__
             )
-            if not isinstance(
-                request,
-                (
-                    SaveManualCorrectionRequest,
-                    PreviewManualOrderRequest,
-                    ConfirmManualOrdersRequest,
-                    GetManualCommandRequest,
-                    ListManualCommandsRequest,
-                    GetTradingStatusRequest,
-                    StartTradingRequest,
-                    ValidateTradingRequest,
-                    CheckConnectionRequest,
-                    PauseTradingRequest,
-                    UpdateAccountLimitsRequest,
-                    ControlAccountRequest,
-                    ResolveOwnershipRequest,
-                    GetAccountsRequest,
-                    GetSourceActivityRequest,
-                    GetGuruActivityRequest,
-                    GetGuruDayStatsRequest,
-                    EvaluateHistoricalProfileRequest,
-                    LearnGuruPlaybookRequest,
-                    GetAccountFeedRequest,
-                    GetEquityHistoryRequest,
-                    GetQuoteRequest,
-                    CreateBackupRequest,
-                    PreviewRestoreRequest,
-                    PrepareRestoreCandidateRequest,
-                    RestorePreflightRequest,
-                    CompleteRestoreCandidateRequest,
-                    *ASSISTANT_REQUESTS,
-                ),
-            ):
-                raise
             code = "unavailable"
             reason = MANUAL_FAILURES.get(type(request))
         return reply(request.version, request.request_id, error=code, reason=reason)

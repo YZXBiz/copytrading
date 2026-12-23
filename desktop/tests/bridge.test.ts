@@ -38,6 +38,11 @@ describe("EngineBridge against a fake engine process", () => {
     await expect(bridge.request("get_equity_history")).rejects.toMatchObject({ code: "engine", message: "not_found" })
   })
 
+  it("rejects a failed by-hand step with the step, not only the code", async () => {
+    const { bridge } = start("failed-step")
+    await expect(bridge.request("preview_lot_sale")).rejects.toMatchObject({ code: "engine", message: "preview_failed" })
+  })
+
   it("times out a request the engine never answers", async () => {
     const { bridge } = start("silent", 150)
     await expect(bridge.request("get_status")).rejects.toMatchObject({ code: "timed_out" })
