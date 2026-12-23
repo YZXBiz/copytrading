@@ -73,6 +73,14 @@ async def test_a_connected_account_is_backed_up_under_its_local_name(tmp_path):
         execution_database_bytes(
             account_dir / "execution.sqlite3", "8f3c1a52-alpaca-paper-account", "paper"
         )
+        # Finder leaves one in any folder it opens.
+        (data / "accounts" / ".DS_Store").write_bytes(b"Finder")
         manifest = await _service(data, owner).create_backup(tmp_path / "backup.zip")
+        # A record a crash left halfway through a move is never left out silently.
+        account_dir.rename(data / "accounts" / ".moving-primary")
+        with pytest.raises(BackupManifestError, match="account evidence identity is invalid"):
+            await _service(data, owner).create_backup(tmp_path / "incomplete.zip")
 
-    assert any(m.path == "accounts/primary/execution.sqlite3" for m in manifest.members)
+    assert [m.path for m in manifest.members if m.path.startswith("accounts/")] == [
+        "accounts/primary/execution.sqlite3"
+    ]

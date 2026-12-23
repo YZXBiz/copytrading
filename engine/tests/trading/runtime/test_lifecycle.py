@@ -309,6 +309,8 @@ async def test_setup_check_names_each_removed_account_and_what_it_holds(tmp_path
     monkeypatch.setattr("copytrading_engine.trading.adapters.routing.unsettled_ownership", probe)
     for account_id in ("first", "second", "review", "broken", "settled"):
         (tmp_path / "accounts" / account_id).mkdir(parents=True)
+    # Finder leaves one in any folder it opens; it is no account, and refused every changed setup.
+    (tmp_path / "accounts" / ".DS_Store").write_bytes(b"Finder")
 
     class _DiscordFails:
         """A failed connection doesn't hide the setup's own problems: all show in one check."""
@@ -346,6 +348,25 @@ async def test_setup_check_names_each_removed_account_and_what_it_holds(tmp_path
         ("configuration", "review", "removed_account_needs_review", ()),
         ("configuration", "second", "removed_account_has_open_orders", ("AAPL",)),
     ]
+
+
+async def test_a_removed_account_a_crash_left_mid_move_is_still_asked_for_its_work(
+    tmp_path, monkeypatch
+):
+    held = UnsettledOwnership(order_symbols=("GFS",))
+    monkeypatch.setattr(
+        "copytrading_engine.trading.adapters.routing.unsettled_ownership",
+        lambda path: held if path.name == "second" and path.is_dir() else None,
+    )
+    (tmp_path / "accounts" / ".moving-second").mkdir(parents=True)
+
+    runtime = TradingRuntime(tmp_path)
+    try:
+        await runtime.start(trading_configuration("first"), trading_secrets_for("first"))
+        failed = await wait_for(runtime, lambda status: status.state == "failed")
+        assert failed.error_code == "account_ownership_pending"
+    finally:
+        await runtime.shutdown()
 
 
 class _SlowClosingOwner(Owner):
