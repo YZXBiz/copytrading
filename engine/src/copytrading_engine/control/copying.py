@@ -18,6 +18,7 @@ UNHELD = frozenset(
         "account_in_use",
         "alpaca_account_shared",
         "record_unreadable",
+        "two_account_records",
         "broker_keys_rejected",
         "broker_unreachable",
     }
