@@ -68,7 +68,7 @@ export class EngineBridge {
   }
 
   private settle(line: string): void {
-    let reply: { request_id?: unknown; ok?: unknown; error?: { code?: unknown; message?: unknown } }
+    let reply: { request_id?: unknown; ok?: unknown; error?: { code?: unknown; message?: unknown; reason?: unknown } }
     try {
       reply = JSON.parse(line)
     } catch {
@@ -81,7 +81,7 @@ export class EngineBridge {
     clearTimeout(entry.timer)
     if (reply.ok !== undefined) entry.resolve(reply.ok)
     else if (reply.error) {
-      entry.reject(new EngineError("engine", String(reply.error.message ?? reply.error.code ?? "error")))
+      entry.reject(new EngineError("engine", String(reply.error.message ?? reply.error.reason ?? reply.error.code ?? "error")))
     } else entry.reject(new EngineError("malformed", "The engine sent a reply the app cannot read."))
   }
 

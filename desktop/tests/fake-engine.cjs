@@ -17,6 +17,7 @@ process.stdin.on("data", (chunk) => {
     if (mode === "silent") continue
     if (mode === "exit-on-request") process.exit(3)
     if (mode === "error") reply({ error: { code: "not_found" } })
+    if (mode === "failed-step") reply({ error: { code: "unavailable", reason: "preview_failed" } })
     if (mode === "echo-reversed") {
       held.push(() => reply({ ok: { type: "echo", operation: request.operation } }))
       if (held.length === 2) held.reverse().forEach((send) => send())

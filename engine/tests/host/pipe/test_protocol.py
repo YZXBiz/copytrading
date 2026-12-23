@@ -7,6 +7,7 @@ import sqlite3
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from pathlib import Path
+from types import SimpleNamespace
 from typing import get_args
 from uuid import UUID, uuid4
 
@@ -38,6 +39,7 @@ from copytrading_engine.execution.presentation.operator_views import (
     AccountOverviewPage,
 )
 from copytrading_engine.host.installation import Installation
+from copytrading_engine.host.pipe import server as pipe_server
 from copytrading_engine.host.pipe.requests import RequestType
 from copytrading_engine.host.pipe.server import MAX_REQUEST_LINE_BYTES, PipeServer
 from copytrading_engine.host.self_test.parser import SelfTestParser
@@ -724,6 +726,27 @@ async def test_status_response_is_tagged_and_reports_degraded_telemetry(store):
             "model_response_gaps": 0,
         },
     }
+
+
+@pytest.mark.parametrize("failure", [ValueError("Lot is unavailable"), TimeoutError()])
+async def test_a_request_that_fails_is_answered_whichever_it_is(store, monkeypatch, failure):
+    """A failure that left the server ended the engine, and copying in every account with it."""
+
+    async def fail(_request):
+        raise failure
+
+    server = _server(store)
+    for kind in server._handlers:
+        asked = SimpleNamespace(
+            validate_json=lambda _line, kind=kind: kind.model_construct(version=1, request_id="r")
+        )
+        monkeypatch.setattr(pipe_server, "REQUEST_ADAPTER", asked)
+        monkeypatch.setitem(server._handlers, kind, fail)
+        answer = decode(await server.handle_line(request_line("get_status", "r")))
+        assert answer["error"]["code"] in {"unavailable", "invalid_request"}, kind
+        if kind.__name__ in {"PreviewLotSaleRequest", "ConfirmLotSaleRequest"}:
+            step = "preview_failed" if "Preview" in kind.__name__ else "confirm_failed"
+            assert answer["error"]["reason"] == step
 
 
 async def test_closed_storage_maps_to_unavailable_without_exception_details(tmp_path):
