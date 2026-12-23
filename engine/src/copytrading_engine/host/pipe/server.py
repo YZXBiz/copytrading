@@ -371,7 +371,11 @@ class PipeServer:
 
             if self._session.process_after_reply:
                 self._session.process_after_reply = False
-                await self._service.process_pending(max_items=1)
+                try:
+                    await self._service.process_pending(max_items=1)
+                except Exception as exc:  # noqa: BLE001 - it stays pending until the next start
+                    # Raised from here, a self-test ended the engine and every account's copying.
+                    log.error("self_test_failed error=%s", type(exc).__name__)
             if self._session.stop_after_reply:
                 self._session.stop_after_reply = False
                 await self._wind_down()

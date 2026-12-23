@@ -681,6 +681,32 @@ async def test_unrepresentable_headers_return_errors_and_do_not_end_the_stream(s
     assert responses[2]["request_id"] == "req-after-malformed"
 
 
+async def test_a_self_test_that_cannot_be_finished_does_not_end_the_engine(store):
+    class LockedOnce(SelfTestService):
+        async def process_pending(self, max_items=1):
+            if max_items == 1:
+                raise sqlite3.OperationalError("database is locked")
+            await super().process_pending(max_items)
+
+    queries = EngineQueries(store, store.installation.instance_id)
+    server = PipeServer(LockedOnce(store, SelfTestParser()), queries)
+    command = {
+        "command_id": "sim-1",
+        "text": "Bought AAPL 1/6 at 200",
+        "destination_ids": ["self-test-a"],
+    }
+    reader = asyncio.StreamReader()
+    reader.feed_data(request_line("submit_self_test", "req-1", command=command) + b"\n")
+    reader.feed_data(request_line("get_status", "req-2") + b"\n")
+    reader.feed_eof()
+    writer = _CollectingWriter()
+
+    await server.serve(reader, writer)
+
+    assert [decode(line)["request_id"] for line in writer.lines] == ["req-1", "req-2"]
+    assert await store.pending_async() == ()  # finished as the engine closed
+
+
 async def test_workflow_not_found_and_identity_conflict_use_declared_error_codes(store):
     server = _server(store)
     command = {
