@@ -7,6 +7,7 @@ from urllib.parse import quote
 
 import discord
 import httpx2
+import pytest
 
 from copytrading_engine.sources.source import adapter_event, attachment_references, envelope
 from copytrading_engine.sources.sqlite import SQLiteSourceStore
@@ -89,6 +90,23 @@ def test_only_an_image_embeds_thumbnail_is_its_picture():
         "embed-1-thumbnail"
     ]
     assert attachment_references(message(link_preview)) == ()
+
+
+@pytest.mark.parametrize("address", ["https://[bad/x.png", "https://[::1/x", "https://a\u2100b/x"])
+async def test_a_post_with_a_malformed_picture_address_is_kept_without_the_picture(
+    tmp_path, address
+):
+    """It raised, so the post was lost and reading the channel back never got past it."""
+    store = await SQLiteSourceStore.open(tmp_path / "application.db")
+    post = message(relay({"url": address}))
+    await store.add(
+        envelope(post), source_event=adapter_event(post), attachments=attachment_references(post)
+    )
+
+    assert (await store.pending_snapshot()).count == 1
+    (evidence,) = await store.attachment_evidence(envelope(post).identity)
+    assert evidence.status == "origin_rejected"
+    await store.close()
 
 
 async def test_a_relayed_chart_lands_in_the_posts_evidence(tmp_path):
