@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { crc32, deflateSync } from "node:zlib"
-import type {
+import type { AccountFeedPage,
   DestinationActivity,
   GuruDayStats,
   OrderActivity,
@@ -530,9 +530,30 @@ function dayStats(params: Params): GuruDayStats[] {
   })
 }
 
+// SYNTHETIC trades of the past month for the marks on the balance line: single ones, a few on one day, a sale and one by the owner.
+const TRADES: [at: string, symbol: string, kind: "bought" | "sold", amount: string, guru: string | null][] = [
+  ["2026-11-03T17:20:08Z", "SOXL", "bought", "99.94", ZHAO],
+  ["2026-11-02T18:05:00Z", "TQQQ", "sold", "212.40", ZHAO],
+  ["2026-11-02T15:10:00Z", "SOXS", "bought", "62.46", ZHAO],
+  ["2026-10-27T14:40:00Z", "NVDA", "bought", "253.33", ZHAO],
+  ["2026-10-20T18:30:00Z", "IREN", "sold", "310.12", null],
+  ["2026-10-14T16:00:00Z", "MU", "bought", "152.00", ZHAO],
+  ["2026-10-13T15:00:00Z", "IREN", "bought", "288.70", ZHAO],
+  ["2026-10-08T13:45:00Z", "TQQQ", "bought", "168.89", ZHAO],
+]
+const feed = (accountId: string): AccountFeedPage => ({
+  account_id: accountId,
+  next_before_seq: null,
+  items: (scene === "empty" ? [] : TRADES).map(([at, symbol, kind, amount, guru], i) => ({
+    sequence: TRADES.length - i, at, kind, source: guru ? "guru" : "you", side: kind === "bought" ? "buy" : "sell", symbol, shares: null, price: null, amount,
+    guru_id: guru, message_id: null, order_id: null, lot_id: null, changes: [], reason: null,
+  })),
+})
+
 export const peopleReads: Record<string, (params: Params) => Promise<Result<unknown>>> = {
   getSetup: () => ok(setup),
   getSourceActivity: (params) => ok(page(posts, params)),
+  getAccountFeed: (params) => ok(feed(String(params?.account_id))),
   getGuruActivity: (params) => ok(page(posts.filter((p) => p.guru_id === params?.guru_id), params)),
   getGuruDayStats: (params) => ok({ day_start: params?.day_start ?? "", day_end: params?.day_end ?? "", gurus: dayStats(params) }),
 }

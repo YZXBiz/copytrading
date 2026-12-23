@@ -21,21 +21,18 @@ export function AccountHeader({
   onEditLimits: () => void
 }) {
   const { state } = control
-  const subtitle = state.detail ?? (guru ? `Copies ${guru}` : null)
+  // Why it stopped is in the notice below, with what to do about it.
+  const subtitle = state.word === "stopped" ? null : (state.detail ?? (guru ? `Copies ${guru}` : null))
   return (
     <header className={styles.header}>
-      <div className={styles.identity}>
-        <h1 className={styles.title}>{account.account_id}</h1>
-        <div className={styles.badges}>
-          <Badge tone={account.environment === "paper" ? "neutral" : "warning"}>{account.environment === "paper" ? "Paper" : "Live"}</Badge>
-          <Badge tone={badgeTone(state)} dot>
-            {COPYING_TITLE[state.word]}
-          </Badge>
-          {subtitle && <span className={state.detail && isWarning(state) ? styles.subtitleWarn : styles.subtitle}>{subtitle}</span>}
-        </div>
-      </div>
+      <h1 className={styles.title}>{account.account_id}</h1>
+      <Badge tone={account.environment === "paper" ? "neutral" : "warning"}>{account.environment === "paper" ? "Paper" : "Live"}</Badge>
+      <Badge tone={badgeTone(state)} dot>
+        {COPYING_TITLE[state.word]}
+      </Badge>
+      {subtitle && <span className={state.detail && isWarning(state) ? styles.subtitleWarn : styles.subtitle}>{subtitle}</span>}
       <div className={styles.actions}>
-        <Button type="button" variant="secondary" disabled={!canEditLimits} onClick={onEditLimits}>
+        <Button type="button" variant="ghost" disabled={!canEditLimits} onClick={onEditLimits}>
           Edit limits
         </Button>
         <ControlButton control={control} />

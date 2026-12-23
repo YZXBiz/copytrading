@@ -182,7 +182,7 @@ layer that sits below Tailwind's, so the screens that still use the older compon
 until they move. `index.css` maps the foundation's semantic names (`--surface`, `--text-secondary`, `--accent`, `--danger`,
 the control tokens) onto the desk's own colours, in dark (the default) and light, with the indigo accent in both; the older
 hover fill that was called `--accent` is `--ui-accent` now. `main.tsx` sets both the `dark` class and `data-theme`. Fonts are
-Geist (`--font-geist`) and Inter (`--font-inter`), bundled with fontsource; the new pieces set Inter on their own roots.
+Inter throughout, bundled with fontsource; the foundation's other font name points to it as well.
 
 ## Rolling numbers
 

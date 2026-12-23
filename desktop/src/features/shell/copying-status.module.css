@@ -7,5 +7,5 @@
 .dot[data-live]::after { animation-delay: .5s; opacity: .4; }
 @keyframes ping { 75%, 100% { transform: scale(2.5); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .dot[data-live]::before, .dot[data-live]::after { animation: none; display: none; } }
-.banner { flex: none; padding: 0 16px 12px; }
+.banner { flex: none; padding: 0 8px 8px 0; }
 .bannerRow { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); }

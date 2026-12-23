@@ -3,11 +3,6 @@ import type { AccountOverview } from "../../../shared/contract"
 type Position = AccountOverview["positions"][number]
 
 export type HoldingsSort = "value" | "gain" | "name"
-export const HOLDINGS_SORTS: { value: HoldingsSort; label: string }[] = [
-  { value: "value", label: "Value" },
-  { value: "gain", label: "Gain" },
-  { value: "name", label: "A–Z" },
-]
 
 const num = (text: string | null | undefined) => (text === null || text === undefined || text === "" || !Number.isFinite(Number(text)) ? null : Number(text))
 

@@ -1,6 +1,5 @@
 import { useId } from "react"
 import type { AccountLimits, AccountOverview } from "../../../shared/contract"
-import { limitTitle } from "../../../shared/proposal-words"
 import { Button } from "@/components/arc/button/button"
 import { EmptyState } from "@/components/arc/empty-state/empty-state"
 import { Progress } from "@/components/arc/progress/progress"
@@ -29,17 +28,15 @@ function Meter({ label, used, cap, usedText, capText }: { label: string; used: n
   )
 }
 
-/** The account's loss and invested limits as bars, and the three that are numbers. They change only in Edit limits. */
+/** The two limits that fill up during a day, loss and invested, as bars. The rest are numbers, in Edit limits. */
 export function LimitMeters({ account, limits, onOpenConnections }: { account: AccountOverview; limits: Loaded<AccountLimits | null> & { retry: () => void }; onOpenConnections: () => void }) {
   const lossToday = Math.max(0, -Number(account.balance?.day_change_usd ?? 0))
   const set = limits.status === "ready" ? limits.data : null
   return (
-    <section className={styles.panel} aria-labelledby="limits-title">
-      <header className={styles.panelHead}>
-        <h2 id="limits-title" className={styles.panelTitle}>
-          Limits
-        </h2>
-      </header>
+    <section className={styles.limits} aria-labelledby="limits-title">
+      <h2 id="limits-title" className={styles.sideTitle}>
+        Limits
+      </h2>
       {limits.status === "loading" && <Skeleton label="Loading limits" lines={4} />}
       {limits.status === "error" && <RegionNote title="Limits did not load" message={limits.error} onRetry={limits.retry} />}
       {limits.status === "ready" && !set && (
@@ -57,18 +54,6 @@ export function LimitMeters({ account, limits, onOpenConnections }: { account: A
         <>
           <Meter label="Loss today" used={lossToday} cap={set.daily_loss_cap_usd} usedText={`${money(lossToday)} lost`} capText={`${money(set.daily_loss_cap_usd)} limit`} />
           <Meter label="Invested" used={Number(account.total_exposure_usd ?? 0)} cap={set.max_total_usd} usedText={`${money(account.total_exposure_usd ?? 0)} invested`} capText={`${money(set.max_total_usd)} total`} />
-          <dl className={styles.limitFacts}>
-            {[
-              [limitTitle("max_order_usd"), money(set.max_order_usd)],
-              [limitTitle("max_symbol_usd"), money(set.max_symbol_usd)],
-              [limitTitle("max_entries_per_day"), String(set.max_entries_per_day)],
-            ].map(([label, value]) => (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
         </>
       )}
     </section>

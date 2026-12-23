@@ -115,11 +115,10 @@ export function daySummary(posts: SourceActivity[], key: string, zone: string | 
   }
 }
 
-/** Why a skipped post was not copied, each reason once; `accountId` keeps one account's. "Not copied" when nothing says why. */
-export function skipReasonsOf(post: SourceActivity, accountId: string | null = null): string[] {
+/** Why a skipped post was not copied, each reason once. "Not copied" when nothing says why. */
+export function skipReasonsOf(post: SourceActivity): string[] {
   const reasons = new Set<string>()
   for (const d of post.destinations) {
-    if (accountId !== null && d.account_id !== accountId) continue
     for (const o of partOutcomes(d)) if (!CARRIED_ON.has(o) && !HELD_FOR_OWNER.has(o)) reasons.add(reasonText(o))
     if (["stale", "out_of_order"].includes(d.status)) reasons.add(reasonText(d.status))
   }

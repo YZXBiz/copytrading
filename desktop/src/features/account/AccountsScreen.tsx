@@ -3,6 +3,7 @@ import { Button } from "@/components/arc/button/button"
 import { EmptyState } from "@/components/arc/empty-state/empty-state"
 import { navigate } from "@/features/shell/route"
 import { type Loaded } from "@/lib/use-result"
+import frame from "@/features/shell/frame.module.css"
 import styles from "./account.module.css"
 import { AccountPage } from "./AccountPage"
 import { AccountPageSkeleton } from "./AccountPageSkeleton"
@@ -23,7 +24,7 @@ export function AccountsScreen({
   if (accounts.status === "loading") return <AccountPageSkeleton />
   if (accounts.status === "error") {
     return (
-      <div className={styles.page}>
+      <div className={`${frame.panel} ${styles.alone}`}>
         <RegionNote title="Accounts did not load" message={accounts.error} onRetry={onRefresh} />
       </div>
     )
@@ -31,7 +32,7 @@ export function AccountsScreen({
   const account = accounts.data.items.find((a) => a.account_id === selectedAccountId) ?? accounts.data.items[0]
   if (!account) {
     return (
-      <div className={styles.page}>
+      <div className={`${frame.panel} ${styles.alone}`}>
         <EmptyState
           title="No accounts yet"
           description="Getting Started walks you through connecting a broker account."

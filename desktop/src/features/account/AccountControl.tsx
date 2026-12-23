@@ -47,7 +47,7 @@ export function ControlButton({ control }: { control: AccountControl }) {
   const { copying, runs, pending, blocked, status } = control
   return copying ? (
     <Tooltip content="No new buys in this account. Sells of what it holds still follow the guru." side="bottom">
-      <Button type="button" loading={pending} onClick={() => control.control("pause")}>
+      <Button type="button" variant="secondary" loading={pending} onClick={() => control.control("pause")}>
         Pause buys
       </Button>
     </Tooltip>

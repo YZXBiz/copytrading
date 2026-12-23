@@ -1,6 +1,6 @@
-import { useRef, useState } from "react"
+import { useState } from "react"
 import type { AccountOverview, Position } from "../../../shared/contract"
-import { CatchUpCard } from "@/features/activity/CatchUpCard"
+import frame from "@/features/shell/frame.module.css"
 import { readClock } from "@/lib/clock"
 import { useResult } from "@/lib/use-result"
 import styles from "./account.module.css"
@@ -16,12 +16,13 @@ import { LimitsSheet } from "./LimitsSheet"
 import { type LotSaleTarget, LotSaleSheet } from "./LotSaleSheet"
 import { ManualReviewSheet } from "./ManualReviewSheet"
 import { heldPositions } from "./model"
-import { type PostFilter, sourceKey } from "./post-rows"
-import { PostsTable } from "./PostsTable"
+import { LatestPosts } from "./LatestPosts"
+import { sourceKey } from "./post-rows"
 import { useSkippedCalls } from "./skipped-calls"
 import { type WaitingCall, openCall } from "./waiting"
+import { WaitingCalls } from "./WaitingCalls"
 
-/** The account page: its state and the one action, the balance, the figures, limits beside holdings, then the posts. The posts come first, under the header, while calls wait for the owner. */
+/** The account page in two panels: the balance with its trades on the line and the holdings, and beside them the calls that wait, what became of the last ones, and the limits. */
 export function AccountPage({
   account,
   accounts,
@@ -45,9 +46,7 @@ export function AccountPage({
   const [sale, setSale] = useState<LotSaleTarget | null>(null)
   const [editingLimits, setEditingLimits] = useState(false)
   const [limitsSaved, setLimitsSaved] = useState(false)
-  const [filter, setFilter] = useState<PostFilter>("all")
   const [version, setVersion] = useState(0)
-  const table = useRef<HTMLDivElement>(null)
 
   const guru = limits.status === "ready" && limits.data ? limits.data.guru : null
   const copyingStatus = status.status === "ready" ? status.data : null
@@ -59,11 +58,6 @@ export function AccountPage({
           .filter((call) => call.accountIds.includes(id))
           .sort((a, b) => b.source.source_at.localeCompare(a.source.source_at))
       : []
-
-  // Calls waiting for the owner lead the page. Once they have, the posts stay there for the visit: answering the last
-  // call must not send the queue, and its Undo, to the bottom.
-  const [waitingFirst, setWaitingFirst] = useState(false)
-  if (calls.length > 0 && !waitingFirst) setWaitingFirst(true)
 
   useDeepLink(posts.status === "ready" && limits.status !== "loading", (sheet) => {
     if (sheet === "limits") setEditingLimits(true)
@@ -94,50 +88,27 @@ export function AccountPage({
     currentPrice: position.current_price,
   })
 
-  const postsTable = (
-    <div ref={table}>
-      <PostsTable
-        accountId={id}
-        posts={posts}
-        calls={calls}
-        canCopy={copyingStatus?.state === "running" || copyingStatus?.state === "degraded"}
-        now={now}
-        skipped={skipped.has}
-        filter={filter}
-        onFilterChange={setFilter}
-        onCopy={setReview}
-      />
-    </div>
-  )
-
   return (
     <div className={styles.page}>
-      <AccountHeader
-        account={account}
-        guru={guru}
-        control={control}
-        canEditLimits={canEditLimits}
-        onEditLimits={() => setEditingLimits(true)}
-      />
-      <ControlNotes control={control} saved={limitsSaved} />
-      <AccountNotices account={account} status={copyingStatus} onResolved={changed} />
-      {waitingFirst && postsTable}
-      <CatchUpCard posts={posts.status === "ready" ? posts.data.items : null} now={now} nameOf={(guru) => guru ?? ""} accountId={id} compact />
-      <BalanceHero account={account} version={version} onRefresh={changed} />
-      <Figures
-        account={account}
-        waiting={calls.length}
-        onShowWaiting={() => {
-          // The calls are in the queue; with none, the Waiting filter says so.
-          if (calls.length === 0) setFilter("waiting")
-          table.current?.scrollIntoView({ behavior: "smooth", block: "start" })
-        }}
-      />
-      <div className={styles.split}>
-        <LimitMeters account={account} limits={limits} onOpenConnections={onOpenConnections} />
-        <Holdings account={account} onRefresh={onRefresh} onSell={(position, lot) => setSale(saleTarget(position, lot))} />
+      <div className={styles.layout} data-waiting={calls.length > 0 || undefined}>
+        <section className={`${frame.panel} ${styles.main}`} aria-label={id}>
+          <AccountHeader account={account} guru={guru} control={control} canEditLimits={canEditLimits} onEditLimits={() => setEditingLimits(true)} />
+          <div className={styles.mainScroll}>
+            <div className={styles.messages}>
+              <ControlNotes control={control} saved={limitsSaved} />
+              <AccountNotices account={account} status={copyingStatus} onResolved={changed} />
+            </div>
+            <BalanceHero account={account} version={version} onRefresh={changed} />
+            <Figures account={account} />
+            <Holdings account={account} onRefresh={onRefresh} onSell={(position, lot) => setSale(saleTarget(position, lot))} />
+          </div>
+        </section>
+        <aside className={`${frame.panel} ${styles.side}`} aria-label="Calls and limits">
+          <WaitingCalls calls={calls} accountId={id} canCopy={copyingStatus?.state === "running" || copyingStatus?.state === "degraded"} now={now} onCopy={setReview} />
+          <LatestPosts accountId={id} posts={posts} calls={calls} now={now} skipped={skipped.has} />
+          <LimitMeters account={account} limits={limits} onOpenConnections={onOpenConnections} />
+        </aside>
       </div>
-      {!waitingFirst && postsTable}
       {review && (
         <ManualReviewSheet
           source={review.source}

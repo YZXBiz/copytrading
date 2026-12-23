@@ -14,6 +14,7 @@ import { type Loaded } from "@/lib/use-result"
 import { AppHeader } from "./AppHeader"
 import { CopyingBanner } from "./CopyingBanner"
 import { PauseAll } from "./PauseAll"
+import frame from "./frame.module.css"
 import { type Route, type ScreenId, href } from "./route"
 import { SearchPalette, useSearchShortcut } from "./SearchPalette"
 import { SCREENS } from "./screens"
@@ -78,12 +79,14 @@ function Frame({ route, accounts, selectedAccountId, copying, hasSetup, children
     if (window.innerWidth < ROOMY) fold()
   }, [fold])
   return (
-    <AssistantFrame onOpen={makeRoom}>
-      <AppHeader route={route} selectedAccountId={selectedAccountId} before={<PauseAll status={copying.status} onChanged={copying.reload} />} />
-      {/* An account's page has Start copying in its own header, for the same saved setup: one button, not two. */}
-      <CopyingBanner status={copying.status} hasSetup={hasSetup} pageStarts={route.screen === "accounts" && accounts.status === "ready" && accounts.data.items.length > 0} onChanged={copying.reload} />
-      <main className="min-h-0 flex-1 overflow-auto px-4 pb-4">{children}</main>
-    </AssistantFrame>
+    <div className={frame.inside}>
+      <AssistantFrame onOpen={makeRoom}>
+        <AppHeader route={route} selectedAccountId={selectedAccountId} before={<PauseAll status={copying.status} onChanged={copying.reload} />} />
+        {/* An account's page has Start copying in its own header, for the same saved setup: one button, not two. */}
+        <CopyingBanner status={copying.status} hasSetup={hasSetup} pageStarts={route.screen === "accounts" && accounts.status === "ready" && accounts.data.items.length > 0} onChanged={copying.reload} />
+        <main className={route.screen === "accounts" ? frame.bare : frame.screen}>{children}</main>
+      </AssistantFrame>
+    </div>
   )
 }
 
@@ -113,18 +116,20 @@ export function AppFrame({ children, ...props }: Props) {
 
   return (
     <>
-      <SidebarRail
-        label="Main"
-        brand={{ name: "CopyTrading", mark: <TrendingUpIcon width={16} height={16} /> }}
-        sections={sections}
-        footer={footer}
-        active={active}
-        status={copying.rail}
-      >
-        <Frame route={route} accounts={accounts} selectedAccountId={selectedAccountId} copying={copying} hasSetup={Boolean(setup)}>
-          {children}
-        </Frame>
-      </SidebarRail>
+      <div className={frame.frame}>
+        <SidebarRail
+          label="Main"
+          brand={{ name: "CopyTrading", mark: <TrendingUpIcon width={16} height={16} /> }}
+          sections={sections}
+          footer={footer}
+          active={active}
+          status={copying.rail}
+        >
+          <Frame route={route} accounts={accounts} selectedAccountId={selectedAccountId} copying={copying} hasSetup={Boolean(setup)}>
+            {children}
+          </Frame>
+        </SidebarRail>
+      </div>
       <SearchPalette open={searching} onOpenChange={setSearching} live={live} old={old} setup={setup} />
     </>
   )

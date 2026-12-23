@@ -1,0 +1,10 @@
+/* The window's frame: one see-through tint under the sidebar and the gaps, and the page set on it as a panel. */
+/* The sidebar and the page area paint --sidebar and --background; both are the tint out here, and the page's own again inside. */
+.frame { display: contents; --sidebar: var(--frame); --background: var(--frame); --border: transparent; }
+.inside { display: contents; --background: var(--page); --border: var(--line); }
+.inside > div > div > header { height: 44px; padding-right: 8px; }
+
+/* A page is one panel that scrolls. An account's page lays its own panels on the frame instead. */
+.screen { min-height: 0; flex: 1; overflow: auto; margin: 0 8px 8px 0; padding: 16px 20px 20px; scrollbar-width: thin; }
+.screen, .panel { border-radius: 10px; background: var(--page); box-shadow: 0 0 0 1px var(--line), inset 0 1px 0 var(--gloss); }
+.bare { min-height: 0; flex: 1; margin: 0 8px 8px 0; }
