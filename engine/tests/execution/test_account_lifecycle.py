@@ -111,6 +111,69 @@ async def test_disabled_and_paused_buys_are_durable_skips_but_owned_exit_continu
         await owner.close()
 
 
+async def test_a_stop_posted_while_buys_are_paused_is_followed_and_survives_a_restart(
+    tmp_path, monkeypatch
+):
+    datetime_type = dt.datetime
+
+    class FixedDateTime(datetime_type):
+        @classmethod
+        def now(cls, tz=None):
+            fixed = cls(2026, 1, 5, 15, 0, tzinfo=dt.UTC)
+            return fixed if tz is None else fixed.astimezone(tz)
+
+    monkeypatch.setattr(dt, "datetime", FixedDateTime)
+    now = FixedDateTime(2026, 1, 5, 15, 0, tzinfo=dt.UTC)
+
+    def stopped(identity, *, price="25", buy_part=None, **changes):
+        call = {
+            "symbol": "ABC",
+            "stop_price": "24",
+            "entry_price": None,
+            "buy_part": buy_part,
+            "action_evidence": "stop",
+            "symbol_evidence": "ABC",
+            "price_evidence": "24",
+            "entry_evidence": None,
+        }
+        post = StockSignal.model_validate(
+            event(identity, price=price, timestamp=now) | {"stops": [call]} | changes
+        )
+        return destination_signal(post, account_id="paper")
+
+    broker = FakeBroker()
+    owner = await _open(tmp_path, broker)
+    try:
+        await owner.recover_account(now)
+        await owner.control_account(_command("enable", "resume"), now)
+        buy = StockSignal.model_validate(event("owned", timestamp=now))
+        await owner.receive(destination_signal(buy, account_id="paper"), now)
+        await owner.cycle(now, halted=False)
+        await owner.control_account(_command("pause", "pause"), now)
+
+        await owner.receive(stopped("buy-and-stop", buy_part=0, price="25.10"), now)
+        await owner.receive(stopped("stop-only", instructions=[], evidence=[]), now)
+        await owner.close()
+        owner = await _open(tmp_path, broker)
+        await owner.recover_account(now)
+        await owner.cycle(now, halted=False)
+
+        ledger = (await owner.observation()).ledger
+        both = ledger.messages["discord:demo:buy-and-stop"]
+        assert (both.status, both.parts[0].reason, both.stop_parts[0].reason) == (
+            "done",
+            "account_paused",
+            "stop_buy_not_made",
+        )
+        # The stop on shares the account holds is followed: pausing buys never lifts protection.
+        [rule] = ledger.stops.values()
+        assert rule.stop_price == Decimal("24")
+        [order] = [order for order in ledger.orders.values() if order.side == "sell"]
+        assert (order.type, order.stop_price) == ("stop", Decimal("24"))
+    finally:
+        await owner.close()
+
+
 @pytest.mark.parametrize(
     ("environment", "readiness"),
     [("paper", "enabled_coins_only"), ("live", "enabled_waiting_for_session")],
