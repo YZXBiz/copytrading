@@ -37,6 +37,9 @@ async def place_buy_and_stop(rig, clock) -> dict:
     """Zhao buys and posts the stop on that buy; the stop is placed once the fill has settled."""
     rig.reader.expect(BUY_AND_STOP, buy("SOXL", "43.4"), stop("SOXL", "38.4", alongside=0))
     await rig.post(BUY_AND_STOP, expect_destinations=False)
+    # The 30 s wait for the fill starts when the engine first looks at the stop, which it has once
+    # the shares are held: moving the clock before that would leave the whole wait still to come.
+    await rig.until(lambda: rig.lots("paper", "SOXL"), "the buy to fill")
     clock.shift(dt.timedelta(seconds=31))
     [order] = await until_resting(rig, "the stop to rest")
     return order
