@@ -1,5 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from "react"
-import type { RailStatus } from "@/components/arc/blocks/sidebar-rail/sidebar-rail"
+import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react"
 import type { AccountOverview, EngineState, TradingStatus } from "../../../shared/contract"
 import { COPYING_STATES, type Tone } from "../../../shared/copying-state"
 import { joinAnd } from "../../../shared/start-failure"
@@ -54,8 +53,20 @@ function subscribeFocus(changed: () => void) {
   }
 }
 
-/** The sidebar's status line (the engine starting or stopped, with why, else whether copying is on), and the reading behind it for the banner and Pause all. */
-export function useCopyingStatus(engine: EngineState, accounts: AccountOverview[]): { rail: RailStatus; status: TradingStatus | null; reload: () => void } {
+export interface CopyingStatus {
+  dot: ReactNode
+  /** "Copying", "Paused", "Engine stopped": a word or two. */
+  text: string
+  /** Since when, or how fresh the reading is. */
+  note?: string
+  /** The whole reason, when there is one. */
+  title?: string
+  status: TradingStatus | null
+  reload: () => void
+}
+
+/** What the window's one status says (the engine starting or stopped, with why, else whether copying is on), and the reading behind it. */
+export function useCopyingStatus(engine: EngineState, accounts: AccountOverview[]): CopyingStatus {
   const { read, now, reload } = useCopyingRead(engine.state === "running")
   // Not visibilityState: the page counts as visible behind other windows, where nobody sees the pulse.
   const focused = useSyncExternalStore(subscribeFocus, () => document.hasFocus())
@@ -65,16 +76,13 @@ export function useCopyingStatus(engine: EngineState, accounts: AccountOverview[
   let note: string | undefined
   let tone: DotTone
   let title: string | undefined
-  // Whether the text is the engine's reason or a problem, which runs to a sentence.
-  let sentence = false
   if (engine.state === "starting") {
     text = "Engine starting"
     tone = "warning"
   } else if (engine.state === "stopped") {
-    text = `Engine stopped: ${engine.reason}`
+    text = "Engine stopped"
     tone = "destructive"
-    title = text
-    sentence = true
+    title = `The engine stopped: ${engine.reason}`
   } else if (!read) {
     text = "Checking the engine"
     tone = "checking"
@@ -92,16 +100,15 @@ export function useCopyingStatus(engine: EngineState, accounts: AccountOverview[
     // With problems, the banner above the page says which; here the sentence is only the hover text.
     const problem = shown !== "degraded" ? undefined : status.state === "degraded" ? copyingProblem(status) : `${joinAnd(stopped)} stopped copying. Open the account to see what to do.`
     text = state.label
-    // Off: the folded rail shows only the dot, so its tip and spoken name say so in a sentence.
-    title = read.status.state === "paused" ? "Copying is paused" : problem
+    title = problem
     // Off: since when, not how fresh the reading is. "just now" under "Paused" reads as "stopped just now".
     const offSince = read.status.state === "paused" ? read.status.last_copying_at : undefined
-    if (offSince) note = `since ${dateTime(offSince)}`
-    else if (!problem && read.status.state !== "paused") note = ago(read.at, now)
+    if (offSince) note = `Paused since ${dateTime(offSince)}.`
+    else if (!problem && read.status.state !== "paused") note = `Checked ${ago(read.at, now)}.`
   }
 
   // The dot pulses twice when copying starts or the window comes to the front, then stays still.
   const live = focused && engine.state === "running" && read !== null && !("error" in read) && read.status.state === "running"
   const status = engine.state === "running" && read !== null && !("error" in read) ? read.status : null
-  return { rail: { marker: <span className={styles.dot} data-tone={tone} data-live={live || undefined} />, text, note, title, sentence }, status, reload }
+  return { dot: <span className={styles.dot} data-tone={tone} data-live={live || undefined} aria-hidden="true" />, text, note, title, status, reload }
 }

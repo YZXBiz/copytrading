@@ -10,8 +10,8 @@ export function dayDirection(bars: Bar[]): "up" | "down" | null {
   return last >= first ? "up" : "down"
 }
 
-const W = 88
-const H = 28
+const W = 80
+const H = 24
 
 /** A one-day line for a held stock against its open, in the gain color or the loss color; nothing at all when it has no bars. */
 export function PositionSparkline({ bars }: { bars: Bar[] | undefined }) {

@@ -1,8 +1,7 @@
 import { useState } from "react"
-import { HistoryIcon } from "@/components/icons/HistoryIcon"
 import type { AccountOverview, AccountOverviewPage } from "../../../shared/contract"
 import { Button } from "@/components/arc/button/button"
-import { EmptyState } from "@/components/arc/empty-state/empty-state"
+import { Nothing } from "@/components/desk/Nothing"
 import { navigate } from "@/features/shell/route"
 import { type Loaded, useResult } from "@/lib/use-result"
 import { earlierAccounts, recordSummary } from "./records"
@@ -49,7 +48,7 @@ export function OldRecordsPage({ accounts }: { accounts: Loaded<AccountOverviewP
   if (setup.status === "error") return <SectionError title="The saved setup did not load" message={setup.error} onRetry={setup.retry} />
   const old = earlierAccounts(accounts.data.items, setup.data?.configuration.accounts.map((a) => a.id) ?? [])
   if (old.length === 0) {
-    return <EmptyState title="No old records" description="Every record belongs to an account in your setup." icon={<HistoryIcon width={24} height={24} aria-hidden="true" />} />
+    return <Nothing title="No old records" description="Every record belongs to an account in your setup." />
   }
   return (
     <SettingsSection>

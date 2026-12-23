@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useState } from "react"
 import { RefreshIcon } from "@/components/icons/RefreshIcon"
-import { Search01Icon } from "@/components/icons/Search01Icon"
 import { Tick02Icon } from "@/components/icons/Tick02Icon"
 import { TriangleAlertIcon } from "@/components/icons/TriangleAlertIcon"
 import type { DiagnosticsPage } from "../../../shared/contract"
 import { Button } from "@/components/arc/button/button"
-import { EmptyState } from "@/components/arc/empty-state/empty-state"
+import { Nothing } from "@/components/desk/Nothing"
 import { SearchField } from "@/components/arc/search-field/search-field"
 import SegmentedControl from "@/components/arc/segmented-control/segmented-control"
 import { timeOfDay } from "@/lib/format"
@@ -44,7 +43,7 @@ function useJournal(onBytes: (bytes: number) => void) {
 }
 
 function EmptyLog({ text }: { text: string }) {
-  return <EmptyState title={text} description="The log fills in as the engine works." icon={<Search01Icon width={24} height={24} aria-hidden="true" />} />
+  return <Nothing title={text} description="The log fills in as the engine works." />
 }
 
 /** The engine's local log, read straight from disk: searchable, filterable, and readable while the engine is stopped. */

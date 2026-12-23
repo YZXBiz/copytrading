@@ -11,6 +11,8 @@ export interface ChartTrade {
   amount: number | null
   /** Who called it; null when the owner made the trade. */
   guru: string | null
+  /** The post it copied, to open it. */
+  source: string | null
 }
 
 export interface ChartPin {
@@ -26,7 +28,7 @@ export interface ChartPin {
 export const tradesOf = (items: AccountFeedItem[]): ChartTrade[] =>
   items.flatMap((item) =>
     item.symbol && (item.kind === "bought" || item.kind === "sold")
-      ? [{ sequence: item.sequence, at: Date.parse(item.at), symbol: item.symbol, sold: item.kind === "sold", amount: item.amount === null ? null : Number(item.amount), guru: item.guru_id }]
+      ? [{ sequence: item.sequence, at: Date.parse(item.at), symbol: item.symbol, sold: item.kind === "sold", amount: item.amount === null ? null : Number(item.amount), guru: item.guru_id, source: item.message_id }]
       : [],
   )
 

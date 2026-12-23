@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import type { PostReading, SourceActivity } from "../../../shared/contract"
 import { duration, fraction } from "./amounts"
-import { callHeadline, callNote, headline, instructionPhrase, isLabelOnly, portion, readAsLine, readableText, readingText } from "./reading"
+import { callHeadline, callNote, headline, instructionPhrase, isLabelOnly, portion, readableText, readingText } from "./reading"
 import { dayWindow } from "./time"
 
 const post = (p: Partial<SourceActivity> = {}): SourceActivity => ({
@@ -52,15 +52,6 @@ describe("reading", () => {
     expect(headline(post({ decision: "ignore", reading: { kind: "chatter" } as PostReading }))).toBe("Just chat, nothing to trade")
     expect(headline(post({ decision: "review" }))).toBe("Needs your review")
     expect(headline(post({ decision: null }))).toBe("Reading the message…")
-  })
-
-  it("joins each call of a reading for a feed row", () => {
-    const reading: PostReading = {
-      kind: "trade_made",
-      summary: "",
-      calls: [{ action: "buy", action_words: "b", stock, price: { kind: "exact", value: "110", words: "110" }, size: { kind: "not_given" } }],
-    }
-    expect(readAsLine(post({ reading }))).toBe("Buy WMT at $110")
   })
 
   it("removes mass mentions and keeps line breaks in the full text, and folds them in a list preview", () => {

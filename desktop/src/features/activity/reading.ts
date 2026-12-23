@@ -1,4 +1,4 @@
-import type { PostReading, ReadCall, ReadPrice, ReadShare, ReadSize, SourceActivity, SourceInstruction } from "../../../shared/contract"
+import type { PostReading, ReadCall, ReadPrice, ReadShare, SourceActivity, SourceInstruction } from "../../../shared/contract"
 import { dollars } from "@/lib/quantity"
 import { codeWords } from "@/lib/reasons"
 import { fraction, num } from "./amounts"
@@ -31,28 +31,7 @@ const price = (p: ReadPrice): string => {
   }
 }
 
-const size = (s: ReadSize): string => {
-  switch (s.kind) {
-    case "fraction": return `, ${portion(s.value)} of a full position`
-    case "batch": return `, batch ${s.number}`
-    case "dollars": return `, ${dollars(s.value)} worth`
-    case "not_given": return ""
-  }
-}
-
 const share = (s: ReadShare): string => (s.kind === "all" ? "all" : s.kind === "fraction" ? portion(s.value) : "some")
-
-export function kindText(reading: PostReading): string {
-  switch (reading.kind) {
-    case "trade_made": return "a trade the guru made"
-    case "instruction": return "an instruction"
-    case "conditional": return "a condition"
-    case "suggestion": return "a suggestion"
-    case "commentary": return "talk, nothing to trade"
-    case "chatter": return "just chat"
-    case "unclear": return "unclear"
-  }
-}
 
 export const callsOf = (reading: PostReading): ReadCall[] => ("calls" in reading ? reading.calls : [])
 
@@ -146,9 +125,6 @@ export function readableText(post: SourceActivity): string {
   return isLabelOnly(words) ? "" : words
 }
 
-/** The picture a post stands on when it has no words of its own (only a relay label, or nothing); undefined when it has words or none is available. */
-export const pictureOf = (post: SourceActivity) => (readableText(post) === "" ? post.source_event?.attachments.find((a) => a.status === "available") : undefined)
-
 export const enteredByOwner = (post: SourceActivity) => post.destinations.some((d) => (d.orders ?? []).some((o) => o.client_id.startsWith("manual-")))
 
 /** What the interpreter decided, in the words a trader would use. */
@@ -179,18 +155,4 @@ export function headline(post: SourceActivity): string {
   const more = post.instructions.length - 1 + stops.length
   const rest = more > 0 ? ` and ${more} more` : ""
   return instructionPhrase(first) + rest
-}
-
-/** How the reader took the post, in one line: "Buy PM at $201"; several calls are joined with semicolons. */
-export function readAsLine(post: SourceActivity): string {
-  const calls = post.reading ? callsOf(post.reading) : []
-  if (calls.length === 0) return headline(post)
-  return calls.map((call) => callHeadline(call).title).join("; ")
-}
-
-/** What a list row says of a post: their words, or what came with them in place of words. */
-export function quoteOf(post: SourceActivity): string {
-  const said = readableText(post)
-  if (said) return `“${said}”`
-  return (post.source_event?.attachments.length ?? 0) > 0 ? "A picture, no words" : "No message text"
 }

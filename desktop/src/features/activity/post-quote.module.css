@@ -1,0 +1,6 @@
+.quote { display: grid; gap: 8px; color: var(--ink); user-select: text; }
+.quote blockquote { margin: 0; line-height: 24px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.embed { display: grid; gap: 4px; padding-left: 12px; box-shadow: inset 2px 0 0 var(--line); overflow-wrap: anywhere; }
+.embed strong { font-weight: 500; }
+.embed p { margin: 0; white-space: pre-wrap; }
+.embed span, .note { margin: 0; color: var(--ink-3); font-size: 12px; line-height: 16px; }

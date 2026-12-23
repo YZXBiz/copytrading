@@ -1,4 +1,5 @@
 import { useMemo, useSyncExternalStore } from "react"
+import type { SourceActivity } from "../../../shared/contract"
 
 // The waiting calls the owner chose to skip (SkippedCalls.swift, ADR-0007). Skipping places nothing and changes
 // nothing in the engine: it only takes a call off the owner's list, so it is kept in the app's storage and
@@ -6,6 +7,8 @@ import { useMemo, useSyncExternalStore } from "react"
 
 const KEY = "skippedWaitingCalls"
 const KEPT_MS = 7 * 24 * 3600 * 1000
+/** What a skip is kept under: the post, however often it is read again. */
+export const sourceKey = (post: SourceActivity) => post.source_id ?? String(post.sequence)
 /** How long a skip can be undone in place. */
 export const UNDO_MS = 10_000
 

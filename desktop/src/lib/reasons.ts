@@ -145,7 +145,7 @@ const REFUSALS: Record<string, string> = {
   account_not_running: "This account isn't running. Start copying, then try again.",
   account_unavailable: "This account can't be reached. Check Accounts, then review again.",
   call_not_received: "This account never got this call. Close this and pick another account.",
-  call_not_waiting: "This call no longer waits in this account. See Activity for why.",
+  call_not_waiting: "This call no longer waits in this account. Open it in Calls to see why.",
   call_changed: "The post changed after you opened it. Close this and open it again.",
   correction_conflict: "Accounts disagree on this correction. Close this and review again.",
   identity_conflict: "This was already used for a different order. Review again.",

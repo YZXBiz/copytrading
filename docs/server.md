@@ -10,7 +10,7 @@ trading engine. Use it to keep copying while your Mac sleeps, or on a small alwa
 | Setup | Getting Started and Connections | `copytrading.toml` |
 | Keys | macOS Keychain | environment variables |
 | Approvals | a sheet with Touch ID | `copytrading-server approve`, typed by you |
-| Today, Activity, Accounts | the window | `copytrading accounts`, `copytrading activity` |
+| Accounts, Calls, Gurus | the window | `copytrading accounts`, `copytrading activity` |
 | Runs on | macOS 26, Apple Silicon | macOS or Linux with Python 3.14, or Docker |
 
 > [!WARNING]

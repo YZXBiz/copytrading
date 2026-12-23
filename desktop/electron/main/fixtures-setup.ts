@@ -16,7 +16,7 @@ const configuration: TradingConfiguration = {
       id: "zhap-account-2",
       environment: "paper",
       policy: {
-        max_order_usd: "200",
+        max_order_usd: "100",
         max_symbol_usd: "1000",
         max_total_usd: "3000",
         daily_loss_cap_usd: "250",
@@ -76,7 +76,7 @@ const trading = (): TradingStatus => {
 const ok = async <T>(value: T): Promise<Result<T>> => ({ ok: true, value })
 
 export const setupReads: Record<string, () => Promise<Result<unknown>>> = {
-  // The people fixtures (Gurus, Activity) have their own getSetup; this one answers only the setup captures that ask for it.
+  // The people fixtures (Gurus, Calls) have their own getSetup; this one answers only the setup captures that ask for it.
   ...(process.env.COPYTRADING_FIXTURE_SETUP ? { getSetup: () => ok(first ? null : saved) } : {}),
   getSecretStatus: () => ok(keys(!first)),
   getStatus: () => ok(trading()),

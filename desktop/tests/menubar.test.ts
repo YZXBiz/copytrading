@@ -103,4 +103,12 @@ describe("the picture", () => {
     expect(colours).toEqual(new Set(["52,199,89"]))
     expect(px[3]).toBe(0)
   })
+
+  it("is a disc cut down the middle, its left half lower than its right", () => {
+    const px = drawMark(32, "idle")
+    const rows = (x: number) => [...Array(32).keys()].filter((y) => px[(y * 32 + x) * 4 + 3]! > 127)
+    expect(rows(15)).toEqual([])
+    expect(rows(10)[0]!).toBeGreaterThan(rows(21)[0]!)
+    expect(rows(10)).toHaveLength(rows(21).length)
+  })
 })

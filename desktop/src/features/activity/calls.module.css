@@ -1,0 +1,79 @@
+/* A call as one line: what became of it, the stock, what happened, the guru's words, whose account, how much, when. */
+.line { display: grid; grid-template-columns: 18px 24px 148px minmax(0, 1fr) auto 84px 68px; align-items: center; gap: 0 12px; width: calc(100% - 16px); height: 40px; margin: 0 8px; border: 0; padding: 0 12px; border-radius: 8px; background: none; color: var(--ink-1); font: inherit; text-align: left; white-space: nowrap; cursor: default; content-visibility: auto; contain-intrinsic-size: auto 40px; }
+.line:hover { background: var(--hover); }
+.line[aria-current] { background: var(--active); }
+.line strong { overflow: hidden; color: var(--ink); font-weight: 500; text-overflow: ellipsis; }
+.line[data-quiet] strong { color: var(--ink-2); font-weight: 400; }
+.said { overflow: hidden; color: var(--ink-3); text-overflow: ellipsis; }
+.tiles { display: flex; gap: 4px; }
+.amount { color: var(--ink); text-align: right; }
+.line time { color: var(--ink-3); font-size: 12px; text-align: right; }
+.noStock { display: grid; place-items: center; color: var(--ink-3); }
+@container list (max-width: 640px) {
+  .line { grid-template-columns: 18px 24px 136px minmax(0, 1fr) 76px 64px; }
+  .tiles { display: none; }
+}
+.older { display: flex; justify-content: center; padding: 12px; }
+.older p { margin: 0 12px 0 0; color: var(--down); line-height: 28px; }
+
+/* The pane: a call told as a conversation. The guru says it, and each account answers. */
+.pane { position: relative; display: flex; flex: none; flex-direction: column; min-width: 0; margin: 0 8px 8px 0; border-radius: 12px; background: var(--page); box-shadow: inset 0 0 0 1px var(--line); animation: arrive var(--std) var(--glide); }
+.grip { position: absolute; z-index: 3; top: 12px; bottom: 12px; left: -10px; width: 12px; cursor: col-resize; touch-action: none; }
+.grip::after { content: ""; position: absolute; inset: 0 5px; border-radius: 1px; background: var(--ink-3); opacity: 0; transition: opacity var(--small); }
+.grip:hover::after, .grip:focus-visible::after, .grip[data-held]::after { opacity: 1; }
+.head { display: flex; flex: none; align-items: center; gap: 8px; height: 48px; padding: 0 12px 0 16px; border-bottom: 1px solid var(--hairline); }
+.crumb { display: flex; min-width: 0; align-items: center; gap: 4px; color: var(--ink-3); white-space: nowrap; }
+.crumb h2 { overflow: hidden; margin: 0; color: var(--ink); font-size: 14px; font-weight: 500; line-height: 20px; text-overflow: ellipsis; }
+.talk { display: flex; min-height: 0; flex: 1; flex-direction: column; gap: 24px; overflow: hidden auto; padding: 16px; scrollbar-width: thin; }
+.talk > * { flex: none; animation: come var(--std) var(--glide) backwards; }
+.talk > :nth-child(2) { animation-delay: 50ms; }
+.talk > :nth-child(n + 3) { animation-delay: .1s; }
+.talk[data-swap] > * { animation: fade var(--small) ease-out; }
+
+.message { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 0 12px; }
+.message > :first-child { grid-row: 1 / 9; }
+.message > * + * { grid-column: 2; min-width: 0; }
+.message header { display: flex; align-items: baseline; gap: 8px; color: var(--ink-3); font-size: 12px; line-height: 20px; }
+.message header strong { overflow: hidden; color: var(--ink); font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.message header span { flex: none; }
+.says { margin: 0; color: var(--ink); line-height: 24px; overflow-wrap: anywhere; user-select: text; }
+.says + .says { margin-top: 8px; }
+.under { margin: 0; color: var(--ink-3); font-size: 12px; line-height: 20px; }
+
+/* The price around the call: where it was named, and where it is now. */
+.price { margin-top: 12px; overflow: hidden; border-radius: 12px; background: var(--card); box-shadow: inset 0 0 0 1px var(--hairline); }
+.price header { justify-content: space-between; padding: 12px 12px 0; white-space: nowrap; }
+.price header b { margin-left: 4px; color: var(--ink); font-weight: 500; }
+.price header b[data-moved="up"] { color: var(--up); }
+.price header b[data-moved="down"] { color: var(--down); }
+.plot { position: relative; height: 104px; }
+.plot svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.at { position: absolute; width: 10px; height: 10px; margin: -5px; border-radius: 50%; background: var(--call); box-shadow: 0 0 0 3px var(--card); }
+
+/* The steps, folded away until asked for. */
+.steps summary { width: fit-content; border-radius: 4px; color: var(--ink-3); font-size: 12px; line-height: 20px; cursor: default; list-style: none; }
+.steps summary::-webkit-details-marker { display: none; }
+.steps summary:hover { color: var(--ink); }
+.steps[open] summary { margin-bottom: 8px; }
+.stepGroup { font-size: 12px; line-height: 16px; }
+.stepGroup + .stepGroup { margin-top: 12px; }
+.stepGroup p { margin: 0 0 4px; color: var(--ink); font-weight: 500; }
+.stepGroup ol { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.stepGroup li { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 12px; color: var(--ink-2); }
+.stepGroup li[data-failed] { color: var(--down); }
+.stepGroup time { color: var(--ink-3); white-space: nowrap; }
+
+/* The answer, at the bottom of the conversation. */
+.answer { display: grid; flex: none; gap: 12px; margin: 0 8px 8px; padding: 12px; border-radius: 12px; background: var(--card); box-shadow: var(--lift); }
+.answer > * { min-width: 0; }
+.answer p { margin: 0; color: var(--ink-2); font-size: 12px; line-height: 16px; }
+.answer p[role="alert"] { color: var(--down); }
+.go { display: flex; gap: 8px; }
+.go > button:first-child { flex: 1; min-width: 0; }
+.key { min-width: 18px; padding: 0 4px; border-radius: 5px; box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 38%, transparent); font: 12px/16px system-ui; text-align: center; opacity: .72; }
+.link { border: 0; padding: 0; background: none; color: var(--ink); font: inherit; text-decoration: underline; text-decoration-color: var(--ink-3); text-underline-offset: 3px; cursor: default; }
+
+@keyframes arrive { from { opacity: 0; transform: translateX(16px); } }
+@keyframes come { from { opacity: 0; transform: translateY(6px); } }
+@keyframes fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .pane, .talk > * { animation: fade .12s; } .grip::after { transition: none; } }

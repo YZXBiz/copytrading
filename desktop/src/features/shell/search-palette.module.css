@@ -1,3 +1,11 @@
-.results { display: grid; gap: var(--space-4); }
-.note { margin: 0; color: var(--text-secondary); font-size: var(--text-sm); }
-.note button { border: 0; padding: 0; background: none; color: var(--accent); font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+/* The search: one sheet of frosted glass over the page, which stays readable behind it. The dialog brings the focus trap and Esc; its head and padding are not shown. */
+.search.search { inset: 104px 0 auto; width: min(576px, calc(100vw - 32px)); overflow: hidden; border: 0; border-radius: 16px; background: var(--float); box-shadow: var(--lift); -webkit-backdrop-filter: blur(24px) saturate(1.4); backdrop-filter: blur(24px) saturate(1.4); }
+.search > :first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; padding: 0; clip-path: inset(50%); }
+.search > :last-child { padding: 0; }
+:global(div):has(+ .search) { background: rgb(0 0 0 / .18); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.results { display: grid; }
+.results > :first-child { border: 0; border-radius: 0; background: none; box-shadow: none; }
+.results > :not(:first-child) { padding: 0 20px 16px; }
+.results [role="listbox"] { max-height: min(440px, calc(100vh - 260px)); }
+.note { margin: 0; color: var(--ink-2); }
+.note button { border: 0; padding: 0; background: none; color: var(--ink); font: inherit; text-decoration: underline; text-underline-offset: 3px; }

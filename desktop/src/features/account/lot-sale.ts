@@ -59,7 +59,7 @@ export function saleOutcome(result: LotSaleResult, symbol: string): { title: str
     case "filled":
       return {
         title: isCoin(symbol) ? `Sold ${sharesText(filled, symbol)}${price}` : `Sold ${decText(filled)} ${symbol}${price}`,
-        detail: "Those shares are out of this lot. Activity shows the sale beside the post that bought them.",
+        detail: "Those shares are out of this lot. Calls shows the sale beside the post that bought them.",
         tone: "success",
       }
     case "partially_filled":

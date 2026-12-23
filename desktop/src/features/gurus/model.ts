@@ -1,10 +1,5 @@
-import type { AccountOverview, GuruDayStats, GuruPerformance, SourceActivity, TradingConfiguration, TradingEnvironment } from "../../../shared/contract"
+import type { AccountOverview, GuruDayStats, GuruPerformance, TradingConfiguration, TradingEnvironment } from "../../../shared/contract"
 import { num } from "../activity/amounts"
-import { isOpenCall, orderOutcome, isOwnerSale, cardOutcome, partOutcomes, shownOrders } from "../activity/outcome"
-import { type Bucket, type Skipped, bucketOf } from "../activity/post-bucket"
-import { readAsLine } from "../activity/reading"
-import { groupByDay } from "../activity/time"
-import { signedMoney } from "@/lib/format"
 
 // The gurus a saved setup copies, and what their pages show (GuruDirectory, GuruFeed, GuruStats, GuruHoldings).
 
@@ -35,77 +30,6 @@ export function guruDirectory(config: TradingConfiguration | null | undefined): 
 
 export const guruName = (gurus: Guru[], id: string | null) => (id ? (gurus.find((g) => g.id === id)?.name ?? id) : "Unknown guru")
 
-// ── What each account did with a guru's post, short enough for a feed row ──
-
-export type OutcomeKind = "traded" | "notTraded" | "waiting" | "working" | "settled"
-
-export interface GuruAccountOutcome {
-  accountId: string
-  /** What the account did, such as "Not bought: the price ran above your limit". */
-  summary: string
-  kind: OutcomeKind
-}
-
-const CARRIED_ON = ["order_linked", "pending", "waiting_for_quote", "approved_by_owner"]
-
-export function guruAccountOutcomes(post: SourceActivity, now: Date, skipped = false): GuruAccountOutcome[] {
-  const card = cardOutcome(post, now, skipped)
-  return post.destinations.map((d, index) => {
-    const account = card.accounts[index]!
-    const [first, ...rest] = account.results
-    const summary = rest.length > 0 ? `${first!.headline} and ${rest.length} more` : (first?.headline ?? "")
-    const orders = shownOrders(d).filter((o) => !isOwnerSale(o)).map((o) => orderOutcome(o))
-    let kind: OutcomeKind
-    if (account.waits) kind = "waiting"
-    // A stop resting at Alpaca is a trade made, as a filled order is.
-    else if (orders.some((o) => o.kind === "filled" || o.kind === "partly" || o.kind === "stop")) kind = "traded"
-    else if (orders.some((o) => o.kind === "working" || o.kind === "review")) kind = "working"
-    else if (orders.length > 0 || partOutcomes(d).some((o) => !CARRIED_ON.includes(o)) || ["stale", "out_of_order", "ignored"].includes(d.status)) kind = "notTraded"
-    else kind = "settled"
-    return { accountId: d.account_id, summary, kind }
-  })
-}
-
-// ── The timeline ──
-
-export interface Entry {
-  post: SourceActivity
-  readAs: string
-  accounts: GuruAccountOutcome[]
-  /** The owner skipped its call: it reads as skipped, not as waiting, as in Activity. */
-  skipped: boolean
-  /** How the post ended, in Activity's words; null while it is not read yet. */
-  bucket: Bucket | null
-}
-
-export interface Day {
-  label: string
-  entries: Entry[]
-}
-
-export interface Feed {
-  days: Day[]
-  waitingCount: number
-}
-
-/**
- * One guru's posts, newest first, grouped by day. `day` is the engine's count for the guru: the posts it holds
- * as waiting are listed whether or not they are among the pages loaded. A call the owner `skipped` is not waiting.
- */
-export function buildFeed(guruId: string, loaded: SourceActivity[], day: GuruDayStats | undefined, now: Date, skipped: Skipped = () => false): Feed {
-  const waiting = (day?.waiting ?? []).filter((p) => isOpenCall(p, now))
-  const waitingIds = new Set(waiting.map((p) => p.sequence))
-  const posts = [...waiting, ...loaded.filter((p) => !waitingIds.has(p.sequence))]
-    .filter((p) => p.guru_id === guruId)
-    .sort((a, b) => Date.parse(b.source_at) - Date.parse(a.source_at) || b.sequence - a.sequence)
-  const entries = posts.map((post): Entry => {
-    const isSkipped = skipped(post)
-    return { post, readAs: readAsLine(post), accounts: guruAccountOutcomes(post, now, isSkipped), skipped: isSkipped, bucket: bucketOf(post, now, isSkipped) }
-  })
-  const days = groupByDay(entries, (e) => e.post.source_at, now).map(({ label, items }): Day => ({ label, entries: items }))
-  return { days, waitingCount: entries.filter((e) => e.bucket === "waiting").length }
-}
-
 // ── Today's numbers and what is held ──
 
 export interface Stats {
@@ -127,9 +51,6 @@ export interface Holdings {
   stocks: number
 }
 
-/** "−$156.74 in 2 stocks": how what is held stands against what it cost. */
-export const heldLine = (h: Holdings) => `${signedMoney(h.gain)} in ${h.stocks === 1 ? "1 stock" : `${h.stocks} stocks`}`
-
 /** What the owner holds from one guru's calls, in the accounts the setup copies into; none while nothing is held. */
 export function guruHoldings(guruId: string, accounts: AccountOverview[], setUpIds: Set<string>): Holdings | null {
   const lots = accounts
@@ -148,10 +69,10 @@ export function guruHoldings(guruId: string, accounts: AccountOverview[], setUpI
 export type TrendRange = "7d" | "30d" | "90d" | "all"
 
 export const TREND_RANGES: { value: TrendRange; label: string; days: number | null }[] = [
-  { value: "7d", label: "Last 7 days", days: 7 },
-  { value: "30d", label: "Last 30 days", days: 30 },
-  { value: "90d", label: "Last 90 days", days: 90 },
-  { value: "all", label: "All time", days: null },
+  { value: "7d", label: "7D", days: 7 },
+  { value: "30d", label: "30D", days: 30 },
+  { value: "90d", label: "90D", days: 90 },
+  { value: "all", label: "All", days: null },
 ]
 
 export interface TrendRow {
@@ -177,13 +98,3 @@ export function trendRows(series: GuruPerformance["series"], days: number | null
   const start = cutoff === null ? 0 : (points.filter((p) => p.day < cutoff).at(-1)?.value ?? 0)
   return [{ day: dayBefore(cutoff ?? first.day), value: start }, ...inside]
 }
-
-// ── The ticker a post is about ──
-
-/** The first stock a post named or traded, for its logo; none for chat. */
-export function postSymbol(post: SourceActivity): string | null {
-  return post.instructions[0]?.symbol ?? post.stops?.[0]?.symbol ?? post.destinations.flatMap((d) => d.orders ?? [])[0]?.symbol ?? null
-}
-
-/** Win rate as a fraction; null with no closed trade, since 0 of 0 is not a rate. */
-export const winRate = (p: Pick<GuruPerformance, "winning_trades" | "closed_trades">) => (p.closed_trades > 0 ? p.winning_trades / p.closed_trades : null)

@@ -1,9 +1,8 @@
-import { UserGroupIcon } from "@/components/icons/UserGroupIcon"
 import type { AccountOverviewPage } from "../../../shared/contract"
 import { Button } from "@/components/arc/button/button"
-import { EmptyState } from "@/components/arc/empty-state/empty-state"
+import { Nothing } from "@/components/desk/Nothing"
 import { Skeleton } from "@/components/arc/skeleton/skeleton"
-import { RegionAlert } from "@/features/activity/RegionAlert"
+import { RegionNote } from "@/features/account/RegionNote"
 import { navigate } from "@/features/shell/route"
 import { type Loaded } from "@/lib/use-result"
 import { GuruLeaderboard } from "./GuruLeaderboard"
@@ -23,16 +22,15 @@ export function GurusScreen({ guruId, accounts }: { guruId: string | null; accou
   }
 
   return (
-    <div className={styles.page}>
+    <div className={styles.empty}>
       {setup.status === "loading" && (
         <div role="status" aria-busy="true" aria-label="Loading gurus">
           <Skeleton label="Loading gurus" lines={3} avatar />
         </div>
       )}
-      {setup.status === "error" && <RegionAlert title="Gurus did not load" message={setup.error} onRetry={setup.retry} />}
+      {setup.status === "error" && <RegionNote title="Gurus did not load" message={setup.error} onRetry={setup.retry} />}
       {setup.status === "ready" && gurus.length === 0 && (
-        <EmptyState
-          icon={<UserGroupIcon width={24} height={24} aria-hidden="true" />}
+        <Nothing
           title={guruId ? "This guru is not in your setup" : "No gurus yet"}
           description="Gurus you copy appear here once they are set up in Connections."
           action={

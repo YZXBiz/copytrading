@@ -7,7 +7,6 @@ import type { AccountFeedPage,
   DestinationActivity,
   GuruDayStats,
   OrderActivity,
-  ReadCall,
   Result,
   SetupView,
   SourceActivity,
@@ -16,7 +15,7 @@ import type { AccountFeedPage,
 } from "../../../shared/contract"
 import activity from "./activity.json"
 
-// Posts, gurus and a captured picture for the Activity and Gurus screens. The texts are the real posts
+// Posts, gurus and a captured picture for the Calls and Gurus screens. The texts are the real posts
 // captured Nov 3; the orders and readings around them are written in the engine's wire shape.
 
 const ACCOUNT = "zhap-account-2"
@@ -27,8 +26,8 @@ const CRYPTO_REVISION = "9a8b7c6d5e4f30211203f4e5d6c7b8a99a8b7c6d5e4f30211203f4e
 
 const policy = {
   max_order_usd: "100",
-  max_symbol_usd: "600",
-  max_total_usd: "2500",
+  max_symbol_usd: "1000",
+  max_total_usd: "3000",
   daily_loss_cap_usd: "250",
   max_entries_per_day: 30,
   max_signal_age_seconds: 600,
@@ -174,7 +173,7 @@ const drafts: Draft[] = [
       summary: "Bought SOXL at $89.37",
       calls: [{ action: "buy", action_words: "进", stock: { ticker: "SOXL", words: "SOXL" }, price: exact("89.37", "89.37"), size: { kind: "fraction", value: "0.1", words: "一成仓" } }],
     },
-    instructions: [{ action: "buy", symbol: "SOXL", price: "89.37" }],
+    instructions: [{ action: "buy", symbol: "SOXL", price: "89.37", fraction: "0.1" }],
     destinations: [
       destination(
         "delivered",
@@ -490,7 +489,7 @@ export const posts: SourceActivity[] = sorted
     destinations: [],
     ...draft,
     sequence: index + 1,
-    // The channel of the guru's route, as the engine writes it: Activity shows only the channels the setup follows.
+    // The channel of the guru's route, as the engine writes it: Calls shows only the channels the setup follows.
     source_id: `discord:110000000000000000${(draft.guru_id ?? ZHAO) === CRYPTO ? 2 : 1}:${index + 1}`,
     captured_at: new Date(Date.parse(draft.source_at) + 500).toISOString(),
     capture_status: "delivered",

@@ -994,7 +994,7 @@ export interface ReadOperations {
   getAgentAccess: Op<undefined, AgentAccessState>
   /** Whether a macOS notification says each order sent and filled (Settings, "Fills"). Other alerts have no switch. */
   getFillAlerts: Op<undefined, boolean>
-  /** Settings > General "Theme". Main also applies it to the window (nativeTheme), so the page and macOS vibrancy follow it before first paint. */
+  /** Settings > General "Theme". Main also applies it to the window (nativeTheme), so the page and its window follow it before first paint. */
   getTheme: Op<undefined, Theme>
   /** Settings > General "Menu bar". Main also applies it live: it shows, narrows or removes the menu bar item. */
   getMenuBar: Op<undefined, MenuBarMode>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
-import type { SourceActivity } from "../../../shared/contract"
+import type { SourceActivity, SourceInstruction } from "../../../shared/contract"
 import { namedBuyNote } from "@/features/activity/outcome"
-import { callGain, callPhrase, copyLabel, gainLine, meaningOf, openCall, waitingCall, whyWaits } from "./waiting"
+import { callTitle, copyLabel, meaningOf, openCall, waitingCall, whyWaits } from "./waiting"
 
 const post = (over: Partial<SourceActivity> = {}): SourceActivity => ({
   sequence: 1,
@@ -70,21 +70,21 @@ describe("openCall", () => {
 })
 
 describe("how a call reads", () => {
-  it("phrases buys and sells", () => {
-    expect(callPhrase({ action: "buy", symbol: "SOXS", price: "40.45" })).toBe("Buy SOXS at $40.45")
-    expect(callPhrase({ action: "close", symbol: "AEHR", price: "61.5" })).toBe("Sell all AEHR at $61.50")
-    expect(callPhrase({ action: "reduce", symbol: "WMT", price: null, fraction: "0.5" })).toBe("Sell ½ of WMT")
-    expect(callPhrase({ action: "reduce", symbol: "WMT", price: null, fraction: "0.1666666666666666666666666666666666666667" })).toBe("Sell ⅙ of WMT")
+  const asks = (...calls: SourceInstruction[]) => meaningOf({ ...waitingCall(post({ destinations: [dest("a", "review_required")] }))!, calls })
+  it("says the trade and its price, and how many more follow", () => {
+    expect(asks({ action: "buy", symbol: "SOXS", price: "40.45" })).toBe("Buy SOXS at $40.45")
+    expect(asks({ action: "close", symbol: "AEHR", price: "61.5" })).toBe("Sell all AEHR at $61.50")
+    expect(asks({ action: "reduce", symbol: "WMT", price: null, fraction: "0.5" })).toBe("Sell half of WMT")
+    expect(asks({ action: "reduce", symbol: "CIFR", price: null, fraction: "0.1" }, { action: "buy", symbol: "F", price: null })).toBe("Sell 10% of CIFR and 1 more")
+    expect(asks()).toBe("Enter the trade yourself")
   })
 
-  it("shows a sell's gain against its buy", () => {
-    expect(gainLine({ action: "close", symbol: "X", price: "50", entry_price: "40" })?.line).toBe("+25.0% from $40.00")
-    expect(gainLine({ action: "close", symbol: "X", price: "30", entry_price: "40" })?.line).toBe("−25.0% from $40.00")
-    expect(gainLine({ action: "buy", symbol: "X", price: "50", entry_price: "40" })).toBeNull()
+  it("never invents a size the post did not give", () => {
+    expect(callTitle({ action: "reduce", symbol: "SOXL", price: null })).toBe("Trim SOXL")
   })
 })
 
-describe("why a call waits (the words Activity's card uses)", () => {
+describe("why a call waits (the words the pane uses)", () => {
   const why = (p: SourceActivity) => whyWaits(waitingCall(p)!, "a")
 
   it("names a suggestion, a condition and an approval", () => {
@@ -120,14 +120,9 @@ describe("how a waiting call is shown", () => {
     expect(copyLabel(waitingCall(post({ destinations: [dest("a", "review_required")] }))!)).toBe("Copy")
     expect(copyLabel(waitingCall(post({ instructions: [], destinations: [dest("a", "review_required")] }))!)).toBe("Enter trade")
   })
-
-  it("shows a gain only for a sell that is not held for its buy price", () => {
-    expect(callGain(waitingCall(post({ destinations: [dest("a", "review_required")] }))!)?.line).toBe("+12.5% from $40.00")
-    expect(callGain(held(["named_buy_not_held"], { destinations: [{ ...dest("a", "delivered", ["named_buy_not_held"]), named_buys: [{ part: 0, posted_at: null, outcome: null }] } as never] }))).toBeNull()
-  })
 })
 
-describe("namedBuyNote (Activity's wording, shown on the ticket)", () => {
+describe("namedBuyNote (shown on the ticket)", () => {
   const sell = (named: object) =>
     post({ instructions: [{ action: "close", symbol: "SOXS", price: "45", entry_price: "83.35" }], destinations: [{ ...dest("a", "delivered", ["named_buy_not_held"]), named_buys: [named] } as never] })
 

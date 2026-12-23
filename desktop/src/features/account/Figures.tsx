@@ -1,30 +1,53 @@
-import type { AccountOverview } from "../../../shared/contract"
+import type { AccountLimits, AccountOverview } from "../../../shared/contract"
 import { money } from "@/lib/format"
+import { dollars } from "@/lib/quantity"
 import styles from "./account.module.css"
 
-const figure = (text: string | null | undefined) => (text == null || text === "" || !Number.isFinite(Number(text)) ? "No figure yet" : money(text))
-
-/** What the balance is made of, on one quiet line under its chart: cash, buying power and what CopyTrading has invested. */
-export function Figures({ account }: { account: AccountOverview }) {
+/** What the balance is made of, and how much of each limit is used, on one line under the chart. */
+export function Figures({ account, limits }: { account: AccountOverview; limits: AccountLimits | null }) {
   const { balance, pending_orders: waiting } = account
+  const lost = Math.max(0, -Number(balance?.day_change_usd ?? 0))
+  const invested = Number(account.total_exposure_usd ?? 0)
+  const cap = (usd: number) => (usd > 0 ? ` of ${dollars(String(usd))}` : "")
+  const over = (used: number, usd: number | undefined) => (usd !== undefined && usd > 0 && used >= usd ? "" : undefined)
   return (
-    <dl className={styles.figures}>
-      <div>
+    <dl className={styles.facts}>
+      <div title={balance ? `Buying power ${money(balance.buying_power)}${Number(balance.buying_power) > Number(balance.equity) ? ", with margin" : ""}` : undefined}>
         <dt>Cash</dt>
-        <dd>{figure(balance?.cash)}</dd>
+        <dd>
+          <b>{balance ? money(balance.cash) : "No figure yet"}</b>
+        </dd>
       </div>
-      <div>
-        <dt>{Number(balance?.buying_power) > Number(balance?.equity) ? "Buying power, with margin" : "Buying power"}</dt>
-        <dd>{figure(balance?.buying_power)}</dd>
+      <div data-over={over(invested, limits?.max_total_usd)} title="What CopyTrading has invested, and the most your limits let it">
+        <dt>Invested</dt>
+        <dd>
+          <b>{money(invested)}</b>
+          {limits && cap(limits.max_total_usd)}
+        </dd>
       </div>
-      <div>
-        <dt>Invested by CopyTrading</dt>
-        <dd>{figure(account.total_exposure_usd ?? "0")}</dd>
-      </div>
+      {limits && lost > 0 && (
+        <div data-over={over(lost, limits.daily_loss_cap_usd)} title="Today's loss, and where new buys stop">
+          <dt>Lost today</dt>
+          <dd>
+            <b>{money(lost)}</b>
+            {cap(limits.daily_loss_cap_usd)}
+          </dd>
+        </div>
+      )}
+      {limits && (
+        <div title="What one full position buys">
+          <dt>Full position</dt>
+          <dd>
+            <b>{dollars(String(limits.full_position_usd))}</b>
+          </dd>
+        </div>
+      )}
       {waiting ? (
         <div>
           <dt>Open orders</dt>
-          <dd>{waiting}</dd>
+          <dd>
+            <b>{waiting}</b>
+          </dd>
         </div>
       ) : null}
     </dl>

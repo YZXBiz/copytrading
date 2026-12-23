@@ -7,12 +7,13 @@ import type { DailyRange } from "../../../shared/contract"
 import { PriceChart } from "@/components/arc/blocks/market-terminal/market-terminal"
 import { AVERAGES, type AverageId, type Candle } from "@/components/arc/blocks/market-terminal/market-terminal-data"
 import terminal from "@/components/arc/blocks/market-terminal/market-terminal.module.css"
-import { EmptyState } from "@/components/arc/empty-state/empty-state"
+import { Nothing } from "@/components/desk/Nothing"
 import SegmentedControl from "@/components/arc/segmented-control/segmented-control"
 import { Skeleton } from "@/components/arc/skeleton/skeleton"
 import { Tooltip } from "@/components/arc/tooltip/tooltip"
 import { RegionNote } from "@/features/account/RegionNote"
 import { STOCK_RANGES } from "./candles"
+import desk from "@/components/desk/desk.module.css"
 import styles from "./stock.module.css"
 
 export type ChartData = { status: "loading" } | { status: "error"; error: string; retry: () => void } | { status: "ready"; candles: Candle[]; lastAt: string }
@@ -32,10 +33,10 @@ export function StockChart({ symbol, data, range, onRangeChange, live }: { symbo
   const seriesId = `${symbol}:${spec.id}:${data.status === "ready" ? data.lastAt : ""}:${candles.length}`
 
   return (
-    <div className={terminal.root}>
+    <div className={`${terminal.root} ${styles.chart}`}>
       <div className={terminal.toolbar}>
         <div className={terminal.seg}>
-          <SegmentedControl label="Time range" value={range} onValueChange={(value) => onRangeChange(value as DailyRange)} options={STOCK_RANGES.map((r) => ({ value: r.value, label: r.spec.label }))} />
+          <SegmentedControl className={desk.track} label="Time range" value={range} onValueChange={(value) => onRangeChange(value as DailyRange)} options={STOCK_RANGES.map((r) => ({ value: r.value, label: r.spec.label }))} />
         </div>
         <div className={terminal.tools}>
           <div className={terminal.toggles} role="group" aria-label="Moving averages">
@@ -76,7 +77,7 @@ export function StockChart({ symbol, data, range, onRangeChange, live }: { symbo
       {data.status === "loading" && <Skeleton label={`Loading ${symbol} prices`} lines={6} className={styles.chartSlot} />}
       {data.status === "error" && <RegionNote title={`${symbol} prices did not load`} message={data.error} onRetry={data.retry} />}
       {data.status === "ready" && candles.length < 2 && (
-        <EmptyState title={`No daily prices for ${symbol}`} description="The broker has none for this stock in the last year, so there is nothing to chart." />
+        <Nothing title={`No daily prices for ${symbol}`} description="The broker has none for this stock in the last year, so there is nothing to chart." />
       )}
       {data.status === "ready" && candles.length >= 2 && last && (
         <PriceChart

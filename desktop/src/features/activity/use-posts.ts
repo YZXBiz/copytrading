@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import type { Result, SourceActivity, SourceActivityPage } from "../../../shared/contract"
 import { mergePosts } from "./outcome"
 
@@ -90,7 +90,11 @@ export function usePosts(load: (before: number | undefined, limit: number) => Pr
     if (items !== null) kept.set(key, { items, cursor })
   }, [key, items, cursor])
 
-  if (error !== null && items === null) return { status: "error", error, retry: () => setAttempt((n) => n + 1) }
-  if (items === null) return { status: "loading" }
-  return { status: "ready", items, hasOlder: cursor !== null, showOlder, older, refresh: () => setAttempt((n) => n + 1) }
+  const again = useCallback(() => setAttempt((n) => n + 1), [])
+  // The same object until something changes, so every page that shows the posts redraws only then.
+  return useMemo<Posts>(() => {
+    if (error !== null && items === null) return { status: "error", error, retry: again }
+    if (items === null) return { status: "loading" }
+    return { status: "ready", items, hasOlder: cursor !== null, showOlder, older, refresh: again }
+  }, [error, items, cursor, showOlder, older, again])
 }

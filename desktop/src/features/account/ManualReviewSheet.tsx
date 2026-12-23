@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { Add01Icon } from "@/components/icons/Add01Icon"
-import type { AccountOverview, ManualCorrectionOutcome, ManualOrderPreview, SourceActivity } from "../../../shared/contract"
+import type { AccountOverview, SourceActivity } from "../../../shared/contract"
 import { Alert } from "@/components/arc/alert/alert"
 import { Badge } from "@/components/arc/badge/badge"
 import { Button } from "@/components/arc/button/button"
@@ -8,24 +8,14 @@ import { Drawer, DrawerContent } from "@/components/arc/drawer/drawer"
 import { Switch } from "@/components/arc/switch/switch"
 import { dateTime } from "@/lib/format"
 import { type Draft, MODE_REASON, MODE_TITLE, draftFromCall, guessDraft, isValid, newDraft, reviewMode, toInstruction, withMarketPrice } from "./manual-draft"
-import { type Outcome, hasSent, isReady } from "./manual-preview"
 import { PreviewRow } from "./PreviewRow"
 import { holdings as heldBy, livePrice } from "./quote"
-import { refusalLine, refusalReason } from "@/lib/reasons"
+import { refusalReason } from "@/lib/reasons"
 import styles from "./sheet.module.css"
 import { TradeFields } from "./TradeFields"
+import { useManualOrder } from "./use-manual-order"
 import { useQuotes } from "./use-quotes"
 import type { WaitingCall } from "./waiting"
-
-/** One drafted trade checked in one account, and the id its order goes out under, kept so a retry never places it twice. */
-interface Check {
-  previewId: string
-  commandId: string
-  accountId: string
-  index: number
-  preview: ManualOrderPreview | null
-  error: string | null
-}
 
 const MAX_TRADES = 20
 
@@ -69,13 +59,8 @@ export function ManualReviewSheet({
   const [drafts, setDrafts] = useState<Draft[]>(start.drafts)
   const guessed = start.guessed
 
-  const [correctionId, setCorrectionId] = useState<string | null>(null)
-  const [saved, setSaved] = useState<ManualCorrectionOutcome | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [checks, setChecks] = useState<Check[]>([])
-  const [checking, setChecking] = useState(false)
-  const [sending, setSending] = useState(false)
-  const [outcomes, setOutcomes] = useState<Record<string, Outcome>>({})
+  const order = useManualOrder(source.source_id, MODE_REASON[mode])
+  const { saved, error, checks, checking, sending, outcomes, ready, sent, place } = order
 
   const chosen = accounts.filter((a) => selected.has(a.account_id))
   const held = heldBy(accounts, selected)
@@ -85,70 +70,9 @@ export function ManualReviewSheet({
     const symbol = d.symbol.trim().toUpperCase()
     return withMarketPrice(d, livePrice(quotes[symbol] ?? null, d.isSell, now))
   })
-  const locked = correctionId !== null
+  const locked = order.started
   const canSave = !!source.source_id && selected.size > 0 && resolved.length > 0 && resolved.every(isValid)
-  const ready = checks.filter((c) => isReady(c.preview) && !outcomes[c.commandId])
-  const sent = hasSent(Object.values(outcomes))
-
-  async function check() {
-    const id = crypto.randomUUID()
-    setCorrectionId(id)
-    setChecking(true)
-    setError(null)
-    const result = await window.copytrading.act.saveManualCorrection({
-      correction: {
-        correction_id: id,
-        source_id: source.source_id!,
-        selected_account_ids: [...selected],
-        actor: "owner",
-        reason: MODE_REASON[mode],
-        instructions: resolved.map(toInstruction),
-      },
-    })
-    if (!result.ok) {
-      setError(refusalLine(result.error))
-      setChecking(false)
-      return
-    }
-    setSaved(result.value)
-    // Saved: go straight on to what the order would be, fresh in each account that recorded the call.
-    const entries = result.value.accounts
-      .filter((a) => a.status === "recorded")
-      .flatMap((a) => resolved.map((_, index) => ({ previewId: crypto.randomUUID(), commandId: crypto.randomUUID(), accountId: a.account_id, index })))
-    setChecks(entries.map((e) => ({ ...e, preview: null, error: null })))
-    const done = await Promise.all(
-      entries.map(async (entry): Promise<Check> => {
-        const preview = await window.copytrading.read.previewManualOrder({
-          preview: { preview_id: entry.previewId, account_id: entry.accountId, correction_id: id, instruction_index: entry.index },
-        })
-        return { ...entry, preview: preview.ok ? preview.value : null, error: preview.ok ? null : refusalLine(preview.error) }
-      }),
-    )
-    setChecks(done)
-    setChecking(false)
-  }
-
-  async function place() {
-    setSending(true)
-    setError(null)
-    const result = await window.copytrading.act.confirmManualOrders({
-      commands: ready.map((c) => ({ command_id: c.commandId, preview_id: c.previewId, account_id: c.accountId, actor: "owner" })),
-    })
-    setSending(false)
-    if (result.ok) {
-      setOutcomes((o) => ({ ...o, ...Object.fromEntries(result.value.outcomes.map((x) => [x.command_id, { result: x.result, error: x.error }])) }))
-    } else if (!result.cancelled) {
-      setError(refusalLine(result.error))
-    }
-  }
-
-  /** Unlocks the choices for another try under a new correction, after the engine refused. */
-  function change() {
-    setCorrectionId(null)
-    setSaved(null)
-    setChecks([])
-    setError(null)
-  }
+  const check = () => order.check(resolved.map(toInstruction), [...selected])
 
   const update = (id: string, draft: Draft) => setDrafts((all) => all.map((d) => (d.id === id ? draft : d)))
   const lede = [
@@ -214,7 +138,7 @@ export function ManualReviewSheet({
             </div>
           </fieldset>
 
-          {correctionId && (
+          {locked && (
             <fieldset className={styles.group}>
               <legend>Checked just now</legend>
               {error && (
@@ -244,7 +168,7 @@ export function ManualReviewSheet({
           <Button type="button" variant="secondary" onClick={onClose}>
             {sent ? "Done" : "Cancel"}
           </Button>
-          {!correctionId ? (
+          {!locked ? (
             <Button type="button" disabled={!canSave} onClick={check}>
               Check order
             </Button>
@@ -253,11 +177,11 @@ export function ManualReviewSheet({
               {sending ? "Placing" : "Checking"}
             </Button>
           ) : ready.length > 0 ? (
-            <Button type="button" onClick={place}>
+            <Button type="button" onClick={() => place()}>
               Place {ready.length} {ready.length === 1 ? "order" : "orders"}
             </Button>
           ) : !sent ? (
-            <Button type="button" onClick={change}>
+            <Button type="button" onClick={order.reset}>
               Change it
             </Button>
           ) : null}

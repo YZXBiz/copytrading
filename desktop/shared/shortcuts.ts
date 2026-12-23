@@ -1,8 +1,8 @@
 /** The keyboard shortcuts, one table: the app menu registers them and ⌘K lists them. ⌘ is held for all of them. */
 export const SCREEN_SHORTCUTS = [
   { key: "1", hash: "#/accounts", title: "Accounts" },
-  { key: "2", hash: "#/gurus", title: "Gurus" },
-  { key: "3", hash: "#/activity", title: "Activity" },
+  { key: "2", hash: "#/activity", title: "Calls" },
+  { key: "3", hash: "#/gurus", title: "Gurus" },
   { key: "4", hash: "#/settings/connections", title: "Connections" },
   { key: ",", hash: "#/settings", title: "Settings" },
 ] as const
