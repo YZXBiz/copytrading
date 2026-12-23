@@ -21,6 +21,7 @@ export interface CallsFilter {
 
 interface Calls {
   posts: Posts
+  config: TradingConfiguration | null
   /** Every post of the channels the setup follows, newest first; null until they are read. */
   rows: CallRow[] | null
   waiting: CallRow[]
@@ -101,6 +102,11 @@ export function CallsProvider({ route, accounts, config, ready, status, onChange
   }, [chosen, found, posts])
 
   const selected = found ?? waiting[0] ?? rows?.find((r) => r.state !== "talk" && r.state !== "reading") ?? rows?.[0] ?? null
+  // A call that waits stays in the pane once shown: a newer one must never take its place under a finger about to press.
+  useEffect(() => {
+    if (chosen === null && selected?.state === "waiting") select(selected.id)
+  }, [chosen, selected])
+
   const refresh = posts.status === "ready" ? posts.refresh : posts.status === "error" ? posts.retry : undefined
   const changed = useCallback(() => {
     refresh?.()
@@ -109,8 +115,8 @@ export function CallsProvider({ route, accounts, config, ready, status, onChange
   useEffect(() => window.copytrading.engine.onFill(changed), [changed])
 
   const value = useMemo<Calls>(
-    () => ({ posts, rows, waiting, accounts, gurus, nameOf, now, status, tab, setTab, filter, setFilter, selected, select, pane, setPane, changed }),
-    [posts, rows, waiting, accounts, gurus, nameOf, now, status, tab, filter, selected, pane, changed],
+    () => ({ posts, config, rows, waiting, accounts, gurus, nameOf, now, status, tab, setTab, filter, setFilter, selected, select, pane, setPane, changed }),
+    [posts, config, rows, waiting, accounts, gurus, nameOf, now, status, tab, filter, selected, pane, changed],
   )
   return <CallsContext.Provider value={value}>{children}</CallsContext.Provider>
 }

@@ -123,7 +123,7 @@ export function CallPane({ width, onWidth }: { width: number; onWidth: (width: n
         {selected.state !== "talk" && <PostSteps post={post} />}
       </div>
 
-      {selected.call && <AnswerBox key={`answer ${selected.id}`} row={selected} call={selected.call} onReview={() => setReview(selected)} />}
+      {selected.call && <AnswerBox key={`answer ${selected.id} ${selected.title}`} row={selected} call={selected.call} onReview={() => setReview(selected)} />}
       {review && (
         <ManualReviewSheet
           source={review.post}

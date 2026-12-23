@@ -79,6 +79,15 @@ export function draftFromCall(call: SourceInstruction): Draft {
   }
 }
 
+/**
+ * What the owner starts from. A sell held because this account has no buy at the price it names asks how much again: the guru's size was
+ * of that buy, and the engine would refuse it.
+ */
+export function draftsFromCall(call: WaitingCall): Draft[] {
+  const unheld = call.source.destinations.some((d) => call.accountIds.includes(d.account_id) && d.instruction_outcomes.includes("named_buy_not_held"))
+  return call.calls.map(draftFromCall).map((d) => (unheld && d.entryPrice !== "" ? { ...d, entryPrice: "", fraction: "", exitBasis: null } : d))
+}
+
 export const draftAction = (d: Draft): ManualInstruction["action"] => (!d.isSell ? "buy" : parseDec(d.fraction) === parseDec("1") && parseDec(d.fraction) !== null ? "close" : "reduce")
 
 /** A sell with no price sells at the market, just under the live bid (ADR-0007). */

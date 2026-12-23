@@ -14,6 +14,13 @@ export interface Check {
 }
 
 /**
+ * Confirmed orders whose answer never came, by post. They may have gone out, so wherever the owner tries again these same ones are sent:
+ * the engine takes each id once.
+ */
+const lost = new Map<string, Check[]>()
+export const UNSETTLED = "It may have gone out. Pressing again sends the same order, never a second one."
+
+/**
  * The one way an order the owner sends by hand is placed (ADR-0007), from the sheet and from the pane alike: saved as a correction,
  * previewed fresh in each account, then confirmed. The confirmation comes from the main process, built from the engine's own plan.
  */
@@ -21,7 +28,7 @@ export function useManualOrder(sourceId: string | undefined, reason: string) {
   const [correctionId, setCorrectionId] = useState<string | null>(null)
   const [saved, setSaved] = useState<ManualCorrectionOutcome | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [checks, setChecks] = useState<Check[]>([])
+  const [checks, setChecks] = useState<Check[]>(() => lost.get(sourceId ?? "") ?? [])
   const [checking, setChecking] = useState(false)
   const [sending, setSending] = useState(false)
   const [outcomes, setOutcomes] = useState<Record<string, Outcome>>({})
@@ -72,11 +79,13 @@ export function useManualOrder(sourceId: string | undefined, reason: string) {
     })
     setSending(false)
     if (result.ok) {
+      lost.delete(sourceId!)
       const came = Object.fromEntries(result.value.outcomes.map((x) => [x.command_id, { result: x.result, error: x.error }]))
       setOutcomes((o) => ({ ...o, ...came }))
       return hasSent(Object.values(came)) ? "sent" : "refused"
     }
     if (result.cancelled) return "cancelled"
+    lost.set(sourceId!, orders)
     setError(refusalLine(result.error))
     return "unknown"
   }
@@ -89,5 +98,5 @@ export function useManualOrder(sourceId: string | undefined, reason: string) {
     setError(null)
   }
 
-  return { started: correctionId !== null, saved, error, checks, checking, sending, outcomes, ready, sent: hasSent(Object.values(outcomes)), check, place, reset }
+  return { started: correctionId !== null || checks.length > 0, unsettled: lost.has(sourceId ?? ""), saved, error, checks, checking, sending, outcomes, ready, sent: hasSent(Object.values(outcomes)), check, place, reset }
 }

@@ -7,13 +7,13 @@ import { Button } from "@/components/arc/button/button"
 import { Drawer, DrawerContent } from "@/components/arc/drawer/drawer"
 import { Switch } from "@/components/arc/switch/switch"
 import { dateTime } from "@/lib/format"
-import { type Draft, MODE_REASON, MODE_TITLE, draftFromCall, guessDraft, isValid, newDraft, reviewMode, toInstruction, withMarketPrice } from "./manual-draft"
+import { type Draft, MODE_REASON, MODE_TITLE, draftFromCall, draftsFromCall, guessDraft, isValid, newDraft, reviewMode, toInstruction, withMarketPrice } from "./manual-draft"
 import { PreviewRow } from "./PreviewRow"
 import { holdings as heldBy, livePrice } from "./quote"
 import { refusalReason } from "@/lib/reasons"
 import styles from "./sheet.module.css"
 import { TradeFields } from "./TradeFields"
-import { useManualOrder } from "./use-manual-order"
+import { UNSETTLED, useManualOrder } from "./use-manual-order"
 import { useQuotes } from "./use-quotes"
 import { type WaitingCall, suggestedCalls } from "./waiting"
 
@@ -51,7 +51,8 @@ export function ManualReviewSheet({
   // Copying fills in the calls the post waits on; otherwise the reader's reading, and when it had none, the
   // likeliest trade in the post's words.
   const [start] = useState(() => {
-    const asked = call && call.calls.length > 0 ? call.calls : suggestedCalls(source)
+    if (call && call.calls.length > 0) return { drafts: draftsFromCall(call), guessed: false }
+    const asked = suggestedCalls(source)
     const calls = asked.length > 0 ? asked : source.instructions
     if (calls.length > 0) return { drafts: calls.map(draftFromCall), guessed: false }
     const guess = guessDraft(source.text, heldBy(accounts, selected).map((h) => h.symbol))
@@ -147,6 +148,7 @@ export function ManualReviewSheet({
                   {error}
                 </p>
               )}
+              {order.unsettled && <p className={styles.hint}>{UNSETTLED}</p>}
               {saved?.accounts
                 .filter((a) => a.status !== "recorded")
                 .map((a) => (
