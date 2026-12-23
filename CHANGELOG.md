@@ -7,6 +7,7 @@ User-visible changes for each release are recorded here. Every GitHub release's 
 Sells go out even when an account owes its broker.
 
 - **Fixed:** when an account's cash was below zero (it owed its broker) and a buy was waiting, no sell on that account was sent until the buy expired. The buy is now skipped for lack of cash and sells go out at once.
+- **Fixed:** when an account's buys were paused or off and a post contained a stop, that account stopped copying altogether, sells included, and a restart did not bring it back. The stop is now followed like any other. An account that was already stuck recovers when the app opens.
 
 ## 0.1.0-beta.15 — developer preview
 

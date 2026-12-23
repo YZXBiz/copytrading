@@ -384,7 +384,8 @@ class TradingLedger:
                     self.message(message.key).parts[index], Pending
                 ):
                     self.skip(message.key, index, reason, now)
-            if all(not isinstance(part, Pending) for part in self.message(message.key).parts):
+            settled = self.message(message.key)
+            if all(not isinstance(part, Pending) for part in (*settled.parts, *settled.stop_parts)):
                 self.complete(message.key, now)
 
     def record_manual_sale(self, sale: ManualSale, actual_qty: Decimal | None = None) -> None:

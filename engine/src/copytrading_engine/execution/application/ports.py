@@ -81,6 +81,7 @@ type AccountOpenRefusal = Literal[
     "account_in_use",
     "alpaca_account_shared",
     "record_unreadable",
+    "two_account_records",
 ]
 ACCOUNT_OPEN_REFUSALS: frozenset[str] = frozenset(get_args(AccountOpenRefusal.__value__))
 # Why an account could not open or stopped. `accounts_unavailable` is several accounts failing for

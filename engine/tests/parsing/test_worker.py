@@ -2,6 +2,7 @@
 
 import datetime as dt
 from dataclasses import FrozenInstanceError
+from decimal import Decimal
 
 import pytest
 
@@ -18,6 +19,7 @@ from copytrading_engine.parsing.contracts import RawMessage, RequestReservation
 from copytrading_engine.parsing.extraction import Answer, DecodeError, Route
 from copytrading_engine.parsing.worker import ParseWorker
 from copytrading_engine.shared.correlation import current_workflow_attempt
+from copytrading_engine.shared.reading import LONGEST_WORDS, Dollars
 
 from ..readings import buy, commentary, trade
 from .fakes import InMemoryExtractionStore
@@ -328,6 +330,44 @@ async def test_schema_failure_records_typed_diagnostic_and_never_becomes_comment
     assert decisions == ["review"]
     # The service answered; only its reading was refused, so it is not reported as down.
     assert worker.model_ready
+
+
+async def test_an_answer_nobody_foresaw_holds_its_post_for_the_owner():
+    """It left the worker, and copying stopped in every account until the owner started it again."""
+    box, _, worker = box_and_worker()
+
+    class Odd:
+        async def answer(self, text, route, recent=()):
+            return [][0]  # as a service that answers with no choices at all
+
+    worker.decoder = Odd()
+    assert await worker.process_next(NOW)
+    [held] = box.pending()
+    assert (held.signal.decision, held.signal.reason) == ("review", "invalid_model_output")
+    assert [item.reason for item in box.diagnostics] == ["invalid_model_output"]
+    assert worker.model_ready
+
+
+async def test_words_and_a_size_the_reader_may_state_always_make_a_call():
+    """The reading allowed more than the call did, so such a post stopped copying."""
+    said = "Bought NVDA again today because the chart broke out of its range, $150000 of it"
+    text = f"{said}, at 100"
+    call = buy("NVDA", "100", said=said, ticker_said="NVDA").model_copy(
+        update={"size": Dollars(value=Decimal(150_000), words="$150000 of it")}
+    )
+    said_longer = call.model_copy(update={"action_words": said.ljust(LONGEST_WORDS, "!")})
+    for post, stated in ((text, call), (f"{said_longer.action_words}, at 100", said_longer)):
+        box, _, worker = box_and_worker(text=post)
+
+        class Reader:
+            async def answer(self, text, route, recent=(), stated=stated):
+                return Answer(trade(stated))
+
+        worker.decoder = Reader()
+        await worker.process_next(NOW)
+        [placed] = box.pending()
+        assert (placed.signal.decision, placed.signal.reason) == ("trade", "A current call")
+        assert placed.signal.instructions[0].usd_amount == 150_000
 
 
 @pytest.mark.parametrize(

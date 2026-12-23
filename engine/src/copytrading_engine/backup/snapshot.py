@@ -122,6 +122,13 @@ def create_backup(
             shutil.rmtree(work, ignore_errors=True)
 
 
+def _entries(directory: Path) -> list[Path]:
+    """What a folder holds, without the files that aren't CopyTrading's, such as the .DS_Store
+    Finder leaves in any folder it opens. A record folder staged mid-move also starts with a dot;
+    it stays in, and is refused, so no backup is made without that record."""
+    return sorted(path for path in directory.iterdir() if path.name[0] != "." or not path.is_file())
+
+
 def _snapshot_members(
     data_dir: Path,
     staging: Path,
@@ -165,7 +172,7 @@ def _snapshot_members(
     accounts_root = data_dir / "accounts"
     if accounts_root.exists() or accounts_root.is_symlink():
         require_directory(accounts_root, "account evidence path is invalid")
-        for account_dir in sorted(accounts_root.iterdir()):
+        for account_dir in _entries(accounts_root):
             if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", account_dir.name):
                 raise BackupManifestError("account evidence identity is invalid")
             require_directory(account_dir, "account evidence path is invalid")
@@ -195,11 +202,11 @@ def _snapshot_members(
     attachments_root = data_dir / "attachments"
     if attachments_root.exists() or attachments_root.is_symlink():
         require_directory(attachments_root, "source attachments path is invalid")
-        for prefix_dir in sorted(attachments_root.iterdir()):
+        for prefix_dir in _entries(attachments_root):
             if not re.fullmatch(r"[0-9a-f]{2}", prefix_dir.name):
                 raise BackupManifestError("source attachment path is invalid")
             require_directory(prefix_dir, "source attachment path is invalid")
-            for source in sorted(prefix_dir.iterdir()):
+            for source in _entries(prefix_dir):
                 if (
                     not re.fullmatch(r"[0-9a-f]{64}", source.name)
                     or source.name[:2] != prefix_dir.name

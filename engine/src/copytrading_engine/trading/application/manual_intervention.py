@@ -44,6 +44,18 @@ from copytrading_engine.trading.application.accounts import AccountOwner, Accoun
 log = logging.getLogger(__name__)
 
 
+async def _show_change(supervisor: AccountSupervisor) -> None:
+    """Refresh the status shown after the owner's request was carried out. The request keeps its
+    answer when this fails, as it does when copying pauses meanwhile: an order that went out must
+    never be answered as one that didn't."""
+    try:
+        await supervisor.refresh()
+    except Exception as exc:  # noqa: BLE001 - only the status shown waits for its next change
+        log.warning(
+            "account_status_refresh_failed account=%s error=%s", supervisor.id, type(exc).__name__
+        )
+
+
 class ManualInterventionService:
     """Operator actions that reach a live account owner; each keeps its own identity."""
 
@@ -196,7 +208,7 @@ class ManualInterventionService:
         request = LotSaleConfirmation.model_validate(request.model_dump())
         supervisor, owner = self._manual_owner(request.account_id)
         result = await owner.confirm_lot_sale(request, dt.datetime.now(dt.UTC))
-        await supervisor.refresh()
+        await _show_change(supervisor)
         return result
 
     async def confirm_manual_orders(
@@ -228,7 +240,7 @@ class ManualInterventionService:
                         )
                     await self._require_agreeing_copies(correction, request.account_id)
                 result = await owner.confirm_manual_order(request, dt.datetime.now(dt.UTC))
-                await supervisor.refresh()
+                await _show_change(supervisor)
                 return ManualAccountCommandResult(
                     account_id=request.account_id,
                     command_id=request.command_id,
@@ -285,7 +297,7 @@ class ManualInterventionService:
         if supervisor is None or supervisor.owner is None or supervisor.state == "failed":
             raise ValueError("Account is not available for control")
         result = await supervisor.owner.control_account(command, dt.datetime.now(dt.UTC))
-        await supervisor.refresh()
+        await _show_change(supervisor)
         return result
 
     async def resolve_ownership(
@@ -295,7 +307,7 @@ class ManualInterventionService:
         if supervisor is None or supervisor.owner is None or supervisor.state == "failed":
             raise ValueError("Account is not available for ownership review")
         result = await supervisor.owner.resolve_ownership(request)
-        await supervisor.refresh()
+        await _show_change(supervisor)
         return result
 
     def _manual_owner(self, account_id: str) -> tuple[AccountSupervisor, AccountOwner]:
