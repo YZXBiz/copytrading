@@ -265,23 +265,42 @@ def test_data_directory_refuses_a_different_persisted_identity(tmp_path):
         _stop(foreign)
 
 
-def test_unexpected_service_error_is_fatal_without_an_ipc_error_response(tmp_path):
+def _hooked(tmp_path, method: str) -> Path:
+    """A folder that makes one self-test step fail in the engine process that imports it."""
     hook_dir = tmp_path / "process-test-hooks"
     hook_dir.mkdir()
     (hook_dir / "sitecustomize.py").write_text(
         "from copytrading_engine.host.self_test.service import SelfTestService\n"
-        "async def _fail(self, command):\n"
+        "async def _fail(self, *_, **__):\n"
         "    raise RuntimeError('private internal detail')\n"
-        "SelfTestService.submit = _fail\n",
+        f"SelfTestService.{method} = _fail\n",
         encoding="utf-8",
     )
-    process = _start_engine(tmp_path / "installation", extra_pythonpath=hook_dir)
+    return hook_dir
+
+
+def test_a_request_that_fails_unexpectedly_is_answered_and_the_engine_goes_on(tmp_path):
+    process = _start_engine(tmp_path / "installation", extra_pythonpath=_hooked(tmp_path, "submit"))
     try:
         _send(process, _submit_request())
         _wait_readable(process)
         assert process.stdout is not None
-        assert process.stdout.readline() == b""
+        answer = process.stdout.readline()
+        assert json.loads(answer)["error"] == {"code": "unavailable"}
+        assert b"private internal detail" not in answer
+        assert process.poll() is None
+    finally:
+        _stop(process)
+
+
+def test_a_failure_outside_any_request_ends_the_engine_without_its_details(tmp_path):
+    process = _start_engine(
+        tmp_path / "installation", extra_pythonpath=_hooked(tmp_path, "process_pending")
+    )
+    try:
         assert process.wait(timeout=8) != 0
+        assert process.stdout is not None
+        assert process.stdout.read() == b""
         assert process.stderr is not None
         diagnostics = process.stderr.read()
         assert diagnostics.strip().endswith(b"engine failed code=internal_error")
