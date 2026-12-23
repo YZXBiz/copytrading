@@ -2,6 +2,21 @@
 
 User-visible changes for each release are recorded here. Every GitHub release's notes come from its section. See [releases](docs/releases.md) for how a release is cut and [validation](docs/validation.md) for what is and is not proven.
 
+## 0.1.0-beta.17 — developer preview
+
+A new look, built around the calls, and stops that reach your broker sooner.
+
+- **Calls.** Activity is now **Calls**: every post by day, with the ones waiting for you on top. Open one and it reads as a conversation beside any page: the guru's post, the price around it, what each account did, and your answer. J and K walk the calls, C answers, S skips with Undo.
+- **A button that says exactly what it does.** "Sell 0.94 shares at $41.20", "Buy $253.33 of SOXL at $45.80". macOS still asks you to confirm before anything goes out.
+- **Pick how much when the post doesn't say.** A post that says to sell without a size used to open an empty form. It now offers 10%, 25%, Half and All, with nothing picked for you.
+- **A lost reply can't become a second order.** If the engine's answer to an order never arrives, pressing the button again sends that same order, and it is only ever placed once.
+- **One frame for every page.** Tabs across the top, icons, a list, the page, and a side panel you can drag wider. ⌘1 to ⌘4 now open Accounts, Calls, Gurus and Connections. Accounts, stocks, gurus and Settings share the same rows and charts, in dark and light.
+- **A new logo**, in the Dock and the menu bar: the guru's call and your copy.
+- **What moved.** The limit meters are one line under the balance. The day picker and the Feed/Table switch are gone: the list is by day, and ⌘K searches it.
+- **A posted stop reaches Alpaca within seconds of its buy filling.** When a post gave a buy and its stop together, the stop could follow up to 30 seconds later.
+- **Signing in to Discord can't hang without saying so.** If Discord left one request unanswered, the app could look connected and copy nothing until the next sign-in. We have not seen this happen.
+- **Less work at rest.** Looking for new posts no longer goes through your whole history, and the dot beside Copying pulses twice, then rests.
+
 ## 0.1.0-beta.16 — developer preview
 
 Nine fixes to copying and selling. If you copy into a real account, please update.
