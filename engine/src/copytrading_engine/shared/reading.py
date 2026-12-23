@@ -15,7 +15,8 @@ from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_valida
 
 from copytrading_engine.shared.symbols import SYMBOL_PATTERN, crypto_pair
 
-Words = Annotated[str, Field(min_length=1, max_length=200)]
+LONGEST_WORDS = 200
+Words = Annotated[str, Field(min_length=1, max_length=LONGEST_WORDS)]
 """The post's exact words behind a value."""
 
 # Up to a coin's price, such as bitcoin's (signals.MAX_PRICE).

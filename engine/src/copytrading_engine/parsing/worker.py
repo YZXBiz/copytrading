@@ -107,26 +107,30 @@ class ParseWorker:
     async def _decode(
         self, key: str, raw: _RawMessage, route: Route, attempt: int, now: dt.datetime
     ) -> StockSignal | None:
+        # The guru's book as the reader sees it beside the post (ADR-0010).
+        recent = recent_calls(await self.store.past_calls(raw.channel_id, key))
         try:
-            # The guru's book as the reader sees it beside the post (ADR-0010).
-            recent = recent_calls(await self.store.past_calls(raw.channel_id, key))
             with self.observe(key):
                 result = await transform(raw, route, self.decoder, self.model, recent)
             self.model_health.record()
             return result
         except DecodeError as exc:
-            # Provider internals are not durable business state or safe log fields.
-            self.model_health.record(None if exc.reason in ANSWERED else exc.reason)
-            issues = exc.issues
-            await self.store.diagnose(key, attempt, now, exc.reason, issues)
-            log.warning(
-                "decode_failed id=%s reason=%s attempt=%s issues=%s",
-                key,
-                exc.reason,
-                attempt,
-                [(issue.path, issue.code) for issue in issues],
-            )
-            return None if exc.retryable else self._review(raw, route, exc.reason)
+            failure = exc
+        except Exception as exc:  # noqa: BLE001 - one post waits for the owner, the rest go on
+            # Raised from here, one post or one odd answer stopped copying in every account.
+            log.error("decode_error id=%s type=%s", key, type(exc).__name__)
+            failure = DecodeError("invalid_model_output", retryable=False)
+        # Provider internals are not durable business state or safe log fields.
+        self.model_health.record(None if failure.reason in ANSWERED else failure.reason)
+        await self.store.diagnose(key, attempt, now, failure.reason, failure.issues)
+        log.warning(
+            "decode_failed id=%s reason=%s attempt=%s issues=%s",
+            key,
+            failure.reason,
+            attempt,
+            [(issue.path, issue.code) for issue in failure.issues],
+        )
+        return None if failure.retryable else self._review(raw, route, failure.reason)
 
     def _review(self, raw: _RawMessage, route: Route | None, reason: str) -> StockSignal:
         """A post held for the owner keeps the guru and playbook revision its route names."""
