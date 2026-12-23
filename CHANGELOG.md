@@ -5,7 +5,6 @@ User-visible changes for each release are recorded here. Every GitHub release's 
 ## Unreleased
 
 - **Fixed:** when an account's cash was below zero (it owed its broker) and a buy was waiting, no sell on that account was sent until the buy expired. The buy is now skipped for lack of cash and sells go out at once.
-- **Fixed:** selling shares from the account page while Alpaca could not be reached stopped the whole engine, and copying in every account with it. So could opening a guru's page on a very busy Mac. The app now says what could not be done, and copying goes on.
 
 ## 0.1.0-beta.15 — developer preview
 
