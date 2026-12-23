@@ -94,13 +94,10 @@ def _embed_pictures(message: discord.Message) -> list[AttachmentReference]:
             url = _picture_url(getattr(embed, kind, None))
             if url is None:
                 continue
-            # Discord's proxy path ends in the whole original address, signed query and all;
-            # keep only that address's file name.
-            name = urlsplit(unquote(urlsplit(url).path)).path.rsplit("/", 1)[-1]
             result.append(
                 AttachmentReference(
                     attachment_id=f"embed-{index}-{kind}",
-                    filename=name or "picture",
+                    filename=_file_name(url),
                     content_type=None,
                     # Discord states no size for an embed picture; the download cap still holds.
                     declared_size=0,
@@ -110,12 +107,30 @@ def _embed_pictures(message: discord.Message) -> list[AttachmentReference]:
     return result
 
 
+def _file_name(url: str) -> str:
+    """Discord's proxy path ends in the whole original address, signed query and all; keep only
+    that address's file name."""
+    try:
+        return urlsplit(unquote(urlsplit(url).path)).path.rsplit("/", 1)[-1] or "picture"
+    except ValueError:
+        return "picture"
+
+
+def _on_discord(url: str) -> bool:
+    """A malformed address is not Discord's. Raised from here, it lost the post and every later
+    one: reading the channel back stopped at the same post."""
+    try:
+        return discord_host(urlsplit(url).hostname)
+    except ValueError:
+        return False
+
+
 def _picture_url(picture: object) -> str | None:
     """The picture's Discord-hosted address: its own, else Discord's proxy copy. Any other address
     is kept so the capture records it as rejected rather than silently dropping the picture."""
     url, proxy = getattr(picture, "url", None), getattr(picture, "proxy_url", None)
     for candidate in (url, proxy):
-        if isinstance(candidate, str) and discord_host(urlsplit(candidate).hostname):
+        if isinstance(candidate, str) and _on_discord(candidate):
             return candidate
     return url if isinstance(url, str) and url else None
 
