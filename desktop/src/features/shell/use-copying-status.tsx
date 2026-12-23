@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useState, useSyncExternalStore } from "react"
 import type { RailStatus } from "@/components/arc/blocks/sidebar-rail/sidebar-rail"
 import type { AccountOverview, EngineState, TradingStatus } from "../../../shared/contract"
 import { COPYING_STATES, type Tone } from "../../../shared/copying-state"
@@ -45,9 +45,20 @@ function useCopyingRead(running: boolean) {
   return { read, now, reload: () => setTurn((n) => n + 1) }
 }
 
+function subscribeFocus(changed: () => void) {
+  window.addEventListener("focus", changed)
+  window.addEventListener("blur", changed)
+  return () => {
+    window.removeEventListener("focus", changed)
+    window.removeEventListener("blur", changed)
+  }
+}
+
 /** The sidebar's status line (the engine starting or stopped, with why, else whether copying is on), and the reading behind it for the banner and Pause all. */
 export function useCopyingStatus(engine: EngineState, accounts: AccountOverview[]): { rail: RailStatus; status: TradingStatus | null; reload: () => void } {
   const { read, now, reload } = useCopyingRead(engine.state === "running")
+  // Not visibilityState: the page counts as visible behind other windows, and the pulse redraws the window for every frame.
+  const focused = useSyncExternalStore(subscribeFocus, () => document.hasFocus())
 
   let text: string
   // How fresh the reading is, set apart on a second line.
@@ -89,8 +100,8 @@ export function useCopyingStatus(engine: EngineState, accounts: AccountOverview[
     else if (!problem && read.status.state !== "paused") note = ago(read.at, now)
   }
 
-  // The dot pulses only while copying runs; every other state is a still dot.
-  const live = engine.state === "running" && read !== null && !("error" in read) && read.status.state === "running"
+  // The dot pulses only while copying runs and the window is in front; otherwise it is a still dot.
+  const live = focused && engine.state === "running" && read !== null && !("error" in read) && read.status.state === "running"
   const status = engine.state === "running" && read !== null && !("error" in read) ? read.status : null
   return { rail: { marker: <span className={styles.dot} data-tone={tone} data-live={live || undefined} />, text, note, title, sentence }, status, reload }
 }
