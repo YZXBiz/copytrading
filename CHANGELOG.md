@@ -2,6 +2,14 @@
 
 User-visible changes for each release are recorded here. Every GitHub release's notes come from its section. See [releases](docs/releases.md) for how a release is cut and [validation](docs/validation.md) for what is and is not proven.
 
+## 0.1.0-beta.15 — developer preview
+
+Far less CPU while nothing is happening.
+
+- **Copying idles quietly.** The app checks for new posts every two seconds, and each check used to copy and search every account's whole history, even when nothing had changed. It now answers from memory until something does. On an account with a long history, a minute of idle checks went from 7.6 seconds of CPU to 0.3.
+- **The open window rests too.** The dot beside Copying pulses only while the window is in front. It used to redraw the window for every frame, even behind other apps.
+- **Less kept in memory.** Only the latest version of an account's saved record is kept, instead of up to eight.
+
 ## 0.1.0-beta.14 — developer preview
 
 The guru's stops are followed unless you turn them off, returns for the range you pick, and colours you can read.
