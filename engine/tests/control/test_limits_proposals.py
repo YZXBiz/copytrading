@@ -113,6 +113,7 @@ async def test_an_app_that_never_reports_ends_as_outcome_unknown():
         {"poll_seconds": "0.5"},
         {"overnight": "yes"},
         {"max_below_signal_pct": "101"},
+        {"max_order_usd": "1e-40"},  # over 32 characters once written out
     ],
 )
 async def test_a_value_settings_would_refuse_never_reaches_the_owner(values):
@@ -122,6 +123,8 @@ async def test_a_value_settings_would_refuse_never_reaches_the_owner(values):
         line("propose_set_account_limits", account_id="paper", changes=change(**values)),
     )
     assert code == "invalid_request"
+    # Kept although refused, the last one made reading the list fail, which ended the engine.
+    assert not control.proposals()
 
 
 async def test_a_setting_named_twice_or_an_unknown_one_is_refused():

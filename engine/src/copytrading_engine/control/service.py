@@ -167,7 +167,11 @@ def _validated_limits(changes: tuple[wire.LimitChange, ...]) -> tuple[tuple[str,
             raise ValueError("A setting is named twice")
         values[change.field] = _typed_limit(change.field, change.value)
     AccountPolicy.model_validate(values)
-    return tuple(sorted((field, _spelled(value)) for field, value in values.items()))
+    spelled = tuple(sorted((field, _spelled(value)) for field, value in values.items()))
+    for field, value in spelled:
+        # As the owner's list shows it: a request that list cannot show would hide all the others.
+        wire.LimitChange.model_validate({"field": field, "value": value})
+    return spelled
 
 
 _BOOLEAN_LIMITS: Final = {
