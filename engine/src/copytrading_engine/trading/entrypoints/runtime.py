@@ -32,6 +32,7 @@ from copytrading_engine.sources.sqlite import SQLiteSourceStore
 from copytrading_engine.trading.adapters.account_records import (
     BrokerIdentity,
     reconcile_records,
+    recover_interrupted_moves,
 )
 from copytrading_engine.trading.adapters.activation import (
     TradingActivationJournal,
@@ -506,6 +507,8 @@ class TradingRuntime:
             )
             self._source = source
             parser = await SQLiteExtractionStore.open(database)
+            # A record a crash left under a temporary name is looked at under its own again.
+            await asyncio.to_thread(recover_interrupted_moves, self._data_dir / "accounts")
             routing = await RoutingRevision.open(database)
             stage = "routing_state_unavailable"
             await routing.accept(configuration)

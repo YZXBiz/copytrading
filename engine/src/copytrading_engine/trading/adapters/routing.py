@@ -88,7 +88,10 @@ class RoutingRevision:
         if self._account_root.exists():
             if self._account_root.is_symlink():
                 raise RuntimeError("Account state directory is invalid")
-            prior_accounts.update(path.name for path in self._account_root.iterdir())
+            # No account's name starts with a dot; Finder leaves a .DS_Store in any folder it opens.
+            prior_accounts.update(
+                path.name for path in self._account_root.iterdir() if path.name[0] != "."
+            )
         unsettled: list[tuple[str, UnsettledOwnership | None]] = []
         for account_id in sorted(prior_accounts - new_accounts):
             if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", account_id):
