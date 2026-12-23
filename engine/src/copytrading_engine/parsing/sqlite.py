@@ -433,10 +433,13 @@ class SQLiteExtractionStore:
             raise ValueError("Delivery limit must be positive and cursor nonnegative")
 
         def read(db: sqlite3.Connection) -> tuple[PendingSignal, ...]:
+            # CROSS JOIN makes SQLite start from the few undelivered posts. By itself it walks every
+            # post ever saved, on each check for new ones. An index would be quicker still, but a
+            # restore refuses a backup whose tables and indexes differ from the app's.
             rows = db.execute(
                 "SELECT inbox.seq,delivery.message_id,delivery.result "
                 "FROM parser_signal_deliveries delivery "
-                "JOIN parser_inbox inbox ON inbox.id=delivery.message_id "
+                "CROSS JOIN parser_inbox inbox ON inbox.id=delivery.message_id "
                 "WHERE delivery.delivered_at IS NULL AND inbox.seq>? "
                 "ORDER BY inbox.seq LIMIT ?",
                 (after_seq, limit),
