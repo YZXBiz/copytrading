@@ -83,6 +83,25 @@ describe("who may ask", () => {
     expect(placed).toEqual([])
   })
 
+  it("says which run of the app it is, so a page left open through a restart loads again", async () => {
+    const { pair } = await open()
+    const cookie = (await pair()).setCookie.split(";")[0]!
+    const first = await new Promise<string>((resolve, reject) => {
+      const request = ask({ host: "127.0.0.1", port: server!.port!, path: "/api/events", headers: { host: HOST, "tailscale-user-login": OWNER, cookie } }, (response) => {
+        let text = ""
+        response.on("data", (part) => {
+          text += part
+          if (!text.includes("event: state")) return
+          request.destroy()
+          resolve(text)
+        })
+      })
+      request.on("error", reject)
+      request.end()
+    })
+    expect(first).toMatch(/^event: run\ndata: "[\w-]{36}"\n\nevent: state\ndata: \{"state":"running"\}\n\n$/)
+  })
+
   it("never serves a file outside the pages", async () => {
     const { go } = await open()
     for (const path of ["/../ct-outside.html", "/%2e%2e/ct-outside.html", "/..%2fct-outside.html", "/missing.html"]) expect((await go("GET", path)).status).toBe(404)

@@ -7,6 +7,7 @@ import { UNDO_MS, skipCalls, sourceKey, unskipCalls } from "@/features/account/s
 import { UNSETTLED, useManualOrder } from "@/features/account/use-manual-order"
 import { useQuotes } from "@/features/account/use-quotes"
 import { type WaitingCall, copyLabel, whyWaits } from "@/features/account/waiting"
+import { onPhone } from "@/lib/from-main"
 import { refusalReason } from "@/lib/reasons"
 import { answerDraft, answerLabel, answerParts, chosenPart } from "./answer"
 import type { CallRow } from "./call-rows"
@@ -97,7 +98,8 @@ export function useAnswer(row: CallRow, call: WaitingCall, go: Go) {
     /** The one trade it asks for; null when it asks for several or none, which the full sheet handles. */
     draft,
     accounts,
-    on,
+    /** Why nothing can be placed at all; null when copying is on. */
+    off: on ? null : status ? "Copying is paused, so nothing can be placed yet." : `Waiting for ${onPhone() ? "your Mac" : "the engine"} to answer.`,
     busy,
     canSend,
     unsettled: order.unsettled,

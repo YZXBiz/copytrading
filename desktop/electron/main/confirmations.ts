@@ -132,7 +132,7 @@ export function limitsText(saved: TradingConfiguration, requested: TradingConfig
   return `Change copying limits now?\n\n${lines.join("\n")}\n\nCopying uses them from the next post.`
 }
 
-export const PAUSE_TEXT = "Pause all copying? No new posts are copied into any account until you press Start copying."
+export const PAUSE_TEXT = "Pause all copying?\n\nNo new posts are copied into any account until you press Start copying."
 
 export function controlText(command: AccountControlCommand): string {
   return command.action === "pause"

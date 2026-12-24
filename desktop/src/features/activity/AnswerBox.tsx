@@ -13,7 +13,7 @@ import styles from "./calls.module.css"
 export function AnswerBox({ row, call, onReview }: { row: CallRow; call: WaitingCall; onReview: () => void }) {
   const { select } = useCalls()
   const answer = useAnswer(row, call, select)
-  const { draft, on, busy, canSend, problems, parts } = answer
+  const { draft, off, busy, canSend, problems, parts } = answer
   const skipCall = useSkip(select)
   const skip = () => void (busy || skipCall(row))
   const primary = draft ? answer.send : onReview
@@ -34,7 +34,7 @@ export function AnswerBox({ row, call, onReview }: { row: CallRow; call: Waiting
           <SegmentedControl className={`${desk.track} ${desk.fill}`} label="How much to sell" value={parts.value} onValueChange={answer.choose} options={parts.options} />
         </fieldset>
       )}
-      {!on && <p>Copying is paused, so nothing can be placed yet.</p>}
+      {off && <p>{off}</p>}
       {problems.map((problem) => (
         <p key={problem} role="alert">
           {problem}
@@ -42,7 +42,7 @@ export function AnswerBox({ row, call, onReview }: { row: CallRow; call: Waiting
       ))}
       {answer.unsettled && !busy && <p>{UNSETTLED}</p>}
       <div className={styles.go}>
-        <Button type="button" loading={busy} disabled={draft ? !canSend : !on} onClick={() => void primary()}>
+        <Button type="button" loading={busy} disabled={draft ? !canSend : off !== null} onClick={() => void primary()}>
           {answer.label}
           <kbd className={styles.key}>C</kbd>
         </Button>

@@ -2,6 +2,15 @@
 
 User-visible changes for each release are recorded here. Every GitHub release's notes come from its section. See [releases](docs/releases.md) for how a release is cut and [validation](docs/validation.md) for what is and is not proven.
 
+## 0.1.0-beta.18 — developer preview
+
+CopyTrading on your iPhone.
+
+- **Your iPhone, your Mac.** Turn on **Settings > Phone**, scan the code with your iPhone, and add CopyTrading to your Home Screen. You see your balance, your stocks, and the calls that wait, and you can copy a call, skip it, sell, pause, and start copying. Copying itself keeps running on your Mac.
+- **Pages made for a phone.** One big number, the call that needs you, and one button that says exactly what it does. Placing an order takes a slide, so a stray tap can't trade.
+- **Only your phone.** It connects over your own Tailscale network (free), to the one iPhone you pair with a code. There is no server of ours in between, and your keys never leave the Mac. The phone can't change your setup, limits, or keys.
+- **Good to know.** The Mac has to be awake. If it isn't, the phone says "Mac not reachable" and keeps the last figures. It doesn't alert you to new calls yet.
+
 ## 0.1.0-beta.17 — developer preview
 
 A new look, built around the calls, and stops that reach your broker sooner.

@@ -45,6 +45,7 @@
 /* On the phone a sheet comes up from the bottom, with its buttons under the thumb. */
 .sheet[data-side="bottom"] { max-height: calc(100dvh - env(safe-area-inset-top) - 12px); border-width: 0; border-radius: 38px 38px 0 0; }
 .sheet[data-side="bottom"] :is(.line, .sentence, .reasons, .post, .groupTitle, .group legend, .fieldLabel, .accountName, .alertText) { font-size: 16px; line-height: 22px; }
+.sheet[data-side="bottom"] h2 { font-size: 22px; font-weight: 600; letter-spacing: -.4px; }
 .sheet[data-side="bottom"] .line { flex-wrap: wrap; }
 :global(.dark) .sheet[data-side="bottom"] { --surface-raised: #1a1c1f; }
 .sheet[data-side="bottom"] :is(.hint, .problem) { font-size: 14px; line-height: 19px; }

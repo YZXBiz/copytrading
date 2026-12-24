@@ -4,6 +4,7 @@ import { COPYING_STATES, type Tone } from "../../../shared/copying-state"
 import { joinAnd } from "../../../shared/start-failure"
 import { accountCopying } from "@/features/account/copying"
 import { ago, dateTime } from "@/lib/format"
+import { onPhone } from "@/lib/from-main"
 import { copyingProblem } from "./copying-problem"
 import styles from "./copying-status.module.css"
 
@@ -87,7 +88,7 @@ export function useCopyingStatus(engine: EngineState, accounts: AccountOverview[
     text = "Checking the engine"
     tone = "checking"
   } else if ("error" in read) {
-    text = "Engine not reachable"
+    text = onPhone() ? "Mac not reachable" : "Engine not reachable"
     tone = "destructive"
     title = `${text}: ${read.error}`
   } else {

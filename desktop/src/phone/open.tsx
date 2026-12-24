@@ -34,12 +34,30 @@ async function act(name: string, params?: unknown): Promise<Result<unknown>> {
 const named = (send: (name: string, params?: unknown) => Promise<Result<unknown>>) => new Proxy({}, { get: (_target, name) => (params?: unknown) => send(String(name), params) })
 
 function connect(): DesktopApi {
-  const events = new EventSource("/api/events")
-  const on = <T,>(event: string, listener: (value: T) => void) => {
-    const handler = (message: MessageEvent<string>) => listener(JSON.parse(message.data) as T)
-    events.addEventListener(event, handler)
-    return () => events.removeEventListener(event, handler)
+  const handlers = new Set<[event: string, handler: (message: MessageEvent<string>) => void]>()
+  let events: EventSource
+  const listen = () => {
+    events = new EventSource("/api/events")
+    for (const [event, handler] of handlers) events.addEventListener(event, handler)
+    // Safari tries again by itself after a lost connection, but not after an error page, which is what Tailscale answers while the app on the Mac is closed.
+    events.onerror = () => void (events.readyState === EventSource.CLOSED && setTimeout(listen, 3000))
   }
+  const on = <T,>(event: string, listener: (value: T) => void) => {
+    const entry: [string, (message: MessageEvent<string>) => void] = [event, (message) => listener(JSON.parse(message.data) as T)]
+    handlers.add(entry)
+    events.addEventListener(...entry)
+    return () => {
+      handlers.delete(entry)
+      events.removeEventListener(...entry)
+    }
+  }
+  listen()
+  // The app on the Mac was opened again, perhaps as a newer version: this page and any question it asked belong to the one before.
+  let run: string | null = null
+  on<string>("run", (now) => {
+    if (run !== null && run !== now) window.location.reload()
+    run = now
+  })
   let last: EngineState | null = null
   const first = new Promise<EngineState>((resolve) => on<EngineState>("state", (state) => resolve((last = state))))
   return {

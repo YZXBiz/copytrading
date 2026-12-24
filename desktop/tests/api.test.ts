@@ -165,7 +165,7 @@ const CONFIRMED: [string, string, (h: Harness) => Promise<unknown>, Record<strin
     { configuration: withLimits({ max_order_usd: "250" }) },
     "Apply changes?\n\n赵哥 into zhap-account-2 (paper)\nStandard stock alerts into zhap-account-2 (paper) and zhap-account-3 (paper)\n\nzhap-account-2: Largest single buy $100 → $250\n\nCopying pauses for a few seconds, checks every connection, and starts with the new setup. A post sent meanwhile is still copied. If a check fails, your saved setup starts again.\n\nThis places paper orders.",
   ],
-  ["pauseTrading", "pause_trading", async () => {}, undefined, "Pause all copying? No new posts are copied into any account until you press Start copying."],
+  ["pauseTrading", "pause_trading", async () => {}, undefined, "Pause all copying?\n\nNo new posts are copied into any account until you press Start copying."],
   [
     "controlAccount", "control_account", async () => {},
     { command: { command_id: "c-3", account_id: "zhap-account-2", action: "pause" } },

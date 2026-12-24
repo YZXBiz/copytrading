@@ -89,6 +89,8 @@ export class PhoneServer {
   private code: { value: string; until: number; tries: number } | null = null
   private readonly asked = new Map<string, { run: Run; answer: (yes: boolean) => void }>()
   private readonly listeners = new Set<ServerResponse>()
+  /** This run of the app. A page left open on the phone through a restart or an update sees it change, and loads again. */
+  private readonly run = randomUUID()
 
   constructor(private readonly deps: PhoneDeps) {}
 
@@ -211,6 +213,7 @@ export class PhoneServer {
     response.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store" })
     this.listeners.add(response)
     request.on("close", () => this.listeners.delete(response))
+    response.write(`event: run\ndata: ${JSON.stringify(this.run)}\n\n`)
     response.write(`event: state\ndata: ${JSON.stringify(this.deps.state())}\n\n`)
   }
 

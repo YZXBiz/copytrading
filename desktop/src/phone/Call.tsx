@@ -19,6 +19,7 @@ import styles from "./phone.module.css"
 
 function Price({ row, symbol }: { row: CallRow; symbol: string }) {
   const { named, price, moved, line, at } = useCallPrice(row, symbol)
+  const trend = line.length > 1 ? line.at(-1)!.value - line[0]!.value : 0
   if (price === null && !named) return null
   return (
     <section aria-label={`Price of ${symbol}`}>
@@ -30,7 +31,7 @@ function Price({ row, symbol }: { row: CallRow; symbol: string }) {
           </span>
         )}
       </div>
-      {line.length > 1 && <Line values={line.map((p) => p.value)} tone={toneOf(moved === null ? null : moved * 100)} base={named?.price} dots={named && !named.stop ? [at] : []} label={`${symbol} around the call`} />}
+      {line.length > 1 && <Line values={line.map((p) => p.value)} tone={toneOf(trend)} base={named?.price} dots={named && !named.stop ? [at] : []} label={`${symbol} around the call`} />}
     </section>
   )
 }
@@ -44,11 +45,11 @@ function Answer({ row, call, go, onReview }: { row: CallRow; call: WaitingCall; 
         {`${answer.why} `}
         {draft && <button type="button" disabled={busy} onClick={onReview}>Change it</button>}
       </p>
-      {!answer.on && <p>Copying is paused, so nothing can be placed yet.</p>}
+      {answer.off && <p>{answer.off}</p>}
       {answer.problems.map((problem) => <p key={problem} role="alert">{problem}</p>)}
       {answer.unsettled && !busy && <p>{UNSETTLED}</p>}
       {parts && <Choices className={styles.parts} label="How much to sell" value={parts.value} options={parts.options} onChange={answer.choose} disabled={busy} />}
-      <button type="button" className={styles.solid} disabled={busy || (draft ? !answer.canSend : !answer.on)} aria-busy={busy} onClick={() => (draft ? void answer.send() : onReview())}>
+      <button type="button" className={styles.solid} disabled={busy || (draft ? !answer.canSend : answer.off !== null)} aria-busy={busy} onClick={() => (draft ? void answer.send() : onReview())}>
         {answer.label}
       </button>
     </div>

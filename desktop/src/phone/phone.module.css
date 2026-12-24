@@ -113,6 +113,8 @@
 .told h3 { margin: 0; font-size: 16px; }
 .told small { color: var(--ink-2); font-size: 14px; font-weight: 400; }
 .told p { margin: 2px 0 0; }
+.told summary { display: flex; align-items: center; min-height: 44px; font-size: 14px; }
+.told details :is(p, li) { font-size: 14px; line-height: 20px; }
 .prices { display: flex; justify-content: space-between; gap: 16px; padding: 20px var(--edge) 0; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .prices b:not([data-tone]) { color: var(--ink); }
 .answer { display: grid; gap: 12px; padding: 12px var(--edge) calc(env(safe-area-inset-bottom) + 8px); background: var(--bg); box-shadow: 0 -20px 20px var(--bg); position: relative; }
