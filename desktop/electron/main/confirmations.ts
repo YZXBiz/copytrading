@@ -22,11 +22,14 @@ export class Refusal extends Error {}
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`
 
+/** "4.96" for the engine's "4.960000": the same amount, without the zeros. */
+const plain = (qty: string) => (qty.includes(".") ? qty.replace(/\.?0+$/, "") : qty)
+
 export function orderText(plan: ManualOrderPlan | null, account: string): string {
   if (!plan) throw new Refusal("The engine planned no order for this preview.")
   const sell = plan.side === "sell"
   const price = plan.limit_price ? `at $${plan.limit_price} or better` : "at the market price"
-  return `${sell ? "Sell" : "Buy"} ${plan.qty} ${plan.symbol} ${price} ${sell ? "from" : "in"} ${account}`
+  return `${sell ? "Sell" : "Buy"} ${plain(plan.qty)} ${plan.symbol} ${price} ${sell ? "from" : "in"} ${account}`
 }
 
 function seenPreview<T extends { request: { account_id: string } }>(seen: Map<string, unknown>, id: string, account: string): T {

@@ -1,4 +1,5 @@
 import type { GuruPerformance } from "../../../shared/contract"
+import { Meter } from "@/components/desk/Meter"
 import page from "@/features/account/account.module.css"
 import { stockHref } from "@/features/stock/stock-link"
 import { money, monthDay, signedMoney } from "@/lib/format"
@@ -6,7 +7,7 @@ import type { Holdings, Stats } from "./model"
 
 const direction = (n: number) => (Math.abs(n) < 0.005 ? undefined : n < 0 ? "down" : "up")
 
-/** The guru in figures, on one line: today's posts, how many sales made money, what is held of theirs, and their best and worst call. A figure that is not read yet is left out, never shown as a zero. */
+/** The guru in figures: today's posts, how many sales made money, what is held of theirs, and their best and worst call. A figure that is not read yet is left out, never shown as a zero. */
 export function GuruFacts({ stats, performance, holdings, accountId }: { stats: Stats; performance: GuruPerformance | null; holdings: Holdings | null | undefined; accountId: string }) {
   const closed = performance?.closed_trades ?? 0
   const call = (name: string, of: GuruPerformance["best"]) =>
@@ -21,7 +22,7 @@ export function GuruFacts({ stats, performance, holdings, accountId }: { stats: 
   return (
     <dl className={page.facts}>
       {stats.postsToday !== null && (
-        <div title={`${stats.tradedToday ?? 0} copied, ${stats.waiting} waiting`}>
+        <div title={stats.tradedToday === null ? undefined : `${stats.tradedToday} copied, ${stats.waiting} waiting`}>
           <dt>Posts today</dt>
           <dd>
             <b>{stats.postsToday}</b>
@@ -32,15 +33,16 @@ export function GuruFacts({ stats, performance, holdings, accountId }: { stats: 
         <div>
           <dt>Winning sales</dt>
           <dd>
-            <b>{performance.winning_trades}</b> of {closed}
+            <b>{performance.winning_trades} of {closed}</b>
           </dd>
+          <Meter used={performance.winning_trades} of={closed} />
         </div>
       )}
       {holdings && (
         <div>
           <dt>Held now</dt>
           <dd>
-            <b>{money(holdings.cost + holdings.gain)}</b>, <span className={page.moved} data-direction={direction(holdings.gain)}>{signedMoney(holdings.gain)}</span>
+            <b>{money(holdings.cost + holdings.gain)}</b> <span className={page.moved} data-direction={direction(holdings.gain)}>{signedMoney(holdings.gain)}</span>
           </dd>
         </div>
       )}

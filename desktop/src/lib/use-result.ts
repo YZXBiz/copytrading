@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import type { Result } from "../../shared/contract"
 
 export type Loaded<T> =
@@ -9,15 +9,18 @@ export type Loaded<T> =
 const failed = (error: unknown) => (error instanceof Error ? error.message : "The request failed.")
 
 /**
- * Loads one bridge read; `retry` runs it again. A change in `key` starts over with a skeleton. With `everyMs` it
+ * Loads one bridge read; `retry` runs it again, and what is shown stays until the answer. A change in `key` starts over with a skeleton. With `everyMs` it
  * reads again on that interval without a skeleton, and a failed re-read keeps what is shown.
  */
 export function useResult<T>(load: () => Promise<Result<T>>, key: string, everyMs?: number): Loaded<T> & { retry: () => void } {
   const [state, setState] = useState<Loaded<T>>({ status: "loading" })
   const [attempt, setAttempt] = useState(0)
+  const loaded = useRef<string | null>(null)
 
   useEffect(() => {
     let current = true
+    const again = loaded.current === key
+    loaded.current = key
     const read = (quiet: boolean) =>
       load().then(
         (result) => {
@@ -30,8 +33,9 @@ export function useResult<T>(load: () => Promise<Result<T>>, key: string, everyM
           if (current) setState((shown) => (quiet && shown.status === "ready" ? shown : { status: "error", error: failed(error) }))
         },
       )
-    setState({ status: "loading" })
-    void read(false)
+    setState((shown) => (again && shown.status === "ready" ? shown : { status: "loading" }))
+    // Only one that reads again by itself may keep quiet about a failure: it soon corrects itself.
+    void read(again && everyMs !== undefined)
     const timer = everyMs ? setInterval(() => void read(true), everyMs) : undefined
     return () => {
       current = false

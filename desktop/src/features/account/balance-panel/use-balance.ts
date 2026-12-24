@@ -91,8 +91,8 @@ export function useBalance(account: AccountOverview, version: number) {
     direction: direction(moved) as "up" | "down" | "flat",
     /** "−$368.18 (12.00%)"; null when it is not known. */
     moved: move && `${signedMoney(moved)} (${percent(Math.abs(move.ratio), 2)})`,
-    /** Over how long: "past month", "today", or "by Tuesday, Oct 20" under the finger. */
-    over: scrubbed ? `by ${formatWeekday(scrubbed.time)}` : move && balance ? (ranged ? range.name : "today") : "",
+    /** When: "Tuesday, Oct 20" under the finger. Over how long is what the chosen range says. */
+    when: scrubbed ? formatWeekday(scrubbed.time) : "",
     asOf: !scrubbed && move && balance ? (new Date(balance.observed_at).toDateString() === new Date().toDateString() ? timeOfDay(balance.observed_at) : dateTime(balance.observed_at)) : null,
   }
 }

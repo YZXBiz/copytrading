@@ -57,3 +57,7 @@ button.band:hover { background: var(--hover); }
 .down { color: var(--down); }
 
 @media (prefers-reduced-motion: reduce) { .icon, .raised, .band svg { transition: none; } }
+
+/* How much of a limit is used, under its figure. */
+dl dd.meter { height: 4px; margin: 6px 0 0; border-radius: 2px; background: linear-gradient(var(--ink), var(--ink)) 0 / var(--used) 100% no-repeat color-mix(in srgb, var(--ink) 10%, transparent); }
+[data-over] > .meter { background-image: linear-gradient(var(--down), var(--down)); }

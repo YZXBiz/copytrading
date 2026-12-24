@@ -1,6 +1,8 @@
-import type { GuruPerformance, Result, TradingConfiguration } from "../../../shared/contract"
+import type { AccountOverview, GuruPerformance, Result, TradingConfiguration } from "../../../shared/contract"
+import { type CopyingState, accountCopying } from "@/features/account/copying"
+import { useCalls } from "@/features/activity/calls-store"
 import { type Loaded, useResult } from "@/lib/use-result"
-import { type Guru, guruDirectory } from "./model"
+import { type Guru, type Holdings, guruDirectory, guruHoldings } from "./model"
 
 /** The gurus the saved setup copies. Until the setup is read, or when none is saved, there are none. */
 export function useGurus(): { gurus: Guru[]; config: TradingConfiguration | null; setup: Loaded<unknown> & { retry: () => void } } {
@@ -10,7 +12,7 @@ export function useGurus(): { gurus: Guru[]; config: TradingConfiguration | null
 }
 
 /** Each guru's performance in the first account they are copied into (the one their page opens on); null for a guru with no account. One failed read fails only that guru. */
-export function useGuruPerformances(gurus: Guru[]) {
+function useGuruPerformances(gurus: Guru[]) {
   const key = gurus.map((g) => `${g.id}:${g.accounts[0]?.id ?? ""}`).join("|")
   return useResult<Record<string, Result<GuruPerformance | null>>>(
     async () => {
@@ -26,4 +28,40 @@ export function useGuruPerformances(gurus: Guru[]) {
     `performances:${key}`,
     60_000,
   )
+}
+
+/** A guru as their card shows them. What is not read yet is null. */
+export interface GuruRow {
+  guru: Guru
+  /** Why an account of theirs is not copying them now; nothing while all do. */
+  state: CopyingState | undefined
+  failed: string | null
+  performance: GuruPerformance | null
+  held: Holdings | null
+}
+
+/** Whether the gurus go into more than one account, so a card has to say which. */
+export const manyAccounts = (gurus: Guru[]) => new Set(gurus.flatMap((g) => g.accounts.map((a) => a.id))).size > 1
+
+/** The gurus side by side, the one whose sales made most first, and what did not load. */
+export function useGuruRows(gurus: Guru[], items: AccountOverview[], setUpAccountIds: Set<string>): { rows: GuruRow[]; failed: { title: string; error: string; retry: () => void } | null } {
+  const { status } = useCalls()
+  const performances = useGuruPerformances(gurus)
+  const rows = gurus
+    .map((guru) => {
+      const read = performances.status === "ready" ? performances.data[guru.id] : undefined
+      // The same account as the row's performance (the first the guru copies into): real and paper money are never added together.
+      const first = guru.accounts[0]?.id
+      const states = guru.accounts.flatMap((a) => items.find((o) => o.account_id === a.id) ?? []).map((o) => accountCopying(o, status))
+      return {
+        guru,
+        state: states.find((s) => s.word !== "copying"),
+        failed: read && !read.ok ? read.error : null,
+        performance: read?.ok ? read.value : null,
+        held: guruHoldings(guru.id, items, new Set(first && setUpAccountIds.has(first) ? [first] : [])),
+      }
+    })
+    .sort((a, b) => Number(b.performance?.realized_usd ?? 0) - Number(a.performance?.realized_usd ?? 0))
+  const failed = performances.status === "error" ? { title: "What their calls made did not load", error: performances.error, retry: performances.retry } : null
+  return { rows, failed }
 }

@@ -44,6 +44,7 @@
 .hero b { font-weight: 500; }
 .money { font-size: 54px; font-weight: 600; line-height: 60px; letter-spacing: -2.2px; font-variant-numeric: tabular-nums; }
 .money span { color: var(--ink-3); }
+.money[data-tone] span { color: inherit; opacity: .72; }
 .line { height: 168px; padding-right: 22px; color: var(--ink); touch-action: pan-y; }
 .line[data-tone="up"] { color: var(--up); }
 .line[data-tone="down"] { color: var(--down); }
@@ -86,6 +87,12 @@
 .side { position: relative; flex: none; text-align: right; font-variant-numeric: tabular-nums; }
 .waits { display: inline-block; width: 9px; height: 9px; border-radius: 5px; background: var(--call); }
 .noStock { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border-radius: 20px; background: var(--fill); color: var(--ink-2); }
+/* Swiped left, a stock keeps its name in place while its worth moves over for the button. */
+.swipe { display: flex; align-items: center; overflow: auto hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.swipe > a { flex: none; width: 100%; scroll-snap-align: start; }
+.app .swipe > button { flex: none; width: 84px; height: 48px; border: 0; border-radius: 24px; background: var(--ink); color: var(--bg); font-weight: 600; scroll-snap-align: end; scroll-margin-right: var(--edge); }
+.swipe > button + i { flex: none; width: var(--edge); height: 1px; }
+.who { position: sticky; z-index: 1; left: var(--edge); display: flex; align-items: center; gap: 13px; min-width: 0; margin-right: auto; background: var(--bg); }
 .quiet { margin: 4px var(--edge); color: var(--ink-2); }
 .facts { margin: 0; padding: 0 var(--edge); }
 .facts div { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; }
@@ -93,11 +100,21 @@
 .facts dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
 .notes { display: grid; gap: 12px; padding: 12px var(--edge) 0; }
 .notes:empty { display: none; }
+.foot { padding-top: 16px; }
 .foot > button { width: calc(100% - 2 * var(--edge)) !important; margin: 16px var(--edge) 0; }
-.app .foot dl { display: block; margin: 0; padding: 0 var(--edge); }
-.app .foot dl > div { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; }
-.app .foot :is(dt, dd) { margin: 0; color: var(--ink-2); font-size: 16px; line-height: 22px; }
-.app .foot dd b { color: var(--ink); }
+/* Figures as tiles, two to a row. */
+.app .foot dl { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; padding: 8px 16px 0; }
+.app .foot dl > div { border-radius: 20px; padding: 14px 16px 16px; background: var(--plate); box-shadow: 0 1px 2px rgb(0 0 0 / .04); }
+.app .foot :is(dt, dd) { color: var(--ink-2); font-size: 14px; line-height: 20px; }
+.app .foot dd b { display: block; font-size: 20px; font-weight: 600; letter-spacing: -.4px; line-height: 26px; }
+.app .foot dl > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.cards { display: grid; gap: 12px; padding: 8px 16px 0; }
+.app .cards > a { border-radius: 26px; box-shadow: var(--soft); }
+.app .cards small { color: var(--ink-2); font-size: 14px; line-height: 19px; }
+.app .cards b { font-size: 17px; }
+.app .cards > a > :nth-child(2) b { font-size: 32px; line-height: 38px; letter-spacing: -1px; }
+.swipe .side { min-width: 84px; }
+.swipe svg { flex: none; width: 60px; margin: 0 14px; }
 /* What just happened lands above the tabs. */
 :global(html):has(.app) :global([aria-label^="Fills"]) { bottom: calc(max(env(safe-area-inset-bottom), 20px) + 76px); }
 .alone { flex: 1; display: grid; place-content: center; padding: 24px; color: var(--ink-2); text-align: center; }
@@ -145,8 +162,20 @@
 .ask h2 { margin: 0 4px; color: var(--ink); font-size: 28px; line-height: 34px; letter-spacing: -.7px; text-wrap: balance; }
 .ask p { margin: 12px 4px 0; white-space: pre-line; }
 .ask > :is(button, div) { margin-top: 12px; }
-.ask p + :is(button, div) { margin-top: 24px; }
-.ask div > button + button, .ask .slide + button { margin-top: 12px; }
+.ask h2 + div { margin-top: 20px; }
+.ask :is(p, .sum) + :is(button, div) { margin-top: 24px; }
+.ask .sum + p { margin-top: 4px; }
+.ask p b { color: var(--ink); font-weight: 600; }
+.ask .slide + button { margin-top: 12px; }
+.sum { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 0 4px; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ask .sum b { color: var(--ink); font-size: 44px; line-height: 52px; letter-spacing: -1.6px; }
+.tick ~ .sum { justify-content: center; }
+.tick { display: block; width: 64px; height: 64px; margin: 6px auto 18px; fill: var(--up); }
+.tick path { fill: none; stroke: var(--bg); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.tick + h2 { text-align: center; }
+.goes { transition: opacity .2s; }
+.goes[inert] { opacity: .5; }
+.slide:not(:has(button)) { padding: 0; }
 .slide { --x: 0px; --far: 0; position: relative; display: grid; place-items: center; height: 66px; border-radius: 33px; padding-left: 44px; background: var(--ink); color: color-mix(in srgb, var(--bg) calc(100% - var(--far) * 100%), transparent); font-size: 17px; font-weight: 600; }
 .ask .slide button { position: absolute; top: 5px; left: 5px; width: 56px; height: 56px; border: 0; border-radius: 28px; background: var(--bg); color: var(--ink); touch-action: none; transform: translateX(var(--x)); }
 .ask .slide button:active { opacity: 1; }

@@ -718,6 +718,9 @@ export interface LotSaleConfirmation {
   actor: string
 }
 
+/** What the phone hears when it answers a question the Mac has already given up on. */
+export const QUESTION_TIMED_OUT = "This question timed out, so nothing was sent. Try again."
+
 export interface LotSaleResult {
   sale: {
     request: LotSaleConfirmation

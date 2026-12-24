@@ -34,7 +34,7 @@ export function BalanceHero({
   onRefresh: () => void
 }) {
   const accountId = account.account_id
-  const { selected, choose, point, setPoint, picked, history, shown, rows, values, range, loading, pending, showChart, tick, figure, direction, moved, over, asOf } = useBalance(account, version)
+  const { selected, choose, point, setPoint, picked, history, shown, rows, values, range, loading, pending, showChart, tick, figure, direction, moved, when, asOf } = useBalance(account, version)
 
   const start = rows[0]?.time ?? null
   const trades = useTrades(accountId, start !== null && shown && PINNED.includes(shown.range) ? start : null, version)
@@ -56,7 +56,7 @@ export function BalanceHero({
                 {moved}
               </span>
             )}
-            <span className={styles.muted}>{asOf ? `${over}, as of ${asOf}` : over}</span>
+            <span className={styles.muted}>{when || (asOf && `as of ${asOf}`)}</span>
           </div>
         </div>
         <SegmentedControl
@@ -89,6 +89,7 @@ export function BalanceHero({
           onPoint={setPoint}
           label={`Explore the balance history, ${range.name}`}
           says={(i) => `${money(rows[i]!.balance)}, ${formatWeekday(rows[i]!.time)}`}
+          direction={direction === "up" || direction === "down" ? direction : undefined}
           endDot={!pins.some((pin) => pin.x > 1 - PIN_GAP / 2)}
           glide={picked.current}
           onGlided={() => {

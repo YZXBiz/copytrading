@@ -6,7 +6,6 @@ import { Button } from "@/components/arc/button/button"
 import { Drawer, DrawerContent } from "@/components/arc/drawer/drawer"
 import SegmentedControl from "@/components/arc/segmented-control/segmented-control"
 import desk from "@/components/desk/desk.module.css"
-import { onPhone } from "@/lib/from-main"
 import { dateTime, signedMoney } from "@/lib/format"
 import { decMul, decText, parseDec } from "./decimal"
 import { movedLine, reviewLabel, saleChoices, saleOutcome, saleSentence, sharesLine } from "./lot-sale"
@@ -96,7 +95,7 @@ export function LotSaleSheet({ target, onClose }: { target: LotSaleTarget; onClo
 
   return (
     <Drawer open onOpenChange={(open) => !open && !busy && onClose()}>
-      <DrawerContent title={`Sell ${symbol}`} description={`${accountId}, ${target.environment === "live" ? "live" : "paper"}`} side={onPhone() ? "bottom" : "right"} className={styles.sheet}>
+      <DrawerContent title={`Sell ${symbol}`} description={`${accountId}, ${target.environment === "live" ? "live" : "paper"}`} side="right" className={styles.sheet}>
         <div className={styles.sections}>
           <div className={styles.group}>
             <span className={styles.groupTitle}>Lot</span>

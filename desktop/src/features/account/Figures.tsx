@@ -1,9 +1,10 @@
 import type { AccountLimits, AccountOverview } from "../../../shared/contract"
+import { Meter } from "@/components/desk/Meter"
 import { money } from "@/lib/format"
 import { dollars } from "@/lib/quantity"
 import styles from "./account.module.css"
 
-/** What the balance is made of, and how much of each limit is used, on one line under the chart. */
+/** What the balance is made of, and how much of each limit is used. */
 export function Figures({ account, limits }: { account: AccountOverview; limits: AccountLimits | null }) {
   const { balance, pending_orders: waiting } = account
   const lost = Math.max(0, -Number(balance?.day_change_usd ?? 0))
@@ -24,6 +25,7 @@ export function Figures({ account, limits }: { account: AccountOverview; limits:
           <b>{money(invested)}</b>
           {limits && cap(limits.max_total_usd)}
         </dd>
+        {limits && limits.max_total_usd > 0 && <Meter used={invested} of={limits.max_total_usd} />}
       </div>
       {limits && lost > 0 && (
         <div data-over={over(lost, limits.daily_loss_cap_usd)} title="Today's loss, and where new buys stop">
@@ -32,6 +34,7 @@ export function Figures({ account, limits }: { account: AccountOverview; limits:
             <b>{money(lost)}</b>
             {cap(limits.daily_loss_cap_usd)}
           </dd>
+          {limits.daily_loss_cap_usd > 0 && <Meter used={lost} of={limits.daily_loss_cap_usd} />}
         </div>
       )}
       {limits && (

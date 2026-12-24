@@ -39,7 +39,7 @@ function Pages({ route: { tab, over }, desk }: { route: PhoneRoute; desk: Desk }
         ) : tab.screen === "activity" ? (
           <Calls />
         ) : tab.screen === "gurus" ? (
-          <Gurus />
+          <Gurus desk={desk} />
         ) : (
           <div className={styles.alone}>
             <Nothing title="This part is on your Mac" description="Setting up, limits and saved keys are changed there." />
@@ -64,7 +64,7 @@ function Pages({ route: { tab, over }, desk }: { route: PhoneRoute; desk: Desk }
         <main className={`${styles.page} ${styles.over}`}>
           {over.screen === "stock" && over.id && <Stock symbol={over.id} tab={tab} desk={desk} />}
           {over.screen === "activity" && <Call key={over.id} id={Number(over.id)} tab={tab} />}
-          {guru && <GuruPage guru={guru} tab={tab} />}
+          {guru && <GuruPage guru={guru} tab={tab} desk={desk} />}
         </main>
       )}
     </div>
