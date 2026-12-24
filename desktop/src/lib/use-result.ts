@@ -34,7 +34,8 @@ export function useResult<T>(load: () => Promise<Result<T>>, key: string, everyM
         },
       )
     setState((shown) => (again && shown.status === "ready" ? shown : { status: "loading" }))
-    void read(again)
+    // Only one that reads again by itself may keep quiet about a failure: it soon corrects itself.
+    void read(again && everyMs !== undefined)
     const timer = everyMs ? setInterval(() => void read(true), everyMs) : undefined
     return () => {
       current = false

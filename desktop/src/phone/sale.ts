@@ -32,6 +32,8 @@ export function startSale({ accountId, lotId, held, qty }: SaleRequest, say: (sa
   let refuse: (() => void) | null = null
   /** Whether the owner said yes. Until then nothing can have gone out, whatever failed. */
   let agreed = false
+  /** Whether an answer was lost after that yes: the first try may have sold, whatever a later one says. */
+  let lost = false
   const tell = (sale: Sale) => void (over || say(sale))
   const sale: LotSaleConfirmation = { command_id: `lot-sale-${crypto.randomUUID()}`, preview_id: `lot-sale-preview-${crypto.randomUUID()}`, account_id: accountId, actor: "owner" }
 
@@ -71,7 +73,8 @@ export function startSale({ accountId, lotId, held, qty }: SaleRequest, say: (sa
       return follow(result.value)
     }
     if (result.cancelled) return
-    if (!agreed || result.error === QUESTION_TIMED_OUT) return tell({ name: "blocked", why: [refusalLine(result.error)] })
+    if (!agreed || (!lost && result.error === QUESTION_TIMED_OUT)) return tell({ name: "blocked", why: [refusalLine(result.error)] })
+    lost = true
     tell({
       name: "unsure",
       why: `${refusalLine(result.error)} Your sale may have gone out. Pressing Check again sends the same sale, never a second one.`,

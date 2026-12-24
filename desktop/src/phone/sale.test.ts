@@ -3,7 +3,6 @@ import { type DesktopApi, QUESTION_TIMED_OUT } from "../../shared/contract"
 import { askHere } from "./ask"
 import { type Sale, startSale } from "./sale"
 
-
 const plan = { symbol: "SOXL", qty: "6.68", limit_price: "64.30", side: "sell" }
 const QUESTION = "Sell 6.68 SOXL at $64.30 or better from paper-1?\n\nThis places a paper order."
 const outcome = (status: string) => ({ ok: true, value: { status, filled_qty: "6.68", filled_avg_price: "65.61" } })
@@ -87,6 +86,16 @@ it("a slide after the Mac gave up on the question sold nothing either", async ()
   ;(last() as Extract<Sale, { name: "ready" }>).sell()
   await settle()
   expect(last()).toEqual({ name: "blocked", why: [QUESTION_TIMED_OUT] })
+})
+
+it("once an answer is lost, a later timeout never says nothing was sent", async () => {
+  const { last } = run(mac([{ ok: false, error: "Your Mac did not answer." }, { ok: false, error: QUESTION_TIMED_OUT }]).api)
+  await settle()
+  ;(last() as Extract<Sale, { name: "ready" }>).sell()
+  await settle()
+  ;(last() as Extract<Sale, { name: "unsure" }>).again()
+  await settle()
+  expect(last()).toMatchObject({ name: "unsure" })
 })
 
 it("an engine error after the slide may have gone out", async () => {

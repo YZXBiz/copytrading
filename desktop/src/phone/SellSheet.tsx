@@ -68,6 +68,8 @@ export function SellSheet({ target, onClose }: { target: SellTarget; onClose: ()
   useEffect(() => {
     let stop: (() => void) | undefined
     setSale({ name: "checking" })
+    // Cleared here and not on the press: pressing the amount already chosen starts no new check, and the slide must never stand without its question.
+    if (check === 1) setSeen((last) => ({ ...last, qty: null, text: "" }))
     const settled = setTimeout(
       () => {
         stop = startSale({ accountId, lotId: lot.lot_id, held: lot.remaining_qty, qty }, (next) => {
@@ -97,7 +99,6 @@ export function SellSheet({ target, onClose }: { target: SellTarget; onClose: ()
   const choose = (change: () => void) => {
     change()
     setCheck(1)
-    setSeen((last) => ({ ...last, qty: null, text: "" }))
   }
   const busy = sale.name === "selling"
   const close = () => dialog.current!.close()
