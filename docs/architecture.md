@@ -55,7 +55,7 @@ Restore uses isolated operational generations, manifest/schema checks, a durable
 | Accounts | Balance and its history with each trade on the line, how much of each limit is used, and holdings; each opens the stock's page, where any lot can be sold |
 | Calls | Every post by day, the ones waiting for the owner first, with what came of each; the open call is a conversation beside every page: the post, how it was read, what each account did, and the answer when it waits |
 | Gurus | Each guru you copy: what sales on their calls made, their best and worst call, and their calls |
-| Settings (⌘,) | Connections (Discord, the interpreter, broker accounts, gurus, alerts), General, Agent access, Backups, Logs, Old records |
+| Settings (⌘,) | Connections (Discord, the interpreter, broker accounts, gurus, alerts), General, Agent access, Phone, Backups, Logs, Old records |
 | Getting Started | The setup guide, with a checklist that ticks itself as the setup fills in |
 | Assistant (⌘J) | Answers from the real posts and accounts, beside any page |
 
@@ -63,3 +63,5 @@ The whole setup is edited in Connections, in five numbered steps (Discord, inter
 
 The window is a strip of tabs over an icon strip, a list, the page and the pane. The Copying button at the top right pauses and starts copying. ⌘1–⌘4 jump between screens, ⌘K searches.
 The menu bar extra shows today's change and pauses or starts copying.
+
+With Settings > Phone on, the same main process also answers one paired iPhone, over the owner's own Tailscale network. The phone has pages of its own (Home, Calls, Gurus, a stock, a call) built on the same data and order code as the Mac's, and a short list of what it may read and do: it can answer calls, sell, pause and start copying, but never change the setup, limits or keys. Every order is planned by the engine and confirmed in the Mac's own words. See [desktop/README.md](../desktop/README.md#the-iphone).

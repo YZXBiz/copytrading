@@ -11,5 +11,7 @@ for size in 16 32 128 256 512; do
 done
 iconutil -c icns "$set_dir" -o AppIcon.icns
 cp AppIcon.icns ../../app/Resources/AppIcon.icns
+# iOS rounds the corners itself, so the phone's icon is the tile alone, edge to edge.
+magick "$set_dir/icon_512x512@2x.png" -crop 824x824+100+100 +repage -background "#17171a" -flatten -resize 512x512 ../public/phone-icon.png
 cp "$set_dir/icon_256x256.png" ../../docs/assets/app-icon.png
 echo "$set_dir"

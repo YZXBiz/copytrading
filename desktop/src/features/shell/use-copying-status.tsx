@@ -4,6 +4,7 @@ import { COPYING_STATES, type Tone } from "../../../shared/copying-state"
 import { joinAnd } from "../../../shared/start-failure"
 import { accountCopying } from "@/features/account/copying"
 import { ago, dateTime } from "@/lib/format"
+import { onPhone } from "@/lib/from-main"
 import { copyingProblem } from "./copying-problem"
 import styles from "./copying-status.module.css"
 
@@ -63,6 +64,8 @@ export interface CopyingStatus {
   title?: string
   status: TradingStatus | null
   reload: () => void
+  /** The last reading failed: what is on screen is from before. */
+  away: boolean
 }
 
 /** What the window's one status says (the engine starting or stopped, with why, else whether copying is on), and the reading behind it. */
@@ -87,7 +90,7 @@ export function useCopyingStatus(engine: EngineState, accounts: AccountOverview[
     text = "Checking the engine"
     tone = "checking"
   } else if ("error" in read) {
-    text = "Engine not reachable"
+    text = onPhone() ? "Mac not reachable" : "Engine not reachable"
     tone = "destructive"
     title = `${text}: ${read.error}`
   } else {
@@ -110,5 +113,22 @@ export function useCopyingStatus(engine: EngineState, accounts: AccountOverview[
   // The dot pulses twice when copying starts or the window comes to the front, then stays still.
   const live = focused && engine.state === "running" && read !== null && !("error" in read) && read.status.state === "running"
   const status = engine.state === "running" && read !== null && !("error" in read) ? read.status : null
-  return { dot: <span className={styles.dot} data-tone={tone} data-live={live || undefined} aria-hidden="true" />, text, note, title, status, reload }
+  return { dot: <span className={styles.dot} data-tone={tone} data-live={live || undefined} aria-hidden="true" />, text, note, title, status, away: read !== null && "error" in read, reload }
+}
+
+/** The one press that changes it: running, it pauses every account; paused, it starts copying. Main asks first either way. */
+export function useCopyingSwitch(copying: CopyingStatus) {
+  const [pending, setPending] = useState(false)
+  const state = copying.status?.state
+  const [on, off] = [state === "running" || state === "degraded", state === "paused" || state === "failed"]
+  async function press() {
+    setPending(true)
+    const { act } = window.copytrading
+    // Why a start failed is said by main, in the same dialog the menu bar uses.
+    const result = await (on ? act.pauseTrading() : act.startCopying())
+    setPending(false)
+    copying.reload()
+    return result
+  }
+  return { on, off, pending, press }
 }

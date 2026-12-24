@@ -6,6 +6,7 @@ import { Badge } from "@/components/arc/badge/badge"
 import { Button } from "@/components/arc/button/button"
 import { Drawer, DrawerContent } from "@/components/arc/drawer/drawer"
 import { Switch } from "@/components/arc/switch/switch"
+import { onPhone } from "@/lib/from-main"
 import { dateTime } from "@/lib/format"
 import { type Draft, MODE_REASON, MODE_TITLE, draftFromCall, draftsFromCall, guessDraft, isValid, newDraft, reviewMode, toInstruction, withMarketPrice } from "./manual-draft"
 import { PreviewRow } from "./PreviewRow"
@@ -84,7 +85,7 @@ export function ManualReviewSheet({
 
   return (
     <Drawer open onOpenChange={(open) => !open && onClose()}>
-      <DrawerContent title={MODE_TITLE[mode]} description={lede} className={styles.sheet}>
+      <DrawerContent title={MODE_TITLE[mode]} description={lede} side={onPhone() ? "bottom" : "right"} className={styles.sheet}>
         <div className={styles.sections}>
           <fieldset className={styles.group}>
             <legend>Post</legend>

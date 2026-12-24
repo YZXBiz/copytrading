@@ -222,6 +222,25 @@ attachment the engine reports as its reply passes through, and serves a file fro
 only when its size and SHA-256 match that record, it is a plain raster picture, and the path is not a link; anything else is a 404.
 The page never supplies the size or hash. Use `<PostPicture attachment={...}>`; fixture mode writes one picture to a temp folder.
 
+## The iPhone
+
+Settings > Phone lets one iPhone use the app, as a web app on its Home Screen. There is no server of ours in between.
+
+- **How it gets here.** `electron/main/phone-access.ts` asks Tailscale to pass `https://<this Mac's name>:8443` on to `127.0.0.1:47615`, for
+  the owner's own devices only (`tailscale serve`, never Funnel, never `--bg`). That runs only as long as the app does: a crash or a kill ends it too,
+  so nothing is passed to the port while the app is not holding it.
+- **Who gets in** (`electron/main/phone.ts`). A request must carry the Mac's own Tailscale name and the owner's Tailscale login; a POST must also
+  come from the page itself. The phone is paired once with an eight-digit code (five minutes, five tries) and then holds a cookie of which
+  the Mac keeps only a hash. Pairing another phone, or Forget, ends the first.
+- **What it may do.** Only the names in `PHONE_READS` and `PHONE_ACTS`. An action that asks the owner sends the question to the phone in the Mac's
+  own words and waits for the answer to that one question: two minutes, then it is a no.
+- **Its pages** (`src/phone/`). With no preload, `main.tsx` opens `PhoneApp`: Home, Calls, Gurus and search as tabs, and a call, a stock or a guru
+  sliding in over them. They stand on the same hooks as the Mac's pages (`useDesk`, `useCalls`, `useAnswer`, `useBalance`, `useStock`),
+  so a price, a size and an order are worked out once. `ask.ts` shows the Mac's question; an order takes a slide, or a tap and a second button for
+  VoiceOver.
+- **When the Mac goes away** the last figures stay and the pill reads "Mac not reachable". When the app on the Mac was opened again, the page loads
+  again by itself, so it never runs against a newer app.
+
 ## Not here yet
 
 - `stop`, `control`, `authorize_setup`, `attach_account_readers`, `detach_account_readers` stay main-only (lifecycle,

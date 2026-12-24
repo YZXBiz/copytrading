@@ -1,60 +1,34 @@
-import { useMemo, useState } from "react"
-import type { AccountOverview, AccountOverviewPage, DailyRange, Position, SourceActivity } from "../../../shared/contract"
+import { useState } from "react"
+import type { AccountOverview, AccountOverviewPage, DailyRange } from "../../../shared/contract"
 import { AnimatedCounter } from "@/components/arc/animated-counter/animated-counter"
 import { Button } from "@/components/arc/button/button"
 import { Nothing } from "@/components/desk/Nothing"
 import { Skeleton } from "@/components/arc/skeleton/skeleton"
 import desk from "@/components/desk/desk.module.css"
-import { suggestedCalls } from "@/features/account/waiting"
 import page from "@/features/account/account.module.css"
 import { parseDec } from "@/features/account/decimal"
 import { type LotSaleTarget, LotSaleSheet } from "@/features/account/LotSaleSheet"
 import { RegionNote } from "@/features/account/RegionNote"
 import { stopLine } from "@/features/account/stops"
 import { CallLines } from "@/features/activity/CallLines"
-import { useCalls } from "@/features/activity/calls-store"
 import { OlderCalls } from "@/features/activity/OlderCalls"
 import { count } from "@/features/activity/replies"
-import { liveRow } from "@/features/live/live"
-import { useLivePrices } from "@/features/live/use-live-prices"
 import { href } from "@/features/shell/route"
 import { money, percent, signedMoney } from "@/lib/format"
 import { isCoin, sharesText } from "@/lib/quantity"
-import { type Loaded, useResult } from "@/lib/use-result"
+import type { Loaded } from "@/lib/use-result"
 import { type ChartData, StockChart } from "./StockChart"
 import { StockLots } from "./StockLots"
 import { SymbolMark } from "./TickerLink"
 import { accountOfHash } from "./stock-link"
-import { sessionOf, toCandles } from "./candles"
-
-/** The engine caches daily bars for five minutes, so asking more often only repeats its answer. */
-const BARS_MS = 300_000
-
-/** Whether a post is about this stock: a call or a stop on it, or an order placed for it. */
-const namesStock = (post: SourceActivity, symbol: string) =>
-  [...suggestedCalls(post), ...post.instructions, ...(post.stops ?? []), ...post.destinations.flatMap((d) => d.orders ?? [])].some((call) => call.symbol === symbol)
+import { useStock } from "./use-stock"
 
 function StockPage({ symbol, account, onRefresh }: { symbol: string; account: AccountOverview; onRefresh: () => void }) {
   const accountId = account.account_id
   const [range, setRange] = useState<DailyRange>("six_months")
   const [sale, setSale] = useState<LotSaleTarget | null>(null)
-  const { rows } = useCalls()
-  const bars = useResult(() => window.copytrading.read.getDailyBars({ account_id: accountId, symbol, range }), `${accountId}:${symbol}:${range}`, BARS_MS)
-  const limits = useResult(() => window.copytrading.read.getLimits({ account_id: accountId }), accountId, 60_000)
-  const prices = useLivePrices(accountId, [symbol])
-
-  const candles = useMemo(() => (bars.status === "ready" ? toCandles(bars.data) : []), [bars])
+  const { bars, candles, session, position, read, price, change, guru, held, calls } = useStock(symbol, account, range)
   const data: ChartData = bars.status === "ready" ? { status: "ready", candles, lastAt: bars.data[bars.data.length - 1]?.at ?? "" } : bars.status === "error" ? { status: "error", error: bars.error, retry: bars.retry } : { status: "loading" }
-  const session = sessionOf(candles)
-  const position: Position | undefined = account.positions.find((p) => p.symbol === symbol)
-  const live = prices[symbol] ?? null
-  const read = live ?? session?.close ?? (position?.current_price ? Number(position.current_price) : null)
-  // A quote's midpoint can fall on a half cent ($40.425): rounded once here, the header and the chart cannot round it two ways.
-  const price = read === null ? null : Number(read.toFixed(2))
-  const change = price !== null && session ? price - session.previousClose : null
-  const guru = limits.status === "ready" && limits.data ? limits.data.guru : null
-  const held = position && Number(position.market_value ?? 0) >= 0.01 ? liveRow(position, live) : null
-  const calls = useMemo(() => rows?.filter((r) => r.accounts.includes(accountId) && namesStock(r.post, symbol)) ?? null, [rows, accountId, symbol])
 
   return (
     <>

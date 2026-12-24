@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { AttachmentIcon } from "@/components/icons/AttachmentIcon"
 import type { SourceAttachmentEvidence } from "../../../shared/contract"
+import { pictureUrl } from "@/lib/from-main"
 import { codeWords } from "@/lib/reasons"
 import styles from "./post-image.module.css"
 
@@ -15,7 +16,7 @@ export function PostImage({ attachment, compact = false }: { attachment: SourceA
   if (attachment.status === "available" && !failed) {
     return (
       <img
-        src={`ct-picture://${attachment.evidence_id}`}
+        src={pictureUrl(attachment.evidence_id)}
         alt={attachment.filename || "A picture the guru posted"}
         onError={() => setFailed(true)}
         className={compact ? styles.compact : styles.picture}

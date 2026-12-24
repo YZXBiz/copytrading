@@ -1006,6 +1006,9 @@ export interface ReadOperations {
   getTheme: Op<undefined, Theme>
   /** Settings > General "Menu bar". Main also applies it live: it shows, narrows or removes the menu bar item. */
   getMenuBar: Op<undefined, MenuBarMode>
+  /** The waiting calls the owner skipped in the last week, by post, with when. */
+  getSkippedCalls: Op<undefined, SkippedCalls>
+  getPhone: Op<undefined, PhoneState>
   // Main process: the saved setup and the key store
   getSetup: Op<undefined, SetupView | null>
   getLimits: Op<{ account_id: string }, AccountLimits | null>
@@ -1060,7 +1063,13 @@ export interface ActOperations {
   setTheme: Op<{ theme: Theme }, Theme>
   setMenuBar: Op<{ mode: MenuBarMode }, MenuBarMode>
   /** Tells main which waiting calls the owner skipped (the page keeps them), so the menu bar counts only the ones still waiting. */
-  setSkippedCalls: Op<{ ids: string[] }, null>
+  /** Skips these calls, or brings them back; answers with what is skipped now. */
+  setSkippedCalls: Op<{ ids: string[]; skipped: boolean }, SkippedCalls>
+  /** Lets the owner's phone reach this Mac, or stops it. */
+  setPhone: Op<{ on: boolean }, PhoneState>
+  /** A new code to type on the phone; the phone paired before is let go. */
+  newPhoneCode: Op<undefined, PhoneState>
+  forgetPhone: Op<undefined, PhoneState>
   resolveOwnership: Op<{ account_id: string; resolution: OwnershipResolutionRequest }, OwnershipResolution>
   saveManualCorrection: Op<{ correction: ManualCorrectionRequest }, ManualCorrectionOutcome>
   rejectProposal: Op<{ proposal_id: string }, AgentProposal>
@@ -1091,14 +1100,14 @@ export const READS = [
   "getStatus", "getEngineStatus", "getTradingActivation", "getWorkflow", "getAccounts", "getEquityHistory",
   "getSourceActivity", "getGuruActivity", "getGuruDayStats", "getAccountFeed", "getQuote", "getBars", "getDailyBars", "getGuruPerformance", "getManualCommand",
   "listManualCommands", "previewManualOrder", "previewLotSale", "listProposals", "getAgentAudit",
-  "getRestoreCandidate", "getAssistantTurn", "getAgentAccess", "getFillAlerts", "getTheme", "getMenuBar", "getSetup", "getLimits", "getSecretStatus",
+  "getRestoreCandidate", "getAssistantTurn", "getAgentAccess", "getFillAlerts", "getTheme", "getMenuBar", "getSkippedCalls", "getPhone", "getSetup", "getLimits", "getSecretStatus",
   "readDiagnostics",
 ] as const satisfies readonly ReadName[]
 
 export const ACTS = [
   "confirmManualOrders", "confirmLotSale", "startTrading", "applyChanges", "pauseTrading", "startCopying", "controlAccount", "approveProposal",
   "deleteAccountRecord", "activateRestore", "rollbackRestore", "setAgentAccess", "validateTrading", "checkConnection", "updateAccountLimits",
-  "saveSetup", "setSecrets", "discardSecrets", "forgetBroker", "createBackup", "previewRestore", "setFillAlerts", "setTheme", "setMenuBar", "setSkippedCalls",
+  "saveSetup", "setSecrets", "discardSecrets", "forgetBroker", "createBackup", "previewRestore", "setFillAlerts", "setTheme", "setMenuBar", "setSkippedCalls", "setPhone", "newPhoneCode", "forgetPhone",
   "resolveOwnership", "saveManualCorrection", "rejectProposal",
   "completeProposal", "discardProposals", "learnGuruPlaybook", "evaluateHistoricalProfile", "assistantAsk",
   "assistantCancel", "assistantReset", "submitSelfTest",
@@ -1116,6 +1125,26 @@ export type ReadApi = { [K in ReadName]: Call<ReadOperations[K]> }
 export type ActApi = { [K in ActName]: Call<ActOperations[K]> }
 
 /** `window.copytrading`: everything the renderer may do. No ipcRenderer, no raw engine pipe. */
+/** The owner's phone, as the Mac remembers it: a hash of the key it was given, never the key. */
+export interface PairedPhone {
+  key_sha256: string
+  paired_at: string
+}
+
+/** The owner's phone on this Mac: Settings, then Phone. */
+export interface PhoneState {
+  on: boolean
+  /** Where the phone opens the app; null while off or not connected. */
+  url: string | null
+  /** The code to type on the phone, until when in milliseconds; null once used or ended. */
+  code: { code: string; until: number } | null
+  paired_at: string | null
+  problem: string | null
+}
+
+/** Post ids and when each was skipped, in milliseconds. */
+export type SkippedCalls = Record<string, number>
+
 export interface DesktopApi {
   read: ReadApi
   act: ActApi

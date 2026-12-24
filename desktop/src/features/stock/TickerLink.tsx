@@ -1,3 +1,4 @@
+import { logoUrl } from "@/lib/from-main"
 import { useState } from "react"
 import styles from "./stock.module.css"
 import { stockHref } from "./stock-link"
@@ -11,7 +12,7 @@ export function SymbolMark({ symbol, size = 32 }: { symbol: string; size?: numbe
   const [failed, setFailed] = useState(false)
   return (
     <span className={styles.mark} style={{ width: size, height: size }} aria-hidden="true">
-      {HAS_LOGO.test(ticker) && !failed ? <img src={`ct-logo://${ticker}`} alt="" onError={() => setFailed(true)} /> : ticker.charAt(0)}
+      {HAS_LOGO.test(ticker) && !failed ? <img src={logoUrl(ticker)} alt="" onError={() => setFailed(true)} /> : ticker.charAt(0)}
     </span>
   )
 }

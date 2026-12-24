@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import type { LotSalePreview, LotSaleResult, ManualOrderPlan } from "../../../shared/contract"
 import { decText, parseDec } from "./decimal"
-import { partAmount, reviewLabel, saleChoices, saleOutcome, saleSentence, sharesLine } from "./lot-sale"
+import { movedLine, partAmount, reviewLabel, saleChoices, saleOutcome, saleSentence, sharesLine } from "./lot-sale"
 
 const d = (text: string) => parseDec(text)!
 
@@ -24,6 +24,13 @@ describe("sale amounts", () => {
   it("never sends a float artifact", () => {
     expect(decText(partAmount(d("0.3"), d("0.5"), "F"))).toBe("0.15")
     expect(decText(partAmount(d("0.7"), d("0.75"), "F"))).toBe("0.52")
+  })
+})
+
+describe("movedLine", () => {
+  it("stops a second sale of a buy that changed since the sheet was opened, as when the first one's answer was lost", () => {
+    expect(movedLine("10", "10.000000")).toBeNull()
+    expect(movedLine("10", "5")).toContain("now has 5 shares, not 10")
   })
 })
 

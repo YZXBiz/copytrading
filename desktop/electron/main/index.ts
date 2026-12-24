@@ -5,6 +5,8 @@ import { CHANNELS, type EngineState, type FillAlert, type Theme, type TradingSta
 import { ASSISTANT_EVENT, ASSISTANT_SHORTCUT, COPYING_SHORTCUT, SCREEN_SHORTCUTS } from "../../shared/shortcuts"
 import { AgentAccessStore } from "./agents/access"
 import { AgentAccessController } from "./agents/controller"
+import { PhoneServer } from "./phone"
+import { PhoneAccess } from "./phone-access"
 import { AlertMonitor } from "./alerts/monitor"
 import { CopyingMemory } from "./alerts/watch"
 import type { Note } from "./alerts/words"
@@ -71,13 +73,17 @@ let services: Deps | null = null
 // `<active generation>/attachments`: the only place ct-picture:// reads from. It follows a restore's switch of generation.
 let attachments: (() => string) | null = null
 let agents: AgentAccessController | null = null
+let phoneServer: PhoneServer | null = null
+let phone: PhoneAccess | null = null
+// The api with its confirmations asked on the phone instead of this Mac.
+let askingApi: ReturnType<typeof createApi>["asking"] | null = null
+// Logos for the page and the phone; none in fixture and capture runs, which never reach the network.
+let logos: LogoCache | null = null
 let monitor: AlertMonitor | null = null
 // Why copying did not start again at launch; the paused alert says it.
 let notResumed: string | null = null
 let restore: Pick<RestoreCoordinator, "activate" | "rollback" | "isRunning"> | null = null
 const pictures = new PictureIndex()
-// The waiting calls the owner skipped, as the page last said (it keeps them); null until it has, so the menu bar never counts a skipped call.
-let skippedCalls: ReadonlySet<string> | null = null
 let menuBar: MenuBar | null = null
 protocol.registerSchemesAsPrivileged([PICTURE_SCHEME, LOGO_SCHEME].map((scheme) => ({ scheme, privileges: { standard: true, secure: true } })))
 
@@ -103,6 +109,7 @@ function notify(note: Note): void {
   if (note.fill && note.route) {
     const alert: FillAlert = { title: note.title, body: note.body, route: note.route }
     windows().forEach((w) => w.webContents.send(CHANNELS.fill, alert))
+    phoneServer?.tellFill(alert)
     if (windows().some((w) => w.isFocused())) return
   }
   if (!Notification.isSupported()) return
@@ -223,6 +230,24 @@ async function startServices(): Promise<Api> {
         return coordinator.isRunning
       },
     }
+    phoneServer = new PhoneServer({
+      files: join(__dirname, "../renderer"),
+      api: (asked) => {
+        const { read, act } = askingApi!(asked)
+        const learning = async (name: unknown, params: unknown) => {
+          const result = await read(name, params)
+          if (result.ok) pictures.learn(result.value)
+          return result
+        }
+        return { read: learning, act }
+      },
+      state: publicState,
+      picture: (id) => pictures.respond(join(generation(), "attachments"), `${PICTURE_SCHEME}://${id}`),
+      logo: (symbol) => logos?.respond(`${LOGO_SCHEME}://${symbol}`) ?? new Response(null, { status: 404 }),
+      paired: { get: () => prefs.get("phone"), set: (paired) => prefs.set("phone", paired) },
+      onPaired: () => notify({ id: "phone-paired", thread: "phone", route: "#/settings/phone", title: "Your phone is connected", body: "It can now copy calls, sell, pause and start copying. If this wasn't you, press Forget in Settings, then Phone." }),
+    })
+    phone = new PhoneAccess(prefs, phoneServer)
     agents = new AgentAccessController(new AgentAccessStore(paths.owner), paths.controlSocket, request)
     const memory = new CopyingMemory(
       prefs.get("copying_was_on"),
@@ -263,11 +288,14 @@ async function startServices(): Promise<Api> {
     const wasCopying = memory.wasOn
     void startRuntime()
       .then(() => agents?.start())
+      .then(() => void phone?.start()) // not waited for: Tailscale may be slow, and copying does not need it
       .then(() => resumeAtLaunch(wasCopying))
       .then(() => monitor?.start())
       .catch((error: unknown) => engine.fail(error instanceof Error ? error.message : String(error)))
-    services = { engine, setup, secrets, confirm, diagnosticsDir: paths.logs, pick, agents, restore, prefs, readers, upgradeSetup, whyPaused: () => notResumed, skipped: { set: (ids) => void (skippedCalls = new Set(ids)) } }
-    return createApi(services)
+    services = { engine, setup, secrets, confirm, diagnosticsDir: paths.logs, pick, agents, phone, restore, prefs, readers, upgradeSetup, whyPaused: () => notResumed }
+    const { asking, ...own } = createApi(services)
+    askingApi = asking
+    return own
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error)
     engine.fail(reason)
@@ -291,7 +319,10 @@ function registerIpc(): void {
     return result
   })
   ipcMain.handle(CHANNELS.state, publicState)
-  engine.onState(() => windows().forEach((w) => w.webContents.send(CHANNELS.stateChanged, publicState())))
+  engine.onState(() => {
+    windows().forEach((w) => w.webContents.send(CHANNELS.stateChanged, publicState()))
+    phoneServer?.tellState()
+  })
 }
 
 function createWindow(): BrowserWindow {
@@ -302,8 +333,9 @@ function createWindow(): BrowserWindow {
     height: sizeHeight || (captureDir ? 1700 : 860),
     show: !captureDir && !smoke,
     title: "CopyTrading",
-    minWidth: 980,
-    minHeight: 640,
+    // A capture may be as narrow as a phone.
+    minWidth: captureDir ? 0 : 980,
+    minHeight: captureDir ? 0 : 640,
     // A hidden title bar: the traffic lights sit in the page's own strip of tabs. The window's colour is the page's, so it never flashes.
     titleBarStyle: "hiddenInset",
     trafficLightPosition: { x: 16, y: 15 },
@@ -468,7 +500,7 @@ function createMenuBar(): MenuBar {
     api,
     engine: publicState,
     mode: () => services?.prefs.get("menu_bar") ?? "balance",
-    skipped: () => skippedCalls,
+    skipped: () => (services ? new Set(Object.keys(services.prefs.get("skipped_calls"))) : null),
     hasSetup: () => {
       try {
         return Boolean(services?.setup.load())
@@ -530,15 +562,14 @@ function runSmoke(window: BrowserWindow): void {
 }
 
 app.whenReady().then(async () => {
-  session.defaultSession.setPermissionRequestHandler((_wc, _permission, deny) => deny(false))
+  session.defaultSession.setPermissionRequestHandler((_wc, permission, answer) => answer(permission === "clipboard-sanitized-write")) // Copy buttons, and nothing else
   api = await startServices()
   protocol.handle(PICTURE_SCHEME, (request) => (attachments ? pictures.respond(attachments(), request.url) : new Response(null, { status: 404 })))
-  // Fixture and capture runs never reach the network: their logos are the letter tiles.
   const pixels = (png: Buffer) => {
     const image = nativeImage.createFromBuffer(png)
     return { ...image.getSize(), data: image.toBitmap() }
   }
-  const logos = fixtures ? null : new LogoCache(join(app.getPath("userData"), "logos"), undefined, undefined, pixels)
+  logos = fixtures ? null : new LogoCache(join(app.getPath("userData"), "logos"), undefined, undefined, pixels)
   protocol.handle(LOGO_SCHEME, (request) => logos?.respond(request.url) ?? new Response(null, { status: 404 }))
   registerIpc()
   buildAppMenu()
@@ -578,6 +609,7 @@ app.on("before-quit", (event) => {
   menuBar?.remove()
   void (async () => {
     await agents?.stop()
+    await phone?.stop()
     await restoreSettled()
     await engine.stop()
     roots?.cleanup()

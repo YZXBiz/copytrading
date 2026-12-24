@@ -72,8 +72,8 @@ export function CallsProvider({ route, accounts, config, ready, status, onChange
   const [pane, setPane] = useState(true)
 
   const items = posts.status === "ready" ? posts.items : null
-  const rowOf = useCallback((post: SourceActivity) => callRow(post, now, skipped.has(sourceKey(post))), [now, skipped])
-  const rows = useMemo(() => (items ? followedPosts(items, config).map(rowOf) : null), [items, config, rowOf])
+  const rowOf = useCallback((post: SourceActivity) => callRow(post, now, skipped?.has(sourceKey(post)) ?? false), [now, skipped])
+  const rows = useMemo(() => (items && skipped ? followedPosts(items, config).map(rowOf) : null), [items, skipped, config, rowOf])
   const waiting = useMemo(() => (rows ?? []).filter((r) => r.state === "waiting"), [rows])
   const gurus = useMemo(() => guruDirectory(config), [config])
   const nameOf = useCallback((id: string | null) => guruName(gurus, id), [gurus])
