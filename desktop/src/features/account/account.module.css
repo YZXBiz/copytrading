@@ -57,6 +57,8 @@
 /* Even columns; one whose figure needs more takes it, and what does not fit goes to the next line whole. */
 .facts { display: flex; flex-wrap: wrap; gap: 16px 24px; margin: 0; padding: 20px 20px 8px; color: var(--ink-3); }
 .facts > div { flex: 1 1 104px; min-width: max-content; }
+/* A sentence instead of a figure (a stock's stops) may break. */
+.facts > div:not(:has(dt)) { flex-basis: auto; min-width: 0; }
 .facts dt { font-size: 12px; line-height: 16px; }
 .facts dd { margin: 0; color: var(--ink-3); white-space: nowrap; }
 .facts b { color: var(--ink); font-size: 16px; font-weight: 600; line-height: 24px; font-variant-numeric: tabular-nums; }

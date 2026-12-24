@@ -18,6 +18,7 @@
   .tiles { visibility: hidden; }
 }
 .only { min-width: 0; flex: 0 1 auto; }
+.only > small { flex: none; color: var(--ink-3); font-size: 12px; font-weight: 400; }
 .only > span { overflow: hidden; text-overflow: ellipsis; }
 .older { display: flex; justify-content: center; padding: 12px; }
 .older p { margin: 0 12px 0 0; color: var(--down); line-height: 28px; }

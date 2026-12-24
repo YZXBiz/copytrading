@@ -36,7 +36,7 @@ function StockPage({ symbol, account, onRefresh }: { symbol: string; account: Ac
         <SymbolMark symbol={symbol} size={20} />
         <h1>{symbol}</h1>
         <a className={page.about} href={href("accounts", accountId)}>
-          {`in ${accountId}${account.environment === "live" ? ", live" : ""}`}
+          {`in ${[accountId, account.environment].filter(Boolean).join(", ")}`}
         </a>
       </header>
       <div className={desk.scroll}>
