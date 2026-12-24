@@ -675,6 +675,15 @@ describe("start journal", () => {
     expect(onDisk(h).revision).toBe(newerRevision)
   })
 
+  it("keeps keys being typed in Connections when starting the saved setup is declined, as an unanswered question on the phone is", async () => {
+    const h = harness(false)
+    h.secrets.setRevision(saved.secretRevision)
+    h.secrets.merge({ discord_token: DISCORD })
+    h.replies.validate_trading = () => ({ type: "trading_validation", report: { configuration_revision: saved.revision, activatable: true, checks: [], cost_notice: "" }, activation_token: "tok" })
+    expect(await h.api.act("startCopying", undefined)).toMatchObject({ ok: false, cancelled: true })
+    expect(h.secrets.secrets.discord_token).toBe(DISCORD)
+  })
+
   it("reports a start that a status read rolled back meanwhile as not started, never as started", async () => {
     const { h } = await changed()
     activation(h, FAILED)

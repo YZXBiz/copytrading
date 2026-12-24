@@ -10,6 +10,7 @@ import { type Desk, useDesk } from "@/features/shell/use-desk"
 import { Call } from "./Call"
 import { Home } from "./Home"
 import { Calls, GuruPage, Gurus, Search } from "./Lists"
+import { Away } from "./parts"
 import { type PhoneRoute, usePhoneRoute } from "./route"
 import { Stock } from "./Stock"
 import styles from "./phone.module.css"
@@ -78,7 +79,9 @@ export function PhoneApp() {
     <MotionConfig reducedMotion="user">
       <ToastStackProvider duration={6000}>
         <CallsProvider route={NO_ROUTE} accounts={desk.all} config={desk.config ?? null} ready={desk.engine.state === "running"} status={desk.copying.status} onChanged={desk.accounts.retry}>
-          <Pages route={route} desk={desk} />
+          <Away value={desk.copying.away}>
+            <Pages route={route} desk={desk} />
+          </Away>
         </CallsProvider>
         <FillToasts />
       </ToastStackProvider>

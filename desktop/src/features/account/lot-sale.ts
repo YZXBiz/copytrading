@@ -34,6 +34,13 @@ export function sharesLine(shares: bigint, remaining: bigint, symbol: string): s
   return shares === remaining ? `All ${upToFour(remaining)} shares` : `${upToFour(shares)} of ${upToFour(remaining)} shares`
 }
 
+/**
+ * Why a fresh check no longer fits the sheet: the buy holds other shares than when it was opened, perhaps because this very sale went out and
+ * its answer was lost. Selling half again would then sell half of the rest as well. Null when nothing changed.
+ */
+export const movedLine = (opened: string, now: string): string | null =>
+  parseDec(opened) === parseDec(now) ? null : `This buy now has ${now} shares, not ${opened}. Something was sold or bought since you opened this. Close it and look again.`
+
 /** The button that checks the sale: "Review 0.44 WMT". */
 export const reviewLabel = (shares: bigint, symbol: string) => `Review ${isCoin(symbol) ? decText(decRound(shares, 9)) : upToFour(shares)} ${symbol}`
 

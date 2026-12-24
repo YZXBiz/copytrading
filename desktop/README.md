@@ -227,7 +227,8 @@ The page never supplies the size or hash. Use `<PostPicture attachment={...}>`; 
 Settings > Phone lets one iPhone use the app, as a web app on its Home Screen. There is no server of ours in between.
 
 - **How it gets here.** `electron/main/phone-access.ts` asks Tailscale to pass `https://<this Mac's name>:8443` on to `127.0.0.1:47615`, for
-  the owner's own devices only (`tailscale serve`, never Funnel), and undoes it when the switch is turned off.
+  the owner's own devices only (`tailscale serve`, never Funnel, never `--bg`). That runs only as long as the app does: a crash or a kill ends it too,
+  so nothing is passed to the port while the app is not holding it.
 - **Who gets in** (`electron/main/phone.ts`). A request must carry the Mac's own Tailscale name and the owner's Tailscale login; a POST must also
   come from the page itself. The phone is paired once with an eight-digit code (five minutes, five tries) and then holds a cookie of which
   the Mac keeps only a hash. Pairing another phone, or Forget, ends the first.

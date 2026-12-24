@@ -1,4 +1,4 @@
-import type { ReactNode } from "react"
+import { type ReactNode, createContext, useContext } from "react"
 import { Glyph } from "@/components/desk/Glyph"
 import { GuruFace } from "@/components/desk/Faces"
 import type { Route } from "@/features/shell/route"
@@ -21,14 +21,21 @@ export function Choices({ label, value, options, onChange, className, disabled }
   )
 }
 
+/** The Mac does not answer, so every figure on the phone is from before. */
+export const Away = createContext(false)
+
 /** The top of a page opened over a tab: back, what it is, and at most one thing to do. */
 export function Head({ tab, title, action }: { tab: Route; title: ReactNode; action?: ReactNode }) {
+  const away = useContext(Away)
   return (
     <header className={styles.head}>
       <button type="button" className={styles.round} aria-label="Back" onClick={() => goBack(tab)}>
         <Glyph name="left" size={20} />
       </button>
-      <h1>{title}</h1>
+      <h1>
+        {title}
+        {away && <small role="status">Mac not reachable</small>}
+      </h1>
       <span className={styles.action}>{action}</span>
     </header>
   )

@@ -9,7 +9,7 @@ import desk from "@/components/desk/desk.module.css"
 import { onPhone } from "@/lib/from-main"
 import { dateTime, signedMoney } from "@/lib/format"
 import { decMul, decText, parseDec } from "./decimal"
-import { reviewLabel, saleChoices, saleOutcome, saleSentence, sharesLine } from "./lot-sale"
+import { movedLine, reviewLabel, saleChoices, saleOutcome, saleSentence, sharesLine } from "./lot-sale"
 import { usd } from "@/lib/quantity"
 import { reasonText, refusalLine } from "@/lib/reasons"
 import styles from "./sheet.module.css"
@@ -59,10 +59,11 @@ export function LotSaleSheet({ target, onClose }: { target: LotSaleTarget; onClo
     const result = await window.copytrading.read.previewLotSale({
       preview: { preview_id: `lot-sale-preview-${crypto.randomUUID()}`, account_id: accountId, lot_id: lot.lot_id, qty: decText(shares) },
     })
-    if (result.ok) setPhase({ name: "reviewing", preview: result.value })
+    const moved = result.ok ? movedLine(lot.remaining_qty, result.value.lot_remaining_qty) : null
+    if (result.ok && !moved) setPhase({ name: "reviewing", preview: result.value })
     else {
       setPhase({ name: "choosing" })
-      setProblem(`${accountId}: ${refusalLine(result.error)}`)
+      setProblem(result.ok ? moved : `${accountId}: ${refusalLine(result.error)}`)
     }
   }
 
@@ -77,7 +78,7 @@ export function LotSaleSheet({ target, onClose }: { target: LotSaleTarget; onClo
       setPhase({ name: "reviewing", preview })
       // The owner said no in the dialog: nothing to say. Anything else may have gone out, so say to check first.
       const said = refusalLine(result.error)
-      if (!result.cancelled) setProblem(said === result.error ? `${said} Your sale may not have been sent; check Accounts before trying again.` : said)
+      if (!result.cancelled) setProblem(said === result.error ? `${said} Your sale may have gone out. Pressing Sell again sends the same sale, never a second one.` : said)
     }
   }
 

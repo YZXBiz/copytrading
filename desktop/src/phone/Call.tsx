@@ -36,9 +36,10 @@ function Price({ row, symbol }: { row: CallRow; symbol: string }) {
   )
 }
 
-function Answer({ row, call, go, onReview }: { row: CallRow; call: WaitingCall; go: (id: number | null) => void; onReview: () => void }) {
+function Answer({ row, call, go, onReview, onBusy }: { row: CallRow; call: WaitingCall; go: (id: number | null) => void; onReview: () => void; onBusy: (busy: boolean) => void }) {
   const answer = useAnswer(row, call, go)
   const { draft, busy, parts } = answer
+  useEffect(() => onBusy(busy), [busy, onBusy])
   return (
     <div className={styles.answer} role="group" aria-label="Answer this call">
       <p>
@@ -60,6 +61,8 @@ function Answer({ row, call, go, onReview }: { row: CallRow; call: WaitingCall; 
 export function Call({ id, tab }: { id: number; tab: Route }) {
   const { rows, selected, select, waiting, accounts, nameOf, now, changed } = useCalls()
   const [review, setReview] = useState<CallRow | null>(null)
+  // An order on its way cannot be skipped any more.
+  const [busy, setBusy] = useState(false)
   // Reads back to an older post when the ones on hand do not reach it.
   useEffect(() => select(id), [id, select])
   // In its place, not on top: Back goes to where the first call was opened from.
@@ -77,7 +80,7 @@ export function Call({ id, tab }: { id: number; tab: Route }) {
   const replies = repliesTo(row.post, now, row.state === "skipped")
   return (
     <>
-      <Head tab={tab} title={place >= 0 && waiting.length > 1 ? `${place + 1} of ${waiting.length}` : "Call"} action={row.call && <button type="button" className={styles.pill} onClick={() => skip(row)}>Skip</button>} />
+      <Head tab={tab} title={place >= 0 && waiting.length > 1 ? `${place + 1} of ${waiting.length}` : "Call"} action={row.call && <button type="button" className={styles.pill} disabled={busy} onClick={() => skip(row)}>Skip</button>} />
       <article className={styles.scroll}>
         <div className={styles.told}>
           <Said guru={nameOf(row.guruId)} at={row.post.source_at} today={today} />
@@ -101,7 +104,7 @@ export function Call({ id, tab }: { id: number; tab: Route }) {
           {row.state !== "talk" && <PostSteps post={row.post} />}
         </div>
       </article>
-      {row.call && <Answer key={`${row.id} ${row.title}`} row={row} call={row.call} go={go} onReview={() => setReview(row)} />}
+      {row.call && <Answer key={`${row.id} ${row.title}`} row={row} call={row.call} go={go} onReview={() => setReview(row)} onBusy={setBusy} />}
       {review && (
         <ManualReviewSheet
           source={review.post}

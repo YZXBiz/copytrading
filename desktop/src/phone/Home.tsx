@@ -1,5 +1,6 @@
 import { useState } from "react"
 import type { AccountOverview } from "../../shared/contract"
+import { useToastStack } from "@/components/arc/toast-stack/toast-stack"
 import { Glyph } from "@/components/desk/Glyph"
 import { Nothing } from "@/components/desk/Nothing"
 import { ControlNotes, useAccountControl } from "@/features/account/AccountControl"
@@ -41,6 +42,11 @@ export function Money({ value }: { value: number }) {
 /** Which account the page shows, chosen with the phone's own menu, and whether copying is on: pressing that pauses or starts all of it, after the Mac asked. */
 function Top({ account, desk }: { account: AccountOverview; desk: Desk }) {
   const { on, off, pending, press } = useCopyingSwitch(desk.copying)
+  const { toast } = useToastStack()
+  const change = async () => {
+    const result = await press()
+    if (!result.ok && !result.cancelled) toast({ type: "error", title: on ? "Copying did not pause" : "Copying did not start", description: result.error })
+  }
   return (
     <header className={styles.top}>
       <h1>
@@ -59,7 +65,7 @@ function Top({ account, desk }: { account: AccountOverview; desk: Desk }) {
           </>
         )}
       </h1>
-      <button type="button" className={styles.pill} disabled={pending || (!on && !off)} aria-busy={pending} aria-label={`${desk.copying.text}. ${on ? "Pause all copying" : "Start copying"}`} onClick={() => void press()}>
+      <button type="button" className={styles.pill} disabled={pending || (!on && !off)} aria-busy={pending} aria-label={`${desk.copying.text}. ${on ? "Pause all copying" : "Start copying"}`} onClick={() => void change()}>
         {desk.copying.dot}
         {desk.copying.text}
       </button>
@@ -128,7 +134,7 @@ function Account({ account, desk }: { account: AccountOverview; desk: Desk }) {
         <div className={styles.hero}>
           {balance.figure === null ? <p>No balance yet</p> : <Money value={balance.figure} />}
           <p>
-            {balance.moved && <b data-tone={balance.direction}>{balance.moved}</b>} {balance.over}
+            {balance.moved && <b data-tone={balance.direction}>{balance.moved}</b>} {desk.copying.away && balance.asOf ? `${balance.over}, as of ${balance.asOf}` : balance.over}
           </p>
         </div>
         {balance.history.status === "error" ? (

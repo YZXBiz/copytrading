@@ -9,8 +9,8 @@ export const AWAY = "Your Mac did not answer. Check that it is awake and that Ta
 type Answer = { result: Result<unknown> } | { confirm: { id: string; text: string } }
 
 /** Sends one request to the Mac. A phone that is not paired, or no longer is, starts again at the code. */
-async function post<T>(path: string, body: unknown): Promise<T> {
-  const response = await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })
+async function post<T>(path: string, body: unknown, signal?: AbortSignal): Promise<T> {
+  const response = await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal })
   if (response.status === 401) window.location.reload()
   if (!response.ok) throw new Error(AWAY)
   return (await response.json()) as T
@@ -18,7 +18,8 @@ async function post<T>(path: string, body: unknown): Promise<T> {
 
 const away = (): Result<never> => ({ ok: false, error: AWAY })
 
-const read = (name: string, params?: unknown) => post<Result<unknown>>("/api/read", { name, params }).catch(away)
+// A sleeping Mac does not refuse, it says nothing: then the last figures are marked as old after this long. An action waits for its answer.
+const read = (name: string, params?: unknown) => post<Result<unknown>>("/api/read", { name, params }, AbortSignal.timeout(15_000)).catch(away)
 
 /** The Mac may ask the owner first, in its own words; the answer goes back under the question's id. */
 async function act(name: string, params?: unknown): Promise<Result<unknown>> {

@@ -282,11 +282,11 @@ async function preview(ctx: Ctx, operation: string, params: Params): Promise<unk
 
 /** Runs `handler` only after the owner says yes to what `describe` says it will do. */
 const confirmed =
-  (describe: Describe, handler: Handler, onCancel?: (ctx: Ctx) => void): Handler =>
+  (describe: Describe, handler: Handler, onCancel?: (ctx: Ctx, params: Params) => void): Handler =>
   async (params, ctx) => {
     const { text, send } = await describe(params, ctx)
     if (!(await ctx.confirm(text))) {
-      onCancel?.(ctx)
+      onCancel?.(ctx, params)
       throw new Cancelled()
     }
     return handler(send ?? params, ctx)
@@ -551,7 +551,8 @@ const ACT_HANDLERS: Record<ActName, Handler> = {
       return value("trading")(await ctx.engine.request("get_trading_status"))
     },
     // Declined in the dialog: the setup saved for this start is not kept, and neither are the keys typed for it.
-    discardUnstarted,
+    // Starting the setup already saved (`keep`) saved nothing, so there is nothing to drop: keys being typed in Connections stay.
+    (ctx, p) => void (p.keep || discardUnstarted(ctx)),
   ),
   applyChanges: confirmed(
     async (p, ctx) => {
@@ -573,7 +574,7 @@ const ACT_HANDLERS: Record<ActName, Handler> = {
     if (!saved) throw new Refusal("There is no saved setup to start. Set one up in Connections.")
     const { activation_token, report } = (await ACT_HANDLERS.validateTrading({ configuration: saved.configuration }, ctx)) as TradingValidation
     if (!report.activatable || !activation_token) throw new Refusal("The setup check did not pass. Connections shows what to fix.")
-    return ACT_HANDLERS.startTrading({ activation_id: randomUUID(), validation_token: activation_token }, ctx)
+    return ACT_HANDLERS.startTrading({ activation_id: randomUUID(), validation_token: activation_token, keep: true }, ctx)
   },
   controlAccount: confirmed(
     (p) => ({ text: controlText(p.command as never) }),

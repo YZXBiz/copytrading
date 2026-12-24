@@ -64,6 +64,8 @@ export interface CopyingStatus {
   title?: string
   status: TradingStatus | null
   reload: () => void
+  /** The last reading failed: what is on screen is from before. */
+  away: boolean
 }
 
 /** What the window's one status says (the engine starting or stopped, with why, else whether copying is on), and the reading behind it. */
@@ -111,7 +113,7 @@ export function useCopyingStatus(engine: EngineState, accounts: AccountOverview[
   // The dot pulses twice when copying starts or the window comes to the front, then stays still.
   const live = focused && engine.state === "running" && read !== null && !("error" in read) && read.status.state === "running"
   const status = engine.state === "running" && read !== null && !("error" in read) ? read.status : null
-  return { dot: <span className={styles.dot} data-tone={tone} data-live={live || undefined} aria-hidden="true" />, text, note, title, status, reload }
+  return { dot: <span className={styles.dot} data-tone={tone} data-live={live || undefined} aria-hidden="true" />, text, note, title, status, away: read !== null && "error" in read, reload }
 }
 
 /** The one press that changes it: running, it pauses every account; paused, it starts copying. Main asks first either way. */

@@ -288,7 +288,7 @@ async function startServices(): Promise<Api> {
     const wasCopying = memory.wasOn
     void startRuntime()
       .then(() => agents?.start())
-      .then(() => phone?.start())
+      .then(() => void phone?.start()) // not waited for: Tailscale may be slow, and copying does not need it
       .then(() => resumeAtLaunch(wasCopying))
       .then(() => monitor?.start())
       .catch((error: unknown) => engine.fail(error instanceof Error ? error.message : String(error)))
