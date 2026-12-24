@@ -73,7 +73,8 @@ export function CallLines({ rows, account, list }: { rows: CallRow[]; account: s
   const mixed = account === null && new Set(rows.flatMap((r) => r.accounts)).size > 1
   const groups = useMemo(() => groupCalls(rows, now, zone), [rows, now, zone])
   useGlide(box, groups.map((g) => `${g.key}:${shut.has(g.key)}:${g.rows.map((r) => r.id).join()}`).join("|"), list)
-  const kinds = useMemo(() => accounts.map((a) => a.environment), [accounts])
+  // A page about one account says at its top whether that money is real.
+  const kinds = useMemo(() => accounts.filter((a) => account === null || a.account_id === account).map((a) => a.environment), [accounts, account])
 
   return (
     <div ref={box}>

@@ -39,12 +39,15 @@ export function useWalk() {
 
 /** Every call, newest first by day with the ones that wait on top; the tabs narrow them, and an account's page can narrow them to its own. */
 export function CallsScreen() {
-  const { posts, rows, waiting, tab, setTab, only, setOnly } = useCalls()
+  const { posts, rows, waiting, tab, setTab, only, setOnly, accounts } = useCalls()
   useWalk()
   const mine = useMemo(() => (rows ?? []).filter((r) => only === null || r.accounts.includes(only)), [rows, only])
   const states = CALL_TABS.find((t) => t.value === tab)!.states
   const shown = useMemo(() => (states ? mine.filter((r) => states.includes(r.state)) : mine), [mine, states])
   const list = `${tab}:${only}`
+  // Whose calls, and whether their money is real: the day totals under it leave that to this.
+  const kind = accounts.find((a) => a.account_id === only)?.environment
+  const money = kind === "live" ? "Live" : kind === "paper" ? "Paper" : null
   const box = useRef<HTMLDivElement>(null)
   // In braces: scrollTo returns a promise, which React would take for a cleanup.
   useEffect(() => {
@@ -67,8 +70,9 @@ export function CallsScreen() {
         />
         <span className={desk.space} />
         {only !== null && (
-          <button type="button" className={`${desk.raised} ${styles.only}`} aria-label={`Only ${only}. Show every account`} title={only} onClick={() => setOnly(null)}>
+          <button type="button" className={`${desk.raised} ${styles.only}`} aria-label={`Only ${only}${money ? `, ${money}` : ""}. Show every account`} title={only} onClick={() => setOnly(null)}>
             <span>{only}</span>
+            {money && <small>{money}</small>}
             <Glyph name="close" size={12} />
           </button>
         )}
