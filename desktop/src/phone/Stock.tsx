@@ -49,7 +49,7 @@ function Page({ symbol, account, tab, desk }: { symbol: string; account: Account
         <div className={styles.hero}>
           {at === null ? <p>No price</p> : <Money value={at} />}
           <p>
-            {moved !== null && first && <b data-tone={toneOf(moved)}>{`${signedMoney(moved)} (${percent(Math.abs(moved / first), 2)})`}</b>} {point === null ? NAMES[range] : `by ${candles.slice(-shown)[point]?.label}`}
+            {moved !== null && first && <b data-tone={toneOf(moved)}>{`${signedMoney(moved)} (${percent(Math.abs(moved / first), 2)})`}</b>} {point !== null && candles.slice(-shown)[point]?.label}
           </p>
         </div>
         {bars.status === "error" ? (

@@ -16,6 +16,7 @@ export function HistoryLine({
   label,
   says,
   base,
+  direction,
   glide,
   onGlided,
   endDot = true,
@@ -33,6 +34,8 @@ export function HistoryLine({
   says: (index: number) => string
   /** A value drawn as a dashed line across the plot, such as break-even. */
   base?: number
+  /** Which way it went, for its color; ink when it went nowhere. */
+  direction?: "up" | "down"
   /** The line moves to its new points instead of jumping: only when the owner chose another range. */
   glide?: boolean
   onGlided?: () => void
@@ -56,12 +59,12 @@ export function HistoryLine({
   const at = point ?? last
 
   return (
-    <div className={styles.chart}>
+    <div className={styles.chart} data-direction={direction}>
       <div className={styles.plot} onPointerLeave={() => onPoint(null)}>
         <svg viewBox={`0 0 ${SIZE} ${SIZE}`} preserveAspectRatio="none" aria-hidden="true">
           <linearGradient id={fill} x2="0" y2="1">
-            <stop stopColor="var(--ink)" stopOpacity=".12" />
-            <stop offset=".95" stopColor="var(--ink)" stopOpacity="0" />
+            <stop stopColor="var(--tone)" stopOpacity=".16" />
+            <stop offset=".95" stopColor="var(--tone)" stopOpacity="0" />
           </linearGradient>
           {axis.ticks.map((value) => (
             <line key={value} className={styles.chartGuide} x1="0" x2={SIZE} y1={y(value)} y2={y(value)} vectorEffect="non-scaling-stroke" />
@@ -71,8 +74,8 @@ export function HistoryLine({
           <motion.polyline
             points={points}
             fill="none"
-            stroke="var(--ink)"
-            strokeWidth="1.8"
+            stroke="var(--tone)"
+            strokeWidth="2"
             vectorEffect="non-scaling-stroke"
             strokeLinejoin="round"
             strokeLinecap="round"

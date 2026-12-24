@@ -34,7 +34,7 @@ export function GuruMade({ performance, now }: { performance: Loaded<GuruPerform
           <div className={page.figure} aria-live="polite">
             {made === null ? <span className={page.muted}>{performance.status === "error" ? "No figure yet" : " "}</span> : <span className={page.moved} data-direction={direction(scrubbed?.value ?? made)}>{signedMoney(scrubbed?.value ?? made)}</span>}
           </div>
-          <div className={page.changeLine}>{scrubbed ? `by ${day(scrubbed.day)}` : first ? `from sales since ${day(first.day)}` : data ? "Nothing sold yet" : ""}</div>
+          <div className={page.changeLine}>{scrubbed ? day(scrubbed.day) : data && !first ? "Nothing sold yet" : ""}</div>
         </div>
         {(data?.series.length ?? 0) > 1 && (
           <SegmentedControl
@@ -55,7 +55,7 @@ export function GuruMade({ performance, now }: { performance: Loaded<GuruPerform
           <RegionNote title="What their calls made did not load" message={performance.error} onRetry={performance.retry} />
         </div>
       )}
-      {values.length > 1 && <HistoryLine values={values} date={(i) => day(rows[i]!.day)} point={point} onPoint={setPoint} label="What sales made, by day" says={(i) => `${signedMoney(values[i]!)}, ${day(rows[i]!.day)}`} base={0} />}
+      {values.length > 1 && <HistoryLine values={values} date={(i) => day(rows[i]!.day)} point={point} onPoint={setPoint} label="What sales made, by day" direction={direction(made ?? 0)} says={(i) => `${signedMoney(values[i]!)}, ${day(rows[i]!.day)}`} base={0} />}
       {data && first && values.length < 2 && <p className={page.facts}>No sales in this range.</p>}
     </section>
   )

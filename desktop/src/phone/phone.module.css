@@ -44,6 +44,7 @@
 .hero b { font-weight: 500; }
 .money { font-size: 54px; font-weight: 600; line-height: 60px; letter-spacing: -2.2px; font-variant-numeric: tabular-nums; }
 .money span { color: var(--ink-3); }
+.money[data-tone] span { color: inherit; opacity: .72; }
 .line { height: 168px; padding-right: 22px; color: var(--ink); touch-action: pan-y; }
 .line[data-tone="up"] { color: var(--up); }
 .line[data-tone="down"] { color: var(--down); }
@@ -99,11 +100,21 @@
 .facts dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
 .notes { display: grid; gap: 12px; padding: 12px var(--edge) 0; }
 .notes:empty { display: none; }
+.foot { padding-top: 16px; }
 .foot > button { width: calc(100% - 2 * var(--edge)) !important; margin: 16px var(--edge) 0; }
-.app .foot dl { display: block; margin: 0; padding: 0 var(--edge); }
-.app .foot dl > div { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; }
-.app .foot :is(dt, dd) { margin: 0; color: var(--ink-2); font-size: 16px; line-height: 22px; }
-.app .foot dd b { color: var(--ink); }
+/* Figures as tiles, two to a row. */
+.app .foot dl { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; padding: 8px 16px 0; }
+.app .foot dl > div { border-radius: 20px; padding: 14px 16px 16px; background: var(--plate); box-shadow: 0 1px 2px rgb(0 0 0 / .04); }
+.app .foot :is(dt, dd) { color: var(--ink-2); font-size: 14px; line-height: 20px; }
+.app .foot dd b { display: block; font-size: 20px; font-weight: 600; letter-spacing: -.4px; line-height: 26px; }
+.app .foot dl > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.cards { display: grid; gap: 12px; padding: 8px 16px 0; }
+.app .cards > a { border-radius: 26px; box-shadow: var(--soft); }
+.app .cards small { color: var(--ink-2); font-size: 14px; line-height: 19px; }
+.app .cards b { font-size: 17px; }
+.app .cards > a > :nth-child(2) b { font-size: 32px; line-height: 38px; letter-spacing: -1px; }
+.swipe .side { min-width: 84px; }
+.swipe svg { flex: none; width: 60px; margin: 0 14px; }
 /* What just happened lands above the tabs. */
 :global(html):has(.app) :global([aria-label^="Fills"]) { bottom: calc(max(env(safe-area-inset-bottom), 20px) + 76px); }
 .alone { flex: 1; display: grid; place-content: center; padding: 24px; color: var(--ink-2); text-align: center; }

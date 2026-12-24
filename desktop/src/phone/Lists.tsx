@@ -1,22 +1,24 @@
 import { useMemo, useState } from "react"
-import type { GuruPerformance } from "../../shared/contract"
-import { GuruFace } from "@/components/desk/Faces"
 import { Nothing } from "@/components/desk/Nothing"
 import { heldPositions } from "@/features/account/model"
 import { RegionNote } from "@/features/account/RegionNote"
 import { CALL_TABS, type CallTab, groupCalls } from "@/features/activity/call-rows"
 import { useCalls } from "@/features/activity/calls-store"
 import { OlderCalls } from "@/features/activity/OlderCalls"
-import type { Guru } from "@/features/gurus/model"
-import { useGuruPerformances } from "@/features/gurus/use-gurus"
-import { type Route, href } from "@/features/shell/route"
+import { dayWindow } from "@/features/activity/time"
+import { GuruCard } from "@/features/gurus/GuruCard"
+import { GuruFacts } from "@/features/gurus/GuruFacts"
+import { type Guru, trendRows } from "@/features/gurus/model"
+import { manyAccounts, useGuruRows } from "@/features/gurus/use-gurus"
+import type { Route } from "@/features/shell/route"
 import type { Desk } from "@/features/shell/use-desk"
 import { stockHref } from "@/features/stock/stock-link"
 import { SymbolMark } from "@/features/stock/TickerLink"
-import { money, signedMoney } from "@/lib/format"
+import { readClock } from "@/lib/clock"
+import { money, monthDay } from "@/lib/format"
 import { getTimeZone } from "@/lib/time-zone"
 import { useResult } from "@/lib/use-result"
-import { toneOf } from "./Line"
+import { Line, toneOf } from "./Line"
 import { Money } from "./Home"
 import { CallItem, Choices, Head } from "./parts"
 import styles from "./phone.module.css"
@@ -44,62 +46,61 @@ export function Calls() {
   )
 }
 
-/** The gurus you copy, and what sales on their calls made. */
-export function Gurus() {
+/** The gurus you copy, each with what sales on their calls made. */
+export function Gurus({ desk }: { desk: Desk }) {
   const { gurus } = useCalls()
-  const performances = useGuruPerformances(gurus)
+  const { rows, failed } = useGuruRows(gurus, desk.all, new Set(desk.config?.accounts.map((a) => a.id)))
   return (
     <div className={styles.scroll}>
       <h1 className={styles.large}>Gurus</h1>
-      {performances.status === "error" && <div className={styles.notes}><RegionNote title="What their calls made did not load" message={performances.error} onRetry={performances.retry} /></div>}
+      {failed && <div className={styles.notes}><RegionNote title={failed.title} message={failed.error} onRetry={failed.retry} /></div>}
       {gurus.length === 0 && <Nothing title="No gurus yet" description="Add one on your Mac, in Connections." />}
-      {gurus.map((guru) => {
-        const read = performances.status === "ready" ? performances.data[guru.id] : undefined
-        const made = read?.ok ? read.value : null
-        return (
-          <a key={guru.id} className={styles.row} href={href("gurus", guru.id)}>
-            <GuruFace name={guru.name} size={40} />
-            <span className={styles.main}><b>{guru.name}</b><small>{guru.accounts.length > 0 ? `Into ${guru.accounts.map((a) => a.id).join(", ")}` : "Not copied"}</small></span>
-            <span className={styles.side}>
-              {made && made.closed_trades > 0 && <b data-tone={toneOf(Number(made.realized_usd))}>{signedMoney(made.realized_usd)}</b>}
-              <small>{made ? (made.closed_trades > 0 ? `${made.winning_trades} of ${made.closed_trades} won` : "No sales yet") : read && !read.ok ? "Not loaded" : ""}</small>
-            </span>
-          </a>
-        )
-      })}
+      <div className={styles.cards}>{rows.map((row) => <GuruCard key={row.guru.id} row={row} where={manyAccounts(gurus)} />)}</div>
     </div>
   )
 }
 
-/** One guru: what sales on their calls made in the account they are copied into, then their calls. */
-export function GuruPage({ guru, tab }: { guru: Guru; tab: Route }) {
-  const { rows } = useCalls()
+/** One guru: what sales on their calls made in the account they are copied into and how it got there, then their calls. */
+export function GuruPage({ guru, tab, desk }: { guru: Guru; tab: Route; desk: Desk }) {
+  const { rows: calls } = useCalls()
+  const { rows, failed } = useGuruRows([guru], desk.all, new Set(desk.config?.accounts.map((a) => a.id)))
+  const [point, setPoint] = useState<number | null>(null)
+  const { performance, held, failed: unread } = rows[0]!
+  const window_ = dayWindow(readClock())
+  const day = useResult(() => window.copytrading.read.getGuruDayStats(window_), `day:${window_.day_start}`, 30_000)
+  const posts = day.status === "ready" ? (day.data.gurus.find((s) => s.guru_id === guru.id)?.posts ?? 0) : null
   const account = guru.accounts[0]
-  const performance = useResult<GuruPerformance | null>(async () => (account ? window.copytrading.read.getGuruPerformance({ account_id: account.id, guru_id: guru.id }) : { ok: true as const, value: null }), `performance:${guru.id}:${account?.id}`, 60_000)
-  const made = performance.status === "ready" ? performance.data : null
+  const days = performance ? trendRows(performance.series, null, readClock()) : []
+  const at = point === null ? undefined : days[point]
+  const sold = performance !== null && performance.closed_trades > 0
+  const figure = at?.value ?? (sold ? Number(performance.realized_usd) : (held?.gain ?? null))
+  const theirs = calls?.filter((r) => r.guruId === guru.id)
   return (
     <>
       <Head tab={tab} title={guru.name} />
       <div className={styles.scroll}>
         <div className={styles.hero}>
-          {made && made.closed_trades > 0 && <Money value={Number(made.realized_usd)} />}
-          <p>{performance.status === "error" ? performance.error : !account ? "Not copied into an account" : made && (made.closed_trades > 0 ? `from ${made.closed_trades} sales in ${account.id}, ${made.winning_trades} won` : `No sales yet in ${account.id}`)}</p>
+          {performance && figure !== null && <Money value={figure} made />}
+          <p>{unread ?? (!account ? "Not copied into an account" : !performance ? "" : at ? monthDay(`${at.day}T12:00:00Z`) : sold ? "" : held ? "Nothing sold yet" : "Nothing bought yet")}</p>
         </div>
+        {failed && <div className={styles.notes}><RegionNote title={failed.title} message={failed.error} onRetry={failed.retry} /></div>}
+        {days.length > 1 && <Line values={days.map((d) => d.value)} tone={toneOf(Number(performance!.realized_usd))} label="What sales made, by day" base={0} baseColor="var(--ink-3)" point={point} onPoint={setPoint} />}
+        {account && <div className={styles.foot}><GuruFacts stats={{ postsToday: posts, tradedToday: null, waiting: 0 }} performance={performance} holdings={held} accountId={account.id} /></div>}
         <h2 className={styles.title}>Calls</h2>
-        {rows?.filter((r) => r.guruId === guru.id).map((row) => <CallItem key={row.id} row={row} />)}
+        {theirs?.map((row) => <CallItem key={row.id} row={row} />)}
         <OlderCalls />
       </div>
     </>
   )
 }
 
-/** Finds a stock you hold or a call, by ticker, by what came of it, or by the guru's words. */
+/** Finds a stock you hold or a call, by ticker, by what came of it, or by the guru's words. Before anything is typed, the latest calls. */
 export function Search({ desk }: { desk: Desk }) {
   const { rows } = useCalls()
   const [text, setText] = useState("")
   const asked = text.trim().toLowerCase()
   const held = desk.live.flatMap((a) => heldPositions(a).map((p) => ({ account: a.account_id, symbol: p.symbol, worth: Number(p.market_value ?? 0) }))).filter((h) => h.symbol.toLowerCase().includes(asked))
-  const calls = asked ? (rows ?? []).filter((r) => `${r.symbol ?? ""} ${r.title} ${r.said}`.toLowerCase().includes(asked)).slice(0, 40) : []
+  const calls = (rows ?? []).filter((r) => (asked ? `${r.symbol ?? ""} ${r.title} ${r.said}`.toLowerCase().includes(asked) : r.symbol !== null)).slice(0, asked ? 40 : 6)
   return (
     <div className={styles.scroll}>
       <h1 className="sr-only">Search</h1>

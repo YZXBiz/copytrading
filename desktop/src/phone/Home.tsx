@@ -9,6 +9,8 @@ import { Figures } from "@/features/account/Figures"
 import { sellable } from "@/features/account/Holdings"
 import { sortHoldings } from "@/features/account/holdings-sort"
 import { heldPositions } from "@/features/account/model"
+import { PositionSparkline } from "@/features/account/PositionSparkline"
+import { useBars } from "@/features/account/use-bars"
 import { RegionNote } from "@/features/account/RegionNote"
 import { RANGES } from "@/features/account/balance-panel/data"
 import { useBalance } from "@/features/account/balance-panel/use-balance"
@@ -30,11 +32,11 @@ import { Choices, Said } from "./parts"
 import { SellSheet, type SellTarget } from "./SellSheet"
 import styles from "./phone.module.css"
 
-/** "$2,700" large and ".08" quieter behind it. */
-export function Money({ value }: { value: number }) {
-  const [whole, cents] = money(value).split(".")
+/** "$2,700" large and ".08" quieter behind it. What was `made` carries its sign and color. */
+export function Money({ value, made }: { value: number; made?: boolean }) {
+  const [whole, cents] = (made ? signedMoney : money)(value).split(".")
   return (
-    <div className={styles.money}>
+    <div className={styles.money} data-tone={made ? toneOf(value) : undefined}>
       {whole}
       <span>.{cents}</span>
     </div>
@@ -117,7 +119,9 @@ function Account({ account, desk }: { account: AccountOverview; desk: Desk }) {
   }
   const control = useAccountControl(account, status, changed)
   const held = sortHoldings(heldPositions(account), "value")
-  const prices = useLivePrices(id, held.map((p) => p.symbol))
+  const symbols = held.map((p) => p.symbol)
+  const prices = useLivePrices(id, symbols)
+  const bars = useBars(id, symbols)
   const press = (
     <button
       type="button"
@@ -137,7 +141,7 @@ function Account({ account, desk }: { account: AccountOverview; desk: Desk }) {
         <div className={styles.hero}>
           {balance.figure === null ? <p>No balance yet</p> : <Money value={balance.figure} />}
           <p>
-            {balance.moved && <b data-tone={balance.direction}>{balance.moved}</b>} {desk.copying.away && balance.asOf ? `${balance.over}, as of ${balance.asOf}` : balance.over}
+            {balance.moved && <b data-tone={balance.direction}>{balance.moved}</b>} {desk.copying.away && balance.asOf ? `as of ${balance.asOf}` : balance.when}
           </p>
         </div>
         {balance.history.status === "error" ? (
@@ -172,6 +176,7 @@ function Account({ account, desk }: { account: AccountOverview; desk: Desk }) {
                     <small>{`${count(Number(position.owned_qty))} ${isCoin(position.symbol) ? "coins" : "shares"}`}</small>
                   </span>
                 </span>
+                <PositionSparkline bars={bars[position.symbol]} />
                 <span className={styles.side}>
                   <b>{row.value === null ? "No price" : money(row.value)}</b>
                   {row.gain !== null && <small data-tone={toneOf(row.gain)}>{signedMoney(row.gain)}</small>}
@@ -195,7 +200,6 @@ function Account({ account, desk }: { account: AccountOverview; desk: Desk }) {
         })}
       </section>
       <section className={styles.foot} aria-label="Cash and limits">
-        <h2 className={styles.title}>Cash and limits</h2>
         <Figures account={account} limits={limits.status === "ready" ? limits.data : null} />
         {control.copying && press}
       </section>

@@ -24,12 +24,14 @@
 [data-direction="down"] > .moved, .moved[data-direction="down"] { color: var(--down); }
 
 /* The line */
-.chart { position: relative; height: clamp(200px, 100vh - 500px, 400px); margin-top: 12px; }
+.chart { --tone: var(--ink); position: relative; height: clamp(200px, 100vh - 500px, 400px); margin-top: 12px; }
 .chartSlot { min-height: 200px; margin: 20px; }
 .plot { position: absolute; inset: 0 76px 28px 0; }
 .plot svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.chart[data-direction="up"] { --tone: var(--up); }
+.chart[data-direction="down"] { --tone: var(--down); }
 .chartGuide { stroke: var(--hairline); stroke-width: 1; }
-.chartDot { position: absolute; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 5px color-mix(in srgb, var(--ink) 14%, transparent); pointer-events: none; }
+.chartDot { position: absolute; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: var(--tone); box-shadow: 0 0 0 5px color-mix(in srgb, var(--tone) 16%, transparent); pointer-events: none; }
 .chartScrubber { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: crosshair; }
 .chartValues, .chartDates { position: absolute; color: var(--ink-3); font-size: 12px; line-height: 16px; pointer-events: none; }
 .chartValues { inset: 0 16px 28px auto; width: 60px; }
@@ -51,11 +53,12 @@
 .pin[data-edge="end"] .pinTip { right: 0; left: auto; transform: scale(.834); transform-origin: 100% 100%; }
 .pin:hover .pinTip, .pin:focus-visible .pinTip { opacity: 1; visibility: visible; }
 
-/* What it is made of, on one line */
-.facts { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 0; padding: 12px 20px 4px; color: var(--ink-3); }
-.facts div { display: flex; gap: 8px; white-space: nowrap; }
-.facts dd { margin: 0; color: var(--ink-3); }
-.facts b { color: var(--ink); font-weight: 500; }
+/* What it is made of */
+.facts { display: flex; flex-wrap: wrap; gap: 16px 32px; margin: 0; padding: 20px 20px 12px; color: var(--ink-3); }
+.facts div { flex: 1 1 auto; }
+.facts dt { font-size: 12px; line-height: 16px; }
+.facts dd { margin: 0; color: var(--ink-3); white-space: nowrap; }
+.facts b { color: var(--ink); font-size: 16px; font-weight: 600; line-height: 24px; font-variant-numeric: tabular-nums; }
 .facts [data-over] b { color: var(--down); }
 
 /* Rows under a band. Pressing one opens it; what it can do shows on the row in hand. */

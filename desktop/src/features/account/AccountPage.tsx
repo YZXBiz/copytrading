@@ -2,6 +2,7 @@ import { useState } from "react"
 import type { AccountOverview, Position } from "../../../shared/contract"
 import desk from "@/components/desk/desk.module.css"
 import { useCalls } from "@/features/activity/calls-store"
+import { LatestCalls } from "@/features/activity/LatestCalls"
 import { useResult } from "@/lib/use-result"
 import styles from "./account.module.css"
 import { AccountHeader } from "./AccountHeader"
@@ -71,6 +72,7 @@ export function AccountPage({ account, accounts }: { account: AccountOverview; a
         <BalanceHero account={account} version={version} onRefresh={changed} />
         <Figures account={account} limits={set} />
         <Holdings account={account} onSell={(position, lot) => setSale(saleTarget(position, lot))} />
+        <LatestCalls account={id} />
       </div>
       {sale && (
         <LotSaleSheet

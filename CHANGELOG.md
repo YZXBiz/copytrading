@@ -2,6 +2,17 @@
 
 User-visible changes for each release are recorded here. Every GitHub release's notes come from its section. See [releases](docs/releases.md) for how a release is cut and [validation](docs/validation.md) for what is and is not proven.
 
+## 0.1.0-beta.20 — developer preview
+
+Sell a stock from your iPhone in one sheet, and clearer pages on both.
+
+- **Sell from your iPhone.** Swipe a stock left on Home, or open it, and press Sell. One sheet has a quarter, half, three quarters or all, what it brings, what you made or lost on it, and your Mac's own question word for word. Slide to sell, and the sheet tells you when it is sold.
+- **A dropped connection can't sell twice.** If the answer is lost after you slide, the sheet says so and checks on that same sale. If it is lost before, nothing was sent.
+- **Gurus as cards.** Each guru shows what their sales made and the line of how it got there, on your Mac and your iPhone.
+- **Lines and limits you can read at a glance.** Your balance line is green or red like the figure above it, what you have used of each limit has a small bar, and the stocks on your iPhone show how their price moved.
+- **The latest calls where you are.** An account's page and the Gurus page end with the calls that wait and the latest day's. Search on your iPhone starts with them.
+- **Figures stay on screen while they are read again,** so a page no longer blinks when an order fills.
+
 ## 0.1.0-beta.19 — developer preview
 
 A steadier line between your iPhone and your Mac.
