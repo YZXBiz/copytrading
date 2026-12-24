@@ -60,12 +60,17 @@ describe("reading", () => {
   })
 
   it("drops the name a relay puts before a post, and nothing else", () => {
-    const said = (text: string, guru_id: string | null = "赵哥") => readingText(post({ text, guru_id }))
+    // The engine sends a coded guru id; the name comes from the setup.
+    const said = (text: string, name = "赵哥") => readingText(post({ text, guru_id: "guru-0a1b2c3d" }), name)
     expect(said("赵哥-股票：   139.2出一半")).toBe("139.2出一半")
     expect(said("赵哥-股票：")).toBe("赵哥-股票：")
     expect(said("SOXL-SOXS：139.2出一半")).toBe("SOXL-SOXS：139.2出一半")
     expect(said("赵哥 说: 139.2出一半")).toBe("赵哥 说: 139.2出一半")
-    expect(said("赵哥-股票：139.2出一半", null)).toBe("赵哥-股票：139.2出一半")
+    expect(said("赵哥-股票：139.2出一半", "")).toBe("赵哥-股票：139.2出一半")
+    expect(said("赵哥-加密:SOL 142 进")).toBe("SOL 142 进")
+    expect(said("赵哥：139.2出一半")).toBe("139.2出一半")
+    // A time, a stock or an order after the name is the call itself.
+    for (const kept of ["赵哥11:30出一半", "赵哥-SOXL：139.2出一半", "赵哥-出一半：139.2", "赵哥们：139.2出一半"]) expect(said(kept)).toBe(kept)
   })
 
   it("treats a relay's name label as no words, so a picture post shows its picture", () => {

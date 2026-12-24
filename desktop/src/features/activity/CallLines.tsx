@@ -10,7 +10,6 @@ import { dateTime, money, timeOfDay } from "@/lib/format"
 import { getTimeZone } from "@/lib/time-zone"
 import { type CallRow, amountOf, groupCalls } from "./call-rows"
 import { daySummary } from "./post-bucket"
-import { useAssistantPanel } from "@/features/assistant/assistant-panel"
 import { useCalls } from "./calls-store"
 import styles from "./calls.module.css"
 
@@ -66,8 +65,7 @@ const Line = memo(function Line({ row, account, accounts, mixed, on, onOpen }: {
 
 /** Calls as lines, the ones that wait first and the rest by day, each group under a band that folds it. A line opens its call in the pane. `list` names what is listed, so a change of tab does not send every line gliding. */
 export function CallLines({ rows, account, list }: { rows: CallRow[]; account: string | null; list: string }) {
-  const { accounts, now, selected, select, pane, setPane } = useCalls()
-  const { setOpen: setAssistant } = useAssistantPanel()
+  const { accounts, now, selected, open, pane } = useCalls()
   const [shut, setShut] = useState<ReadonlySet<string>>(new Set())
   const box = useRef<HTMLDivElement>(null)
   const zone = getTimeZone()
@@ -75,15 +73,6 @@ export function CallLines({ rows, account, list }: { rows: CallRow[]; account: s
   const mixed = account === null && new Set(rows.flatMap((r) => r.accounts)).size > 1
   const groups = useMemo(() => groupCalls(rows, now, zone), [rows, now, zone])
   useGlide(box, groups.map((g) => `${g.key}:${shut.has(g.key)}:${g.rows.map((r) => r.id).join()}`).join("|"), list)
-  // Stable, so a press redraws the two lines it changes and not the whole list.
-  const open = useMemo(
-    () => (id: number) => {
-      select(id)
-      setPane(true)
-      setAssistant(false)
-    },
-    [select, setPane, setAssistant],
-  )
   const kinds = useMemo(() => accounts.map((a) => a.environment), [accounts])
 
   return (

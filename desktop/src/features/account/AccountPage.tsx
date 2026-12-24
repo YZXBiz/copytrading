@@ -20,7 +20,7 @@ import { RegionNote } from "./RegionNote"
 /** The account page: the balance with its trades on the line, what it is made of, and what it holds. Its calls are in the pane beside it. */
 export function AccountPage({ account, accounts }: { account: AccountOverview; accounts: AccountOverview[] }) {
   const id = account.account_id
-  const { rows, waiting, select, setPane, changed: readPosts } = useCalls()
+  const { rows, waiting, open, changed: readPosts } = useCalls()
   const limits = useResult(() => window.copytrading.read.getLimits({ account_id: id }), id, 15_000)
   const status = useResult(() => window.copytrading.read.getStatus(), id, 5000)
   const [sale, setSale] = useState<LotSaleTarget | null>(null)
@@ -40,10 +40,7 @@ export function AccountPage({ account, accounts }: { account: AccountOverview; a
 
   useDeepLink(rows !== null && limits.status !== "loading", (sheet) => {
     if (sheet === "limits") setEditingLimits(true)
-    if (sheet === "review") {
-      select(waiting.find((row) => row.call?.accountIds.includes(id))?.id ?? null)
-      setPane(true)
-    }
+    if (sheet === "review") open(waiting.find((row) => row.call?.accountIds.includes(id))?.id ?? null)
     if (sheet === "sale") {
       const position = heldPositions(account).find((p) => sellable(p).length > 0)
       const lot = position && sellable(position)[0]

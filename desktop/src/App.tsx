@@ -16,13 +16,13 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <ToastStackProvider duration={6000}>
-        <CallsProvider route={route} accounts={all} config={config ?? null} ready={engine.state === "running"} status={copying.status} onChanged={accounts.retry}>
-          <AssistantPanelProvider>
+        <AssistantPanelProvider>
+          <CallsProvider route={route} accounts={all} config={config ?? null} ready={engine.state === "running"} status={copying.status} onChanged={accounts.retry}>
             <AppFrame route={route} accounts={accounts} live={live} old={old} setup={config} selectedAccountId={selectedAccountId} copying={copying}>
               {SCREENS[route.screen].render({ route: route.screen === "accounts" && !route.id ? { ...route, id: selectedAccountId } : route, accounts })}
             </AppFrame>
-          </AssistantPanelProvider>
-        </CallsProvider>
+          </CallsProvider>
+        </AssistantPanelProvider>
         <FillToasts />
       </ToastStackProvider>
     </MotionConfig>

@@ -6,6 +6,8 @@ import type { AccountOverviewPage, GuruPerformance, SetupView, SourceActivityPag
 
 const REAL = "my-long-named-live-account"
 const PAPER = "zhap-account-2"
+/** The engine sends a coded id for each guru; their name is only in the setup. */
+const coded = <T>(value: T): T => JSON.parse(JSON.stringify(value).replaceAll('"guru_id":"赵哥"', '"guru_id":"guru-0a1b2c3d"'))
 const TALK = [
   ["2026-11-03T18:58:00Z", "样本：这个位置我不追，等回踩再看，仓位重的可以先减一点放着，跌破前低再重新算计划"],
   ["2026-11-03T18:51:00Z", "样本：量缩的时候走得慢，容易来回洗，所以分批进，不要一次打满，留一点等更低的位置"],
@@ -40,4 +42,4 @@ const CHANGES: Record<string, (value: never) => unknown> = {
 }
 
 /** One read's answer, changed into this scene's shape. */
-export const asLive = (name: string, value: unknown): unknown => (CHANGES[name] ? CHANGES[name](value as never) : inRealMoney(value))
+export const asLive = (name: string, value: unknown): unknown => coded(CHANGES[name] ? CHANGES[name](value as never) : inRealMoney(value))

@@ -48,7 +48,7 @@ export function suggestions(screen: ScreenId, guru: string | null, isSetUp: bool
   if (!isSetUp) return ["Where do I find a channel ID?", "Which AI model should I choose?", "What is a paper account?", alerts]
   const skipped = "Why was the last post skipped?"
   const record = guru ? `How did ${guru} do this week?` : "How did my gurus do this week?"
-  const account = "What's in my paper account?"
+  const account = "What's in my account?"
   switch (screen) {
     case "gurus":
       return [record, skipped, account, alerts]

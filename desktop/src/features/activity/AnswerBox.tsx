@@ -11,10 +11,10 @@ import styles from "./calls.module.css"
 
 /** Answers a call that waits: why it waits, how much, and one button that says what it does. "Change it" opens the full sheet. */
 export function AnswerBox({ row, call, onReview }: { row: CallRow; call: WaitingCall; onReview: () => void }) {
-  const { select } = useCalls()
-  const answer = useAnswer(row, call, select)
+  const { open } = useCalls()
+  const answer = useAnswer(row, call, open)
   const { draft, off, busy, canSend, problems, parts } = answer
-  const skipCall = useSkip(select)
+  const skipCall = useSkip(open)
   const skip = () => void (busy || skipCall(row))
   const primary = draft ? answer.send : onReview
   useKeys({ c: draft ? () => void answer.send() : onReview, s: skip })

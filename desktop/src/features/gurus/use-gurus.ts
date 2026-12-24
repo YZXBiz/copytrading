@@ -11,19 +11,29 @@ export function useGurus(): { gurus: Guru[]; config: TradingConfiguration | null
   return { gurus: guruDirectory(config), config, setup }
 }
 
+type Performances = Result<Record<string, Result<GuruPerformance | null>>>
+/** The last read, for a minute: the sidebar and the gurus' pages share it, and while the window is hidden it stands. Each read costs the engine a walk through the account's whole ledger. */
+let last: { key: string; at: number; read: Promise<Performances> } | null = null
+
 /** Each guru's performance in the first account they are copied into (the one their page opens on); null for a guru with no account. One failed read fails only that guru. */
 function useGuruPerformances(gurus: Guru[]) {
   const key = gurus.map((g) => `${g.id}:${g.accounts[0]?.id ?? ""}`).join("|")
-  return useResult<Record<string, Result<GuruPerformance | null>>>(
-    async () => {
-      const reads = await Promise.all(
-        gurus.map(async (g): Promise<Result<GuruPerformance | null>> => {
-          const account_id = g.accounts[0]?.id
-          if (!account_id) return { ok: true, value: null }
-          return window.copytrading.read.getGuruPerformance({ account_id, guru_id: g.id }).catch((e: unknown) => ({ ok: false as const, error: e instanceof Error ? e.message : "The request failed." }))
-        }),
-      )
-      return { ok: true, value: Object.fromEntries(gurus.map((g, i) => [g.id, reads[i]!])) }
+  const load = async (): Promise<Performances> => {
+    const reads = await Promise.all(
+      gurus.map(async (g): Promise<Result<GuruPerformance | null>> => {
+        const account_id = g.accounts[0]?.id
+        if (!account_id) return { ok: true, value: null }
+        return window.copytrading.read.getGuruPerformance({ account_id, guru_id: g.id }).catch((e: unknown) => ({ ok: false as const, error: e instanceof Error ? e.message : "The request failed." }))
+      }),
+    )
+    // One that failed is asked again the next time, not remembered.
+    if (reads.some((r) => !r.ok)) last = null
+    return { ok: true, value: Object.fromEntries(gurus.map((g, i) => [g.id, reads[i]!])) }
+  }
+  return useResult(
+    () => {
+      if (last?.key !== key || (!document.hidden && Date.now() - last.at > 55_000)) last = { key, at: Date.now(), read: load() }
+      return last.read
     },
     `performances:${key}`,
     60_000,

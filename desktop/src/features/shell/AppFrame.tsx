@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useEffect, useState } from "react"
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
 import type { AccountOverview, AccountOverviewPage, TradingConfiguration } from "../../../shared/contract"
 import { Glyph } from "@/components/desk/Glyph"
 import { IconButton } from "@/components/desk/IconButton"
@@ -9,10 +9,12 @@ import { useAssistantPanel } from "@/features/assistant/assistant-panel"
 import { derive } from "@/features/connections/derive"
 import { useSetup } from "@/features/connections/setup-store"
 import type { Loaded } from "@/lib/use-result"
+import { accountOfHash } from "@/features/stock/stock-link"
 import { CopyingBanner } from "./CopyingBanner"
+import { CopyingButton } from "./CopyingButton"
 import frame from "./frame.module.css"
 import { Rail } from "./Rail"
-import type { Route, ScreenId } from "./route"
+import { type Route, type ScreenId, href } from "./route"
 import { SearchPalette, useSearchShortcut } from "./SearchPalette"
 import { Sidebar } from "./Sidebar"
 import type { CopyingStatus } from "./use-copying-status"
@@ -76,6 +78,11 @@ export function AppFrame({ route, accounts, live, old, setup, selectedAccountId,
   // In Settings the sidebar is the way around, so it is always shown.
   const always = route.screen === "settings"
   const showSide = always || (side ?? wide)
+  // The sidebar keeps the account last looked at open on the pages about something else, and Settings goes back to the page it was opened from.
+  const looked = useRef<string | null>(null)
+  looked.current = selectedAccountId ?? accountOfHash(window.location.hash) ?? looked.current
+  const before = useRef(href("accounts"))
+  if (route.screen !== "settings") before.current = window.location.hash || href("accounts")
   // Opening the call takes the Assistant's place, and the other way round: one thing beside the page at a time.
   const showCall = pane && selected !== null && !assistant.open && !ALONE.includes(route.screen)
 
@@ -91,11 +98,12 @@ export function AppFrame({ route, accounts, live, old, setup, selectedAccountId,
         <IconButton label={showSide ? "Hide the sidebar" : "Show the sidebar"} disabled={always} onClick={() => setSide(!showSide)}>
           <Glyph name="side" />
         </IconButton>
+        {!showSide && <CopyingButton copying={copying} side="bottom" />}
       </header>
       {showSide ? (
-        <Sidebar route={route} accounts={accounts} live={live} setup={setup} selectedAccountId={selectedAccountId} copying={copying} settingUp={settingUp} onSearch={search} />
+        <Sidebar route={route} accounts={accounts} live={live} setup={setup} selectedAccountId={selectedAccountId} openAccountId={looked.current} back={before.current} copying={copying} settingUp={settingUp} onSearch={search} />
       ) : (
-        <Rail route={route} settingUp={settingUp} copying={copying} onSearch={search} />
+        <Rail route={route} settingUp={settingUp} onSearch={search} />
       )}
       <div className={frame.middle}>
         {/* An account's page has Start copying in its own head, for the same saved setup: one button, not two. */}

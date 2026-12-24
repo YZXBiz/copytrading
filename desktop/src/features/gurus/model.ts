@@ -6,7 +6,7 @@ import { num } from "../activity/amounts"
 export interface Guru {
   id: string
   name: string
-  /** The accounts their calls go to, once each, with whether each is paper or live. */
+  /** The accounts their calls go to, once each, real money first: every figure of theirs starts on the first. */
   accounts: { id: string; environment: TradingEnvironment | null }[]
   /** Where their sheet opens in Connections (`guru:<n>`): the setup's first route for them. */
   setupIndex: number
@@ -25,6 +25,7 @@ export function guruDirectory(config: TradingConfiguration | null | undefined): 
     }
     byId.set(route.guru_id, guru)
   }
+  for (const guru of byId.values()) guru.accounts.sort((a, b) => Number(b.environment === "live") - Number(a.environment === "live"))
   return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name, "en", { numeric: true }))
 }
 

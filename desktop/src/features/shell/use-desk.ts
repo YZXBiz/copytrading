@@ -1,4 +1,4 @@
-import { useEffect } from "react"
+import { useEffect, useMemo } from "react"
 import type { AccountOverview } from "../../../shared/contract"
 import { followSkipped } from "@/features/account/skipped-calls"
 import { useResult } from "@/lib/use-result"
@@ -17,13 +17,17 @@ export function useDesk() {
   }, [])
   const engine = useEngineState()
   // Reads again when the engine finishes starting, then every 5 s: balance, holdings and copying state move on their own.
-  const accounts = useResult(() => window.copytrading.read.getAccounts(), `accounts:${engine.state}`, 5000)
+  const read = useResult(() => window.copytrading.read.getAccounts(), `accounts:${engine.state}`, 5000)
   // The saved setup says which accounts are live; the rest are records left from earlier runs.
   const setup = useResult(() => window.copytrading.read.getSetup(), `setup:${engine.state}`, 5000)
   const config = setup.status === "ready" ? (setup.data?.configuration ?? null) : undefined
-  const { live, old } = splitRecords(accounts.status === "ready" ? accounts.data.items : [], config)
+  const items = read.status === "ready" ? read.data.items : NONE
+  const { live, old } = useMemo(() => splitRecords(items, config), [items, config])
+  // Old records last, so a page that looks for an account finds one that copies first.
+  const all = useMemo(() => (old.length > 0 ? [...live, ...old] : live), [live, old])
+  const accounts = read.status === "ready" ? { ...read, data: { ...read.data, items: all } } : read
   const copying = useCopyingStatus(engine, live)
-  return { engine, accounts, config, live, old, copying, all: accounts.status === "ready" ? accounts.data.items : NONE }
+  return { engine, accounts, config, live, old, copying, all }
 }
 
 export type Desk = ReturnType<typeof useDesk>

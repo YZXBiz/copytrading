@@ -15,7 +15,7 @@ import { liveRow } from "@/features/live/live"
 import { useLivePrices } from "@/features/live/use-live-prices"
 import { useSettingsPages } from "@/features/settings/SettingsScreen"
 import { usePendingRequests } from "@/features/settings/use-pending-requests"
-import { accountOfHash, stockHref } from "@/features/stock/stock-link"
+import { stockHref } from "@/features/stock/stock-link"
 import { SymbolMark } from "@/features/stock/TickerLink"
 import { signedMoney, signedPercent } from "@/lib/format"
 import type { Loaded } from "@/lib/use-result"
@@ -45,9 +45,9 @@ const Press = ({ glyph, name, keys, on, onClick }: { glyph: GlyphName; name: str
   </button>
 )
 
-/** Each account with what it is worth, and under the open one what it holds. */
-function Accounts({ route, accounts, live, accountId }: { route: Route; accounts: Loaded<AccountOverviewPage> & { retry: () => void }; live: AccountOverview[]; accountId: string | null }) {
-  const open = live.find((a) => a.account_id === accountId) ?? live[0]
+/** Each account with what it is worth, and under the one last looked at what it holds. */
+function Accounts({ route, accounts, live, hereId, openId }: { route: Route; accounts: Loaded<AccountOverviewPage> & { retry: () => void }; live: AccountOverview[]; hereId: string | null; openId: string | null }) {
+  const open = live.find((a) => a.account_id === openId) ?? live[0]
   const held = open ? sortHoldings(heldPositions(open), "value") : []
   const prices = useLivePrices(open?.account_id ?? "", held.map((p) => p.symbol))
   return (
@@ -69,7 +69,7 @@ function Accounts({ route, accounts, live, accountId }: { route: Route; accounts
       )}
       {live.map((a) => (
         <div key={a.account_id}>
-          <Item to={href("accounts", a.account_id)} on={route.screen === "accounts" && open === a} mark={<AccountTile id={a.account_id} accounts={live} size={18} />} name={a.account_id} end={a.balance && <small>{whole(a.balance.equity)}</small>} />
+          <Item to={href("accounts", a.account_id)} on={hereId === a.account_id} mark={<AccountTile id={a.account_id} accounts={live} size={18} />} name={a.account_id} end={a.balance && <small>{whole(a.balance.equity)}</small>} />
           {open === a &&
             held.map((p) => {
               const gain = liveRow(p, prices[p.symbol] ?? null).gainFraction
@@ -116,11 +116,12 @@ function Gurus({ route, accounts, setUp }: { route: Route; accounts: AccountOver
   )
 }
 
-/** In Settings the sidebar is the way between its pages, and back. */
-function Settings({ route }: { route: Route }) {
+/** In Settings the sidebar is the way between its pages, and back to the page before. A call that waits still says so. */
+function Settings({ route, back, waits }: { route: Route; back: string; waits: ReactNode }) {
   return (
     <section aria-label="Settings">
-      <Item to={href("accounts")} on={false} mark={<Glyph name="left" />} name="Back" />
+      <Item to={back} on={false} mark={<Glyph name="left" />} name="Back" />
+      {waits}
       <h2>Settings</h2>
       {useSettingsPages(route.id).map(({ id, label, icon: Mark, open, waits }) => (
         <Item key={id} to={href("settings", id)} on={open} mark={<Mark width={16} height={16} aria-hidden="true" />} name={label} end={waits && <em role="img" aria-label="Something waits here" />} />
@@ -130,24 +131,25 @@ function Settings({ route }: { route: Route }) {
 }
 
 /** The way around the window: what to look at, each account with its money and its stocks, each guru with what they made, and whether copying runs. */
-export function Sidebar({ route, accounts, live, setup, selectedAccountId, copying, settingUp, onSearch }: { route: Route; accounts: Loaded<AccountOverviewPage> & { retry: () => void }; live: AccountOverview[]; setup: TradingConfiguration | null | undefined; selectedAccountId: string | null; copying: CopyingStatus; settingUp: boolean; onSearch: () => void }) {
+export function Sidebar({ route, accounts, live, setup, selectedAccountId, openAccountId, back, copying, settingUp, onSearch }: { route: Route; accounts: Loaded<AccountOverviewPage> & { retry: () => void }; live: AccountOverview[]; setup: TradingConfiguration | null | undefined; selectedAccountId: string | null; openAccountId: string | null; back: string; copying: CopyingStatus; settingUp: boolean; onSearch: () => void }) {
   const { waiting } = useCalls()
   const assistant = useAssistantPanel()
   // Agent requests waiting for approval are answered in Settings.
   const requests = usePendingRequests()
+  const calls = <Item to={href("activity")} on={route.screen === "activity"} mark={<Glyph name="calls" />} name="Calls" end={waiting.length > 0 ? <b aria-label={`${waiting.length} waiting`}>{waiting.length}</b> : <kbd>{shortcutOf(href("activity"))}</kbd>} />
   return (
     <nav className={frame.side} aria-label="Pages">
       <div className={frame.list}>
         {route.screen === "settings" ? (
-          <Settings route={route} />
+          <Settings route={route} back={back} waits={waiting.length > 0 && calls} />
         ) : (
           <>
             <section aria-label="Look at">
               <Press glyph="search" name="Search" keys="⌘K" onClick={onSearch} />
-              <Item to={href("activity")} on={route.screen === "activity"} mark={<Glyph name="calls" />} name="Calls" end={waiting.length > 0 ? <b aria-label={`${waiting.length} waiting`}>{waiting.length}</b> : <kbd>{shortcutOf(href("activity"))}</kbd>} />
+              {calls}
               <Press glyph="spark" name="Assistant" keys="⌘J" on={assistant.open} onClick={assistant.toggle} />
             </section>
-            <Accounts route={route} accounts={accounts} live={live} accountId={selectedAccountId ?? accountOfHash(window.location.hash)} />
+            <Accounts route={route} accounts={accounts} live={live} hereId={selectedAccountId} openId={openAccountId} />
             <Gurus route={route} accounts={accounts.status === "ready" ? accounts.data.items : []} setUp={new Set(setup?.accounts.map((a) => a.id))} />
           </>
         )}

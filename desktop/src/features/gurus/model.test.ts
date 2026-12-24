@@ -21,14 +21,14 @@ const config = {
 } as unknown as TradingConfiguration
 
 describe("guruDirectory", () => {
-  it("names each guru by profile, sorted, with each account once", () => {
+  it("names each guru by profile, sorted, with each account once and real money first", () => {
     const gurus = guruDirectory(config)
     expect(gurus.map((g) => g.name)).toEqual(["Ann", "Zhao"])
     // Each opens its own sheet in Connections, which lists the setup's routes in order.
     expect(gurus.map((g) => g.setupIndex)).toEqual(gurus.map((g) => config.routes.findIndex((r) => r.guru_id === g.id)))
     expect(gurus[1]!.accounts).toEqual([
-      { id: "paper-1", environment: "paper" },
       { id: "live-1", environment: "live" },
+      { id: "paper-1", environment: "paper" },
     ])
   })
 

@@ -86,16 +86,17 @@ export function instructionPhrase(i: SourceInstruction): string {
   return `Sell ${i.fraction ? portion(i.fraction) : "some"} of ${i.symbol} at ${at}`
 }
 
-/** The post's own words with only mass mentions and outer whitespace removed; line breaks stay. */
-export function readingText(post: SourceActivity): string {
+// shortcut: only these topics are known to be a relay's; add one when a relay uses it. Any other word may be a stock or an order, and stays.
+const RELAY_LABEL = /^(?:[-－—](?:股票|加密|期权|美股|港股|正股|币圈|stocks?|crypto|options?))?[：:]/i
+
+/** The post's own words with only mass mentions and outer whitespace removed; line breaks stay. `guru` is the name shown for who said it. */
+export function readingText(post: SourceActivity, guru = ""): string {
   const event = post.source_event
   const source = event?.capture_status === "complete" ? event.content : post.text
   const text = source.replaceAll("@everyone", "").replaceAll("@here", "").trim()
   // A relay puts the guru's name before every post it passes on ("赵哥-股票：   139.2出一半"): who said it is already on the page.
-  // Only their own name is dropped, so "SOXL-SOXS：" and the like stay.
-  const label = text.slice(0, text.search(/[：:]/) + 1)
-  const named = post.guru_id !== null && label.startsWith(post.guru_id) && isLabelOnly(label)
-  return (named && text.slice(label.length).trim()) || text
+  const label = guru && text.startsWith(guru) ? RELAY_LABEL.exec(text.slice(guru.length)) : null
+  return (label && text.slice(guru.length + label[0].length).trim()) || text
 }
 
 /** A relay's name label with nothing after it, such as "赵哥-股票：": one short word ending in a colon. */
@@ -120,8 +121,8 @@ export function readableEmbeds(post: SourceActivity) {
 }
 
 /** A compact one-line excerpt for a list: whitespace folded, and empty for a post that is only a label or a picture. */
-export function readableText(post: SourceActivity): string {
-  let source = readingText(post)
+export function readableText(post: SourceActivity, guru = ""): string {
+  let source = readingText(post, guru)
   const embed = readableEmbeds(post)[0]
   if (!source && embed) {
     source = [embed.title, embed.description, ...embed.fields.flatMap((f) => [f.name, f.value])].filter(hasText).join(" ")

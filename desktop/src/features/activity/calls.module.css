@@ -17,6 +17,8 @@
   .line { grid-template-columns: 18px 24px 136px minmax(0, 1fr) 0 auto 60px; }
   .tiles { visibility: hidden; }
 }
+.only { min-width: 0; flex: 0 1 auto; }
+.only > span { overflow: hidden; text-overflow: ellipsis; }
 .older { display: flex; justify-content: center; padding: 12px; }
 .older p { margin: 0 12px 0 0; color: var(--down); line-height: 28px; }
 

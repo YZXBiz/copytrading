@@ -240,9 +240,9 @@ for (const [name, env] of [
       [`assistant-answer-${size}`, { ...account, COPYTRADING_CAPTURE_SCRIPT: askAssistant }],
       [`assistant-error-${size}`, { ...account, COPYTRADING_FIXTURE_STATE: "assistant-error", COPYTRADING_CAPTURE_SCRIPT: askAssistant }],
       [`assistant-nomodel-${size}`, { ...account, COPYTRADING_FIXTURE_SETUP: "none", ...open }],
-      // A first run (Getting Started above Settings), the list hidden, and ⌘K (empty, then with a query).
+      // A first run (Getting Started above Settings), the sidebar hidden, and ⌘K (empty, then with a query).
       [`frame-first-run-${size}`, { ...account, COPYTRADING_FIXTURE_SETUP: "none" }],
-      [`frame-collapsed-${size}`, { ...account, COPYTRADING_CAPTURE_SCRIPT: `(async () => { document.querySelector('button[aria-label="Hide the list"]').click(); await new Promise((r) => setTimeout(r, 600)) })()` }],
+      [`frame-collapsed-${size}`, { ...account, COPYTRADING_CAPTURE_SCRIPT: `(async () => { document.querySelector('button[aria-label="Hide the sidebar"]').click(); await new Promise((r) => setTimeout(r, 600)) })()` }],
       // Three fills arriving together stack as notices; the pointer is not over them, so they rest tucked.
       [`fills-${size}`, { ...account, COPYTRADING_CAPTURE_FILLS: "3", COPYTRADING_CAPTURE_SCRIPT: "new Promise((r) => setTimeout(r, 300))" }],
       [`search-${size}`, { ...account, COPYTRADING_CAPTURE_SCRIPT: `(async () => { ${pressSearch} })()` }],

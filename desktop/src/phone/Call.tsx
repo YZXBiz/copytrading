@@ -59,12 +59,12 @@ function Answer({ row, call, go, onReview, onBusy }: { row: CallRow; call: Waiti
 
 /** One call: what they said, the price around it, what each account answered, and your answer while it waits. */
 export function Call({ id, tab }: { id: number; tab: Route }) {
-  const { rows, selected, select, waiting, accounts, nameOf, now, changed } = useCalls()
+  const { rows, selected, open, waiting, accounts, nameOf, now, changed } = useCalls()
   const [review, setReview] = useState<CallRow | null>(null)
   // An order on its way cannot be skipped any more.
   const [busy, setBusy] = useState(false)
   // Reads back to an older post when the ones on hand do not reach it.
-  useEffect(() => select(id), [id, select])
+  useEffect(() => open(id), [id, open])
   // In its place, not on top: Back goes to where the first call was opened from.
   const go = (next: number | null) => {
     const to = next ?? waiting.find((r) => r.id !== id)?.id
@@ -85,7 +85,7 @@ export function Call({ id, tab }: { id: number; tab: Route }) {
         <div className={styles.told}>
           <Said guru={nameOf(row.guruId)} at={row.post.source_at} today={today} />
           <h2>{row.title}</h2>
-          <PostQuote post={row.post} />
+          <PostQuote post={row.post} guru={nameOf(row.guruId)} />
           <ReadAs post={row.post} />
         </div>
         {row.symbol && <Price key={row.symbol} row={row} symbol={row.symbol} />}

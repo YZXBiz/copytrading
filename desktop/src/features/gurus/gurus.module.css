@@ -18,11 +18,11 @@
 .empty { padding: 20px; }
 
 /* A few days of sales: a bar a day, standing on one line. */
-.bars { display: flex; align-items: flex-end; gap: 16px; }
-.bars > span { display: grid; justify-items: center; gap: 4px; min-width: 48px; font-size: 12px; line-height: 16px; white-space: nowrap; }
+.bars { display: flex; align-items: flex-end; gap: 8px; }
+.bars > span { display: grid; flex: 0 1 56px; justify-items: center; gap: 4px; min-width: 0; font-size: 12px; line-height: 16px; white-space: nowrap; }
 .bars.bars.bars b { font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .bars.bars.bars small { color: var(--ink-3); font-size: 12px; line-height: 16px; }
 .bars i { width: 32px; border-radius: 4px 4px 2px 2px; background: var(--ink-3); }
 .bars i[data-direction="up"] { background: var(--up); }
 .bars i[data-direction="down"] { background: var(--down); }
-.card .bars { height: 88px; }
+.card .bars { height: 88px; gap: 4px; }
