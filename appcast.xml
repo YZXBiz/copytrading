@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
+  <channel>
+    <title>CopyTrading</title>
+    <item>
+      <title>CopyTrading 0.1.0-beta.22</title>
+      <pubDate>Thu, 24 Dec 2026 20:52:07 +0000</pubDate>
+      <sparkle:version>349</sparkle:version>
+      <sparkle:shortVersionString>0.1.0-beta.22</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <sparkle:releaseNotesLink>https://github.com/YZXBiz/copytrading/releases/tag/v0.1.0-beta.22</sparkle:releaseNotesLink>
+      <enclosure url="https://github.com/YZXBiz/copytrading/releases/download/v0.1.0-beta.22/CopyTrading-0.1.0-beta.22.dmg" length="171577952" type="application/octet-stream" sparkle:edSignature="+EWChXq5OIJreJWXBgAFJ93Wlb04QpKGEesI00VNsYEhdEovF8V13XKWncVvZPelZw0EGRNwqwqeLpAkE9mQDQ==" />
+    </item>
+    <item>
+      <title>CopyTrading 0.1.0-beta.21</title>
+      <pubDate>Thu, 24 Dec 2026 19:18:49 +0000</pubDate>
+      <sparkle:version>348</sparkle:version>
+      <sparkle:shortVersionString>0.1.0-beta.21</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <sparkle:releaseNotesLink>https://github.com/YZXBiz/copytrading/releases/tag/v0.1.0-beta.21</sparkle:releaseNotesLink>
+      <enclosure url="https://github.com/YZXBiz/copytrading/releases/download/v0.1.0-beta.21/CopyTrading-0.1.0-beta.21.dmg" length="171576031" type="application/octet-stream" sparkle:edSignature="A1bXpYBpLl60CugJ3TeMKx31+m/SqFxCf/F5EEigI7SiOy/UKh+AshE99qprCZQdKkvMLBw5mv/E2nMAaQIkDQ==" />
+    </item>
+    <item>
+      <title>CopyTrading 0.1.0-beta.20</title>
+      <pubDate>Thu, 24 Dec 2026 05:13:16 +0000</pubDate>
+      <sparkle:version>347</sparkle:version>
+      <sparkle:shortVersionString>0.1.0-beta.20</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <sparkle:releaseNotesLink>https://github.com/YZXBiz/copytrading/releases/tag/v0.1.0-beta.20</sparkle:releaseNotesLink>
+      <enclosure url="https://github.com/YZXBiz/copytrading/releases/download/v0.1.0-beta.20/CopyTrading-0.1.0-beta.20.dmg" length="171574596" type="application/octet-stream" sparkle:edSignature="D3nYAvakSfL4b6dB5Njnu1OQOj5N/Vne+uVPCs6K99kIKvl2gogr+Z5S0wTQ9UZaRTRgmWNNy15w4+K7WoCVDw==" />
+    </item>
+    <item>
+      <title>CopyTrading 0.1.0-beta.19</title>
+      <pubDate>Thu, 24 Dec 2026 03:52:47 +0000</pubDate>
+      <sparkle:version>346</sparkle:version>
+      <sparkle:shortVersionString>0.1.0-beta.19</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <sparkle:releaseNotesLink>https://github.com/YZXBiz/copytrading/releases/tag/v0.1.0-beta.19</sparkle:releaseNotesLink>
+      <enclosure url="https://github.com/YZXBiz/copytrading/releases/download/v0.1.0-beta.19/CopyTrading-0.1.0-beta.19.dmg" length="171558316" type="application/octet-stream" sparkle:edSignature="4NkP8TFMpXR1G4kWwcDFY7N9CC4HNgYr+EzyT5QcYsK40id9f9bl5qhQYxXOlViLmfI5HDBZr+dj37pqAezjAQ==" />
+    </item>
+    <item>
+      <title>CopyTrading 0.1.0-beta.18</title>
+      <pubDate>Thu, 24 Dec 2026 02:43:37 +0000</pubDate>
+      <sparkle:version>344</sparkle:version>
+      <sparkle:shortVersionString>0.1.0-beta.18</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <sparkle:releaseNotesLink>https://github.com/YZXBiz/copytrading/releases/tag/v0.1.0-beta.18</sparkle:releaseNotesLink>
+      <enclosure url="https://github.com/YZXBiz/copytrading/releases/download/v0.1.0-beta.18/CopyTrading-0.1.0-beta.18.dmg" length="171559624" type="application/octet-stream" sparkle:edSignature="CiQRAMAAh4FUPae3RLmwKM3y+tUFwxQvWD1bZbOwZhXeiCp8QLJfv+WOeJCkqe2EDKs/vKXpzDZBnyWD4AUeDw==" />
+    </item>
+    <item>
+      <title>CopyTrading 0.1.0-beta.17</title>
+      <pubDate>Thu, 24 Dec 2026 00:52:10 +0000</pubDate>
+      <sparkle:version>343</sparkle:version>
+      <sparkle:shortVersionString>0.1.0-beta.17</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <sparkle:releaseNotesLink>https://github.com/YZXBiz/copytrading/releases/tag/v0.1.0-beta.17</sparkle:releaseNotesLink>
+      <enclosure url="https://github.com/YZXBiz/copytrading/releases/download/v0.1.0-beta.17/CopyTrading-0.1.0-beta.17.dmg" length="171483668" type="application/octet-stream" sparkle:edSignature="DXHI9r50gA1WInUtCG1nJyLt2lGCzzzMLoba6nGnbBk86WdDC7NMmJuFt3ca6PGoR7FpL5v+CZfI8uVa99xKBA==" />
+    </item>
+    <item>
+      <title>CopyTrading 0.1.0-beta.16</title>
+      <pubDate>Wed, 23 Dec 2026 15:39:47 +0000</pubDate>
+      <sparkle:version>335</sparkle:version>
+      <sparkle:shortVersionString>0.1.0-beta.16</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <sparkle:releaseNotesLink>https://github.com/YZXBiz/copytrading/releases/tag/v0.1.0-beta.16</sparkle:releaseNotesLink>
+      <enclosure url="https://github.com/YZXBiz/copytrading/releases/download/v0.1.0-beta.16/CopyTrading-0.1.0-beta.16.dmg" length="171493840" type="application/octet-stream" sparkle:edSignature="egdE97l/5wEmkR44ecyGtaSSylCsH/ZhFdVMe1txDGnlE4XPDFDe3L/V3ggZTnKe9XZg1ga4UzbNCqDBf8nyAw==" />
+    </item>
+    <item>
+      <title>CopyTrading 0.1.0-beta.15</title>
+      <pubDate>Wed, 23 Dec 2026 08:48:16 +0000</pubDate>
+      <sparkle:version>325</sparkle:version>
+      <sparkle:shortVersionString>0.1.0-beta.15</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <sparkle:releaseNotesLink>https://github.com/YZXBiz/copytrading/releases/tag/v0.1.0-beta.15</sparkle:releaseNotesLink>
+      <enclosure url="https://github.com/YZXBiz/copytrading/releases/download/v0.1.0-beta.15/CopyTrading-0.1.0-beta.15.dmg" length="171492530" type="application/octet-stream" sparkle:edSignature="+m0ZROKWTCy4Nvy8jfSM74sWq7Q4GPGRz+7namxMKWfl4V7GpRsqu1MG9KJcoyL6xKDfx/9K8k85niWGnk3CDA==" />
+    </item>
+    <item>
+      <title>CopyTrading 0.1.0-beta.14</title>
+      <pubDate>Thu, 17 Dec 2026 17:55:58 +0000</pubDate>
+      <sparkle:version>320</sparkle:version>
+      <sparkle:shortVersionString>0.1.0-beta.14</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <sparkle:releaseNotesLink>https://github.com/YZXBiz/copytrading/releases/tag/v0.1.0-beta.14</sparkle:releaseNotesLink>
+      <enclosure url="https://github.com/YZXBiz/copytrading/releases/download/v0.1.0-beta.14/CopyTrading-0.1.0-beta.14.dmg" length="171491550" type="application/octet-stream" sparkle:edSignature="iRc1JNII6PdM0dl0VqPxqOz9QhexLP79Oi8rnRNrUNN4jOgUlbtDTVuMP6E3N1caeUFvQSydsiqJFoY5XB3pDw==" />
+    </item>
+    <item>
+      <title>CopyTrading 0.1.0-beta.13</title>
+      <pubDate>Tue, 15 Dec 2026 22:19:05 +0000</pubDate>
+      <sparkle:version>312</sparkle:version>
+      <sparkle:shortVersionString>0.1.0-beta.13</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <sparkle:releaseNotesLink>https://github.com/YZXBiz/copytrading/releases/tag/v0.1.0-beta.13</sparkle:releaseNotesLink>
+      <enclosure url="https://github.com/YZXBiz/copytrading/releases/download/v0.1.0-beta.13/CopyTrading-0.1.0-beta.13.dmg" length="171491764" type="application/octet-stream" sparkle:edSignature="/WzZmiVz7sIBRnIULmr4QCdEtwGCTADe5UeXLrJCRt6ZkIEaa0UxseX5Nc+pzL81javj0NvA2FbV925XfwEVBw==" />
+    </item>
+    <item>
+      <title>CopyTrading 0.1.0-beta.12</title>
+      <pubDate>Fri, 06 Nov 2026 18:27:53 +0000</pubDate>
+      <sparkle:version>284</sparkle:version>
+      <sparkle:shortVersionString>0.1.0-beta.12</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <sparkle:releaseNotesLink>https://github.com/YZXBiz/copytrading/releases/tag/v0.1.0-beta.12</sparkle:releaseNotesLink>
+      <enclosure url="https://github.com/YZXBiz/copytrading/releases/download/v0.1.0-beta.12/CopyTrading-0.1.0-beta.12.dmg" length="171539064" type="application/octet-stream" sparkle:edSignature="o+ixvOdhB/42gDs6R4vF46IthCcyeq4uvkAE+7MQMOkWIyWxj4p/vYfkWydkrQYXLxP19SNzHS6Aze96a51MDw==" />
+    </item>
+    <item>
+      <title>CopyTrading 0.1.0-beta.11</title>
+      <pubDate>Fri, 06 Nov 2026 09:10:21 +0000</pubDate>
+      <sparkle:version>279</sparkle:version>
+      <sparkle:shortVersionString>0.1.0-beta.11</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <sparkle:releaseNotesLink>https://github.com/YZXBiz/copytrading/releases/tag/v0.1.0-beta.11</sparkle:releaseNotesLink>
+      <enclosure url="https://github.com/YZXBiz/copytrading/releases/download/v0.1.0-beta.11/CopyTrading-0.1.0-beta.11.dmg" length="171480129" type="application/octet-stream" sparkle:edSignature="Sa5h3wCAUkw2u9FXQsid9xv98+gz5THizkZIBNTU9UpT1MasiX6ZEXBjJ32YMr8gPn94SpmfRvZHiaON4v+ADQ==" />
+    </item>
+    <item>
+      <title>CopyTrading 0.1.0-beta.10</title>
+      <pubDate>Thu, 05 Nov 2026 16:25:25 +0000</pubDate>
+      <sparkle:version>275</sparkle:version>
+      <sparkle:shortVersionString>0.1.0-beta.10</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <sparkle:releaseNotesLink>https://github.com/YZXBiz/copytrading/releases/tag/v0.1.0-beta.10</sparkle:releaseNotesLink>
+      <enclosure url="https://github.com/YZXBiz/copytrading/releases/download/v0.1.0-beta.10/CopyTrading-0.1.0-beta.10.dmg" length="171476711" type="application/octet-stream" sparkle:edSignature="FvMrVY3BVAGRiOWU+ai2JUdXhCNO2GU3UIE63j9Ie6Cd5Vbn3VlRrdO8BwAbEP+35pl+NcRhLepKbSNGcfBpAA==" />
+    </item>
+    <item>
+      <title>CopyTrading 0.1.0-beta.9</title>
+      <pubDate>Thu, 05 Nov 2026 06:11:16 +0000</pubDate>
+      <sparkle:version>268</sparkle:version>
+      <sparkle:shortVersionString>0.1.0-beta.9</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <sparkle:releaseNotesLink>https://github.com/YZXBiz/copytrading/releases/tag/v0.1.0-beta.9</sparkle:releaseNotesLink>
+      <enclosure url="https://github.com/YZXBiz/copytrading/releases/download/v0.1.0-beta.9/CopyTrading-0.1.0-beta.9.dmg" length="171659970" type="application/octet-stream" sparkle:edSignature="YaTHb5NM/M6VbTo8tdc86Kp3lXtlWjj9ASbZ/AIWKI0QtXpVwn/qLpXEb5fe0H/DeXk9Iajn5l5Eq6dPPyTjAw==" />
+    </item>
+    <item>
+      <title>CopyTrading 0.1.0-beta.8</title>
+      <pubDate>Thu, 05 Nov 2026 04:32:18 +0000</pubDate>
+      <sparkle:version>264</sparkle:version>
+      <sparkle:shortVersionString>0.1.0-beta.8</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <sparkle:releaseNotesLink>https://github.com/YZXBiz/copytrading/releases/tag/v0.1.0-beta.8</sparkle:releaseNotesLink>
+      <enclosure url="https://github.com/YZXBiz/copytrading/releases/download/v0.1.0-beta.8/CopyTrading-0.1.0-beta.8.dmg" length="171558066" type="application/octet-stream" sparkle:edSignature="imsWv7bepo++h+Pk7aSxVHbemQje9XOGI+LOdBXqrKQfCNpcUewvsS/w3WFFuhJoNiA4HPpQ1IyAaz9GfCGrAw==" />
+    </item>
+    <item>
+      <title>CopyTrading 0.1.0-beta.7</title>
+      <pubDate>Fri, 23 Oct 2026 04:22:35 +0000</pubDate>
+      <sparkle:version>206</sparkle:version>
+      <sparkle:shortVersionString>0.1.0-beta.7</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <sparkle:releaseNotesLink>https://github.com/YZXBiz/copytrading/releases/tag/v0.1.0-beta.7</sparkle:releaseNotesLink>
+      <enclosure url="https://github.com/YZXBiz/copytrading/releases/download/v0.1.0-beta.7/CopyTrading-0.1.0-beta.7.dmg" length="56819819" type="application/octet-stream" sparkle:edSignature="1UXqRU1PWQwX+A1IK4SP8pPYVCZ3TkYg8F05tzBcl43zW43jQMw3S16mijegii97vC422bNh4rcxREPnr8w7Ag==" />
+    </item>
+    <item>
+      <title>CopyTrading 0.1.0-beta.6</title>
+      <pubDate>Thu, 22 Oct 2026 23:31:21 +0000</pubDate>
+      <sparkle:version>204</sparkle:version>
+      <sparkle:shortVersionString>0.1.0-beta.6</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <sparkle:releaseNotesLink>https://github.com/YZXBiz/copytrading/releases/tag/v0.1.0-beta.6</sparkle:releaseNotesLink>
+      <enclosure url="https://github.com/YZXBiz/copytrading/releases/download/v0.1.0-beta.6/CopyTrading-0.1.0-beta.6.dmg" length="56805024" type="application/octet-stream" sparkle:edSignature="PT5pBtfZIQZuqG4EfpFHcfCkYzHpKolsspyXTbkBPpCDItYia8An/tzguZd7YTPGASw83HtOvAtVTp55ocjbAQ==" />
+    </item>
+    <item>
+      <title>CopyTrading 0.1.0-beta.5</title>
+      <pubDate>Thu, 22 Oct 2026 17:12:14 +0000</pubDate>
+      <sparkle:version>199</sparkle:version>
+      <sparkle:shortVersionString>0.1.0-beta.5</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <sparkle:releaseNotesLink>https://github.com/YZXBiz/copytrading/releases/tag/v0.1.0-beta.5</sparkle:releaseNotesLink>
+      <enclosure url="https://github.com/YZXBiz/copytrading/releases/download/v0.1.0-beta.5/CopyTrading-0.1.0-beta.5.dmg" length="56948053" type="application/octet-stream" sparkle:edSignature="XHJe+RTRVRXgfWtZ4XAP98ajmmyDQwOlP7GdGSPJQDuClqz25yM5HSi/MXd5tDFDvM4GkYqtqz4VkLUPqrboCQ==" />
+    </item>
+    <item>
+      <title>CopyTrading 0.1.0-beta.4</title>
+      <pubDate>Wed, 21 Oct 2026 03:47:09 +0000</pubDate>
+      <sparkle:version>188</sparkle:version>
+      <sparkle:shortVersionString>0.1.0-beta.4</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <sparkle:releaseNotesLink>https://github.com/YZXBiz/copytrading/releases/tag/v0.1.0-beta.4</sparkle:releaseNotesLink>
+      <enclosure url="https://github.com/YZXBiz/copytrading/releases/download/v0.1.0-beta.4/CopyTrading-0.1.0-beta.4.dmg" length="56935471" type="application/octet-stream" sparkle:edSignature="/i2hWqCYh2jF0nPxVvYhNz1HwUKLZF+ZsXmqa9h9/cQeZIK3kKg+2hCalSjQQcVx6MuyV7HuCgqClpS20tCJAw==" />
+    </item>
+    <item>
+      <title>CopyTrading 0.1.0-beta.3</title>
+      <pubDate>Tue, 20 Oct 2026 17:50:54 +0000</pubDate>
+      <sparkle:version>178</sparkle:version>
+      <sparkle:shortVersionString>0.1.0-beta.3</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <sparkle:releaseNotesLink>https://github.com/YZXBiz/copytrading/releases/tag/v0.1.0-beta.3</sparkle:releaseNotesLink>
+      <enclosure url="https://github.com/YZXBiz/copytrading/releases/download/v0.1.0-beta.3/CopyTrading-0.1.0-beta.3.dmg" length="56793088" type="application/octet-stream" sparkle:edSignature="watSP+NUBlf7wSpNWHOtdSjWLSbqhvEhIsq9/RX6xhlhViNsG2manqfcBUYR6vULLDKApMOwEL0fBvqHXyuvBg==" />
+    </item>
+  </channel>
+</rss>
