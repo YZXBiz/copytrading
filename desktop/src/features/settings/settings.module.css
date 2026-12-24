@@ -64,5 +64,5 @@
 @media (prefers-reduced-motion: reduce) { .journalItem { transition: none; } }
 
 /* The phone's link and the code to type there. */
-.link { overflow: hidden; color: var(--ink-2); text-overflow: ellipsis; white-space: nowrap; user-select: text; }
+.qr { flex: none; width: 128px; height: 128px; border-radius: 8px; background: #fff; fill: #000; }
 .code { color: var(--ink); font-size: 20px; font-variant-numeric: tabular-nums; font-weight: 600; letter-spacing: .12em; line-height: 28px; user-select: text; }

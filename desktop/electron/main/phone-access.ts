@@ -29,7 +29,8 @@ export async function whereIsThisMac(tool: Tool): Promise<PhoneAddress> {
   try {
     status = JSON.parse(out)
   } catch {
-    throw new Refusal("Tailscale is not running. Open it on this Mac.")
+    // Until macOS has its owner's OK for the network extension, the tool never answers and is stopped with nothing said.
+    throw new Refusal("Tailscale is not ready. Open it on this Mac and finish its setup.")
   }
   if (status.BackendState !== "Running") throw new Refusal(status.BackendState === "NeedsLogin" ? "Sign in to Tailscale on this Mac." : "Tailscale is off. Turn it on on this Mac.")
   const name = status.Self?.DNSName?.replace(/\.$/, "")

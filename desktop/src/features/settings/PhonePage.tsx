@@ -1,4 +1,5 @@
-import { useState } from "react"
+import { useMemo, useState } from "react"
+import { encode } from "uqr"
 import type { PhoneState, Result } from "../../../shared/contract"
 import { Button } from "@/components/arc/button/button"
 import { Switch } from "@/components/arc/switch/switch"
@@ -10,7 +11,20 @@ import { SettingsRow } from "./SettingsRow"
 import { SectionSkeleton, SettingsSection } from "./SettingsSection"
 import styles from "./settings.module.css"
 
-/** The owner's own phone: turn it on, open the link on the phone, type the code there. */
+/** The link as a picture the iPhone's camera opens. Dark on white in both themes: some cameras read nothing else. */
+function QrCode({ text }: { text: string }) {
+  const { size, path } = useMemo(() => {
+    const { data, size } = encode(text, { border: 2 })
+    return { size, path: data.flatMap((row, y) => row.flatMap((dark, x) => (dark ? [`M${x} ${y}h1v1h-1z`] : []))).join("") }
+  }, [text])
+  return (
+    <svg className={styles.qr} viewBox={`0 0 ${size} ${size}`} role="img" aria-label="QR code of the link" shapeRendering="crispEdges">
+      <path d={path} />
+    </svg>
+  )
+}
+
+/** The owner's own phone: turn it on, scan the link with the phone, type the code there. */
 export function PhonePage() {
   // Read again while it is open: the phone pairs, the code ends and Tailscale comes up on their own.
   const phone = useResult(() => window.copytrading.read.getPhone(), "phone", 2000)
@@ -39,10 +53,10 @@ export function PhonePage() {
           <Switch aria-label="Use CopyTrading on my iPhone" checked={on} disabled={busy} onCheckedChange={(next) => void run(() => act.setPhone({ on: next }))} />
         </SettingsRow>
         {url && on && (
-          <SettingsRow title="Link" description="Open it in Safari on your iPhone, then add it to your Home Screen.">
-            <span className={styles.link}>{url}</span>
+          <SettingsRow title="Open it on your iPhone" description="Scan this with the camera. In Safari tap •••, Share, then Add to Home Screen.">
+            {!paired_at && <QrCode text={url} />}
             <Button type="button" variant="secondary" size="sm" onClick={() => void navigator.clipboard.writeText(url).then(() => setCopied(true))}>
-              {copied ? "Copied" : "Copy"}
+              {copied ? "Copied" : "Copy link"}
             </Button>
           </SettingsRow>
         )}

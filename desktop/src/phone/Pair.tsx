@@ -29,7 +29,7 @@ export function Pair({ onPaired }: { onPaired: () => void }) {
       {inSafari ? (
         <>
           <h1>Add CopyTrading to your Home Screen</h1>
-          <p>Tap Share, then Add to Home Screen. Open it from there to finish.</p>
+          <p>Tap ••• beside the address, then Share, then Add to Home Screen. Open it from there to finish.</p>
         </>
       ) : (
         <form onSubmit={(event) => void pair(event)}>
