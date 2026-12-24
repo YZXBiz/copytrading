@@ -54,10 +54,12 @@
 .pin:hover .pinTip, .pin:focus-visible .pinTip { opacity: 1; visibility: visible; }
 
 /* What it is made of */
-.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 16px 24px; margin: 0; padding: 20px 20px 8px; color: var(--ink-3); }
+/* Even columns; one whose figure needs more takes it, and what does not fit goes to the next line whole. */
+.facts { display: flex; flex-wrap: wrap; gap: 16px 24px; margin: 0; padding: 20px 20px 8px; color: var(--ink-3); }
+.facts > div { flex: 1 1 104px; min-width: max-content; }
 .facts dt { font-size: 12px; line-height: 16px; }
-.facts dd { margin: 0; color: var(--ink-3); }
-.facts b { white-space: nowrap; color: var(--ink); font-size: 16px; font-weight: 600; line-height: 24px; font-variant-numeric: tabular-nums; }
+.facts dd { margin: 0; color: var(--ink-3); white-space: nowrap; }
+.facts b { color: var(--ink); font-size: 16px; font-weight: 600; line-height: 24px; font-variant-numeric: tabular-nums; }
 .facts [data-over] b { color: var(--down); }
 
 /* Rows under a band. Pressing one opens it; what it can do shows on the row in hand. */

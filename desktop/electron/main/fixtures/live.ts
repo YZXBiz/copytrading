@@ -1,7 +1,7 @@
-import type { AccountOverviewPage, GuruPerformance, SetupView, SourceActivityPage } from "../../../shared/contract"
+import type { AccountOverviewPage, GuruPerformance, SetupView, SourceActivity, SourceActivityPage } from "../../../shared/contract"
 
 // COPYTRADING_FIXTURE_SCENE=live: the samples in the shape most setups have. One guru into one real account with a long name, a paper
-// account beside it, a relay's label before every post, mostly talk, and only a few days of sales. A page that only looks right on
+// account beside it, every post in a relay's card with the guru's name before the words, mostly talk, and only a few days of sales. A page that only looks right on
 // tidy samples shows it here.
 
 const REAL = "my-long-named-live-account"
@@ -19,6 +19,13 @@ const TALK = [
 
 const inRealMoney = <T>(value: T): T => JSON.parse(JSON.stringify(value).replaceAll(PAPER, REAL).replaceAll('"environment":"paper"', '"environment":"live"'))
 
+/** The post as a relay sends it on: only a mention outside, and a card with the name before the words. */
+const relayed = (post: SourceActivity): SourceActivity => {
+  const description = post.text.startsWith("赵哥") ? post.text : `赵哥-股票：   ${post.text}`
+  const event = post.source_event ?? { event_type: "MESSAGE_CREATE", message_id: null, channel_id: null, author_id: null, timestamp: post.source_at, attachments: [], attachments_omitted: 0, payload_bytes: 1, capture_status: "complete" }
+  return { ...post, text: `@everyone\n${description}`, source_event: { ...event, content: "@everyone", embeds: [{ title: null, description, fields: [] }] } as SourceActivity["source_event"] }
+}
+
 const CHANGES: Record<string, (value: never) => unknown> = {
   getAccounts: (page: AccountOverviewPage) => {
     const real = inRealMoney(page.items[0]!)
@@ -27,7 +34,7 @@ const CHANGES: Record<string, (value: never) => unknown> = {
   getSourceActivity: (page: SourceActivityPage) => {
     const talk = page.items.find((p) => p.decision === "ignore")!
     const items = [...page.items.filter((p) => p.guru_id === "赵哥"), ...TALK.map(([source_at, text], i) => ({ ...talk, sequence: 1000 + i, source_id: `${talk.source_id}:${i}`, source_at, text }))]
-    return { ...page, items: inRealMoney(items.sort((a, b) => b.source_at.localeCompare(a.source_at))).map((p, i) => ({ ...p, sequence: 900 - i, text: p.text.startsWith("赵哥") ? p.text : `赵哥-股票：   ${p.text}` })) }
+    return { ...page, items: inRealMoney(items.sort((a, b) => b.source_at.localeCompare(a.source_at))).map((p, i) => relayed({ ...p, sequence: 900 - i })) }
   },
   getSetup: (setup: SetupView) => {
     const c = inRealMoney(setup.configuration!)

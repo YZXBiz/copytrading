@@ -2,6 +2,13 @@
 
 User-visible changes for each release are recorded here. Every GitHub release's notes come from its section. See [releases](docs/releases.md) for how a release is cut and [validation](docs/validation.md) for what is and is not proven.
 
+## 0.1.0-beta.22 — developer preview
+
+The guru's words, without the wrapping.
+
+- **Posts that arrive in a card read like any other.** Many relays put what a guru said in a card. Those lines still began with the guru's name in beta.21, and the open call drew the card around the words. Now you see only what they said.
+- **An account's day total no longer says which money it is.** The top of the page already does.
+
 ## 0.1.0-beta.21 — developer preview
 
 A calmer, fuller window on your Mac, in light and dark.

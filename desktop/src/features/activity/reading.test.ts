@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import type { PostReading, SourceActivity } from "../../../shared/contract"
 import { duration, fraction } from "./amounts"
-import { callHeadline, callNote, headline, instructionPhrase, isLabelOnly, portion, readableText, readingText } from "./reading"
+import { callHeadline, callNote, headline, instructionPhrase, isLabelOnly, portion, readableEmbeds, readableText, readingText } from "./reading"
 
 const post = (p: Partial<SourceActivity> = {}): SourceActivity => ({
   sequence: 1,
@@ -78,6 +78,20 @@ describe("reading", () => {
     expect(isLabelOnly("赵哥-股票：")).toBe(true)
     expect(isLabelOnly("buy now:")).toBe(false)
     expect(readableText(post({ text: "赵哥-股票：" }))).toBe("")
+  })
+
+  it("reads a post that is only one plain card as the guru's words, without the relay's label", () => {
+    const card = (description: string, over = {}) => ({ title: null, description, url: null, author: null, footer: null, fields: [], ...over })
+    const relayed = (embeds: unknown[], content = "@everyone") =>
+      post({ text: "@everyone", source_event: { event_type: "m", message_id: null, channel_id: null, author_id: null, timestamp: null, content, embeds, attachments: [], attachments_omitted: 0, payload_bytes: 1, capture_status: "complete" } as never })
+    const one = relayed([card("赵哥-股票：   139.2出一半134.5的nvda")])
+    expect(readingText(one, "赵哥")).toBe("139.2出一半134.5的nvda")
+    expect(readableText(one, "赵哥")).toBe("139.2出一半134.5的nvda")
+    expect(readableEmbeds(one)).toEqual([])
+    // A card that is only the label came with a picture: it is no words at all.
+    expect(readableText(relayed([card("赵哥-股票：")]), "赵哥")).toBe("")
+    // Words outside the card, a title or a second card: each is shown as it came.
+    for (const more of [relayed([card("news")], "look"), relayed([card("news", { title: "Reuters" })]), relayed([card("a"), card("b")])]) expect(readableEmbeds(more).length).toBeGreaterThan(0)
   })
 
   it("keeps the captured content when the capture is complete, and the text otherwise", () => {

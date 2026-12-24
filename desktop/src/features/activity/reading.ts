@@ -89,11 +89,20 @@ export function instructionPhrase(i: SourceInstruction): string {
 // Only a topic that says "stock" goes with the name: options, crypto, a ticker or an order is part of what was said.
 const RELAY_LABEL = /^(?:[-－—](?:股票|美股|正股|stocks?))?[：:]/i
 
+const withoutMentions = (text: string) => text.replaceAll("@everyone", "").replaceAll("@here", "").trim()
+
+/** The words of a post that is nothing but one plain card: many relays put what the guru said in one, with only a mention outside it. */
+function cardWords(post: SourceActivity): string | null {
+  const event = post.source_event
+  if (event?.capture_status !== "complete" || withoutMentions(event.content) || event.embeds.length !== 1) return null
+  const [card] = event.embeds
+  return card && !hasText(card.title) && card.fields.length === 0 && hasText(card.description) ? card.description : null
+}
+
 /** The post's own words with only mass mentions and outer whitespace removed; line breaks stay. `guru` is the name shown for who said it. */
 export function readingText(post: SourceActivity, guru = ""): string {
   const event = post.source_event
-  const source = event?.capture_status === "complete" ? event.content : post.text
-  const text = source.replaceAll("@everyone", "").replaceAll("@here", "").trim()
+  const text = withoutMentions(cardWords(post) ?? (event?.capture_status === "complete" ? event.content : post.text))
   // A relay puts the guru's name before every post it passes on ("赵哥-股票：   139.2出一半"): who said it is already on the page.
   // A name ending in a figure may be the start of a time ("Trader9:30 buy").
   const label = guru && text.startsWith(guru) && !/^\d[：:]\d/.test(text.slice(guru.length - 1)) ? RELAY_LABEL.exec(text.slice(guru.length)) : null
@@ -110,10 +119,10 @@ export function isLabelOnly(text: string): boolean {
 
 const hasText = (text: string | null | undefined): text is string => Boolean(text?.trim())
 
-/** Captured embeds that carry readable content of their own. */
+/** Captured embeds that carry readable content of their own, beyond the words themselves. */
 export function readableEmbeds(post: SourceActivity) {
   const event = post.source_event
-  if (event?.capture_status !== "complete") return []
+  if (event?.capture_status !== "complete" || cardWords(post) !== null) return []
   return event.embeds.filter(
     (e) =>
       (hasText(e.title) || hasText(e.description) || e.fields.some((f) => hasText(f.name) || hasText(f.value))) &&
