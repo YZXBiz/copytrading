@@ -1119,6 +1119,12 @@ export type ReadApi = { [K in ReadName]: Call<ReadOperations[K]> }
 export type ActApi = { [K in ActName]: Call<ActOperations[K]> }
 
 /** `window.copytrading`: everything the renderer may do. No ipcRenderer, no raw engine pipe. */
+/** The owner's phone, as the Mac remembers it: a hash of the key it was given, never the key. */
+export interface PairedPhone {
+  key_sha256: string
+  paired_at: string
+}
+
 /** Post ids and when each was skipped, in milliseconds. */
 export type SkippedCalls = Record<string, number>
 

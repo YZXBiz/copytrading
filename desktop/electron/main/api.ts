@@ -79,14 +79,12 @@ type Params = Record<string, unknown>
 interface Ctx extends Deps {
   /** Previews the engine planned this session, by preview id: what a later confirmation asks about. */
   seen: Map<string, unknown>
-  /** A start is being looked at; a second look waits for the next time. */
-  settling: boolean
+  /** Shared by the window's api and the phone's. `settling`: a start is being looked at; a second look waits for the next time. */
+  shared: { settling: boolean; validated?: { token: string; revision: string } }
   /** How each start this session ended, by activation id: null committed, otherwise the words for why it did not take. */
   outcomes: Map<string, string | null>
   /** Backups the owner opened this session, by staging id: what a restore's dialog says about them. */
   staged: Map<string, RestorePreview>
-  /** The engine's latest validation grant: its canonical revision for the setup it just checked. */
-  validated?: { token: string; revision: string }
 }
 type Handler = (params: Params, ctx: Ctx) => Promise<unknown>
 /** What a confirmation says, and the params to send in place of the page's when main knows better. */
@@ -311,8 +309,8 @@ interface Activation {
  */
 async function settleOnce(ctx: Ctx): Promise<"committed" | "pending"> {
   const pending = ctx.setup.pending()
-  if (!pending || ctx.settling) return pending ? "pending" : "committed"
-  ctx.settling = true
+  if (!pending || ctx.shared.settling) return pending ? "pending" : "committed"
+  ctx.shared.settling = true
   try {
     let status: Activation
     try {
@@ -351,7 +349,7 @@ async function settleOnce(ctx: Ctx): Promise<"committed" | "pending"> {
     ctx.outcomes.set(id, message)
     throw new Refusal(message)
   } finally {
-    ctx.settling = false
+    ctx.shared.settling = false
   }
 }
 
@@ -530,7 +528,7 @@ const ACT_HANDLERS: Record<ActName, Handler> = {
       const { configuration, revision, secretRevision } = ctx.setup.current() ?? savedSetup(ctx)
       if (ctx.setup.pending()) throw new Refusal("The last start is still waiting for the engine to confirm it.")
       if (ctx.secrets.revision?.toLowerCase() !== secretRevision.toLowerCase()) throw new Refusal("This setup's saved keys are not in this app yet.")
-      const engineRevision = ctx.validated && ctx.validated.token === p.validation_token ? ctx.validated.revision : undefined
+      const engineRevision = ctx.shared.validated && ctx.shared.validated.token === p.validation_token ? ctx.shared.validated.revision : undefined
       return {
         text: startText(configuration),
         send: { configuration, revision, engineRevision, resume: p.resume === true, secrets: engineSecrets(configuration, ctx), validation_token: p.validation_token, activation_id: p.activation_id },
@@ -540,7 +538,7 @@ const ACT_HANDLERS: Record<ActName, Handler> = {
       // The file is what the dialog described, or nothing starts: a page cannot swap the setup while the dialog is open.
       const now = ctx.setup.current()
       if (!now || now.revision !== revision || !isDeepStrictEqual(now.configuration, request.configuration)) throw new Refusal("The saved setup changed while you were confirming. Try again.")
-      ctx.validated = undefined
+      ctx.shared.validated = undefined
       const outcome = await runStart(ctx, request, typeof engineRevision === "string" ? engineRevision : undefined)
       if (outcome === null) await turnOnAccounts(ctx, (request.configuration as TradingConfiguration).accounts.map((a) => a.id), resume === true)
       return value("trading")(await ctx.engine.request("get_trading_status"))
@@ -664,7 +662,7 @@ const ACT_HANDLERS: Record<ActName, Handler> = {
         secrets: engineSecrets(p.configuration as TradingConfiguration, ctx),
       }),
     ) as unknown as TradingValidation
-    ctx.validated =
+    ctx.shared.validated =
       result.activation_token && result.report?.configuration_revision
         ? { token: result.activation_token, revision: result.report.configuration_revision }
         : undefined
@@ -752,8 +750,8 @@ function reply(result: Result<unknown>, ctx: Ctx): Result<unknown> {
 }
 
 export function createApi(deps: Deps) {
-  const ctx: Ctx = { ...deps, seen: new Map(), settling: false, outcomes: new Map(), staged: new Map() }
-  const run = async (handlers: Record<string, Handler>, names: readonly string[], name: unknown, params: unknown): Promise<Result<unknown>> => {
+  const ctx: Ctx = { ...deps, seen: new Map(), shared: { settling: false }, outcomes: new Map(), staged: new Map() }
+  const run = async (ctx: Ctx, handlers: Record<string, Handler>, names: readonly string[], name: unknown, params: unknown): Promise<Result<unknown>> => {
     if (typeof name !== "string" || !names.includes(name)) return { ok: false, error: "The request was not valid." }
     if (params !== undefined && (typeof params !== "object" || params === null || Array.isArray(params))) {
       return { ok: false, error: "The request was not valid." }
@@ -768,10 +766,15 @@ export function createApi(deps: Deps) {
       if (handlers === ACT_HANDLERS && CHANGES_READ_KEYS.has(name)) await ctx.readers.attach()
     }
   }
-  return {
-    read: (name: unknown, params: unknown) => run(READ_HANDLERS, READS, name, params),
-    act: (name: unknown, params: unknown) => run(ACT_HANDLERS, ACTS, name, params),
-  }
+  const answering = (ctx: Ctx) => ({
+    read: (name: unknown, params: unknown) => run(ctx, READ_HANDLERS, READS, name, params),
+    act: (name: unknown, params: unknown) => run(ctx, ACT_HANDLERS, ACTS, name, params),
+  })
+  // The same api, its plans and starts included, asking somewhere other than the Mac's own dialog.
+  return { ...answering(ctx), asking: (confirm: Deps["confirm"]): Api => answering({ ...ctx, confirm }) }
 }
 
-export type Api = ReturnType<typeof createApi>
+export interface Api {
+  read(name: unknown, params: unknown): Promise<Result<unknown>>
+  act(name: unknown, params: unknown): Promise<Result<unknown>>
+}
