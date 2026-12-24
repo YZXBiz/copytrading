@@ -86,8 +86,8 @@ export function instructionPhrase(i: SourceInstruction): string {
   return `Sell ${i.fraction ? portion(i.fraction) : "some"} of ${i.symbol} at ${at}`
 }
 
-// shortcut: only these topics are known to be a relay's; add one when a relay uses it. Any other word may be a stock or an order, and stays.
-const RELAY_LABEL = /^(?:[-－—](?:股票|加密|期权|美股|港股|正股|币圈|stocks?|crypto|options?))?[：:]/i
+// Only a topic that says "stock" goes with the name: options, crypto, a ticker or an order is part of what was said.
+const RELAY_LABEL = /^(?:[-－—](?:股票|美股|正股|stocks?))?[：:]/i
 
 /** The post's own words with only mass mentions and outer whitespace removed; line breaks stay. `guru` is the name shown for who said it. */
 export function readingText(post: SourceActivity, guru = ""): string {
@@ -95,7 +95,8 @@ export function readingText(post: SourceActivity, guru = ""): string {
   const source = event?.capture_status === "complete" ? event.content : post.text
   const text = source.replaceAll("@everyone", "").replaceAll("@here", "").trim()
   // A relay puts the guru's name before every post it passes on ("赵哥-股票：   139.2出一半"): who said it is already on the page.
-  const label = guru && text.startsWith(guru) ? RELAY_LABEL.exec(text.slice(guru.length)) : null
+  // A name ending in a figure may be the start of a time ("Trader9:30 buy").
+  const label = guru && text.startsWith(guru) && !/^\d[：:]\d/.test(text.slice(guru.length - 1)) ? RELAY_LABEL.exec(text.slice(guru.length)) : null
   return (label && text.slice(guru.length + label[0].length).trim()) || text
 }
 

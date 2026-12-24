@@ -73,7 +73,7 @@ export function Call({ id, tab }: { id: number; tab: Route }) {
   }
   const skip = useSkip(go)
   const row = selected?.id === id ? selected : null
-  if (!row) return <><Head tab={tab} title="Call" /><div className={styles.alone} role="status">{rows === null || selected === null ? "Loading" : "Looking for this call"}</div></>
+  if (!row) return <><Head tab={tab} title="Call" /><div className={styles.alone} role="status">{rows === null ? "Loading" : "Looking for this call"}</div></>
 
   const place = waiting.findIndex((r) => r.id === id)
   const today = monthDay(row.post.source_at) === monthDay(now.toISOString())

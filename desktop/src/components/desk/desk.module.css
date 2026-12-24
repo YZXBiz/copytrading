@@ -36,6 +36,7 @@
 
 /* The head of a page: its name or its choices on the left, what it can do on the right. Everything on a page starts and ends 20 from its edge; only a tint reaches further, to 8. */
 .bar { display: flex; flex: none; align-items: center; gap: 8px; height: 48px; padding: 0 20px; -webkit-app-region: drag; }
+.bar [title], body:has(:is([role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"])) .bar { -webkit-app-region: no-drag; }
 .bar h1 { overflow: hidden; margin: 0; font-size: 14px; font-weight: 600; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
 .space { flex: 1; }
 .scroll { min-height: 0; flex: 1; overflow: hidden auto; padding-bottom: 12px; scrollbar-width: thin; border-radius: 0 0 12px 12px; container: list / inline-size; }

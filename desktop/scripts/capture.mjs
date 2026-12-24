@@ -28,7 +28,7 @@ const press = (...keys) =>
   `(async () => { for (const key of ${JSON.stringify(keys)}) { document.body.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true })); await new Promise((r) => setTimeout(r, 500)) } await new Promise((r) => setTimeout(r, 1200)) })()`
 const openAssistant = `(async () => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "j", metaKey: true, bubbles: true })); await new Promise((r) => setTimeout(r, 1200)) })()`
 
-const askAssistant = `(async () => { await ${openAssistant}; const s = [...document.querySelectorAll("button")].find((e) => e.textContent.includes("What's in my paper account?")); s.click(); await new Promise((r) => setTimeout(r, 3000)) })()`
+const askAssistant = `(async () => { await ${openAssistant}; const s = [...document.querySelectorAll("button")].find((e) => e.textContent.includes("What's in my account?")); s.click(); await new Promise((r) => setTimeout(r, 3000)) })()`
 
 // ⌘K opens the search; its posts need a moment to load.
 const pressSearch = `window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", metaKey: true, bubbles: true })); await new Promise((r) => setTimeout(r, 1500))`

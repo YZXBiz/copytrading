@@ -16,6 +16,7 @@ import { GuruFacts } from "./GuruFacts"
 import { GuruHeader } from "./GuruHeader"
 import { GuruMade } from "./GuruMade"
 import { type Guru, guruHoldings } from "./model"
+import { performanceOf } from "./use-gurus"
 
 /** One guru's page: whether they are copied, what sales on their calls made, the figures on one line, then their calls. */
 export function GuruPage({ guru, accounts, setUpAccountIds }: { guru: Guru; accounts: Loaded<AccountOverviewPage>; setUpAccountIds: Set<string> }) {
@@ -24,7 +25,7 @@ export function GuruPage({ guru, accounts, setUpAccountIds }: { guru: Guru; acco
   const [chosen, setChosen] = useState(guru.accounts[0]?.id ?? "")
   // Performance is one account's: the chosen one, or the first when the choice left the setup.
   const accountId = guru.accounts.some((a) => a.id === chosen) ? chosen : (guru.accounts[0]?.id ?? "")
-  const performance = useResult(() => window.copytrading.read.getGuruPerformance({ account_id: accountId, guru_id: guru.id }), `performance:${guru.id}:${accountId}`, 60_000)
+  const performance = useResult(() => performanceOf(accountId, guru.id), `performance:${guru.id}:${accountId}`, 60_000)
 
   const calls = useMemo(() => all?.filter((row) => row.guruId === guru.id) ?? null, [all, guru.id])
   // What is held in the chosen account only, as every other figure here: real and paper money are never added together.

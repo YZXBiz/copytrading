@@ -14,7 +14,7 @@ import { CopyingBanner } from "./CopyingBanner"
 import { CopyingButton } from "./CopyingButton"
 import frame from "./frame.module.css"
 import { Rail } from "./Rail"
-import { type Route, type ScreenId, href } from "./route"
+import { type Route, type ScreenId, href, parseHash } from "./route"
 import { SearchPalette, useSearchShortcut } from "./SearchPalette"
 import { Sidebar } from "./Sidebar"
 import type { CopyingStatus } from "./use-copying-status"
@@ -82,7 +82,8 @@ export function AppFrame({ route, accounts, live, old, setup, selectedAccountId,
   const looked = useRef<string | null>(null)
   looked.current = selectedAccountId ?? accountOfHash(window.location.hash) ?? looked.current
   const before = useRef(href("accounts"))
-  if (route.screen !== "settings") before.current = window.location.hash || href("accounts")
+  // The address changes a moment before the route does, so both are asked.
+  if (route.screen !== "settings" && parseHash(window.location.hash).screen !== "settings") before.current = window.location.hash || href("accounts")
   // Opening the call takes the Assistant's place, and the other way round: one thing beside the page at a time.
   const showCall = pane && selected !== null && !assistant.open && !ALONE.includes(route.screen)
 

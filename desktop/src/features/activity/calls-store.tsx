@@ -60,7 +60,7 @@ function useMinute(): Date {
   return now
 }
 
-export function CallsProvider({ route, accounts, config, ready, status, onChanged, children }: { route: Route; accounts: AccountOverview[]; config: TradingConfiguration | null; ready: boolean; status: TradingStatus | null; onChanged: () => void; children: ReactNode }) {
+export function CallsProvider({ route, opens, accounts, config, ready, status, onChanged, children }: { route: Route; opens: boolean; accounts: AccountOverview[]; config: TradingConfiguration | null; ready: boolean; status: TradingStatus | null; onChanged: () => void; children: ReactNode }) {
   const posts = usePosts((before_seq, limit) => window.copytrading.read.getSourceActivity({ before_seq, limit }), `activity:${ready}`)
   const skipped = useSkippedCalls()
   const now = useMinute()
@@ -84,15 +84,26 @@ export function CallsProvider({ route, accounts, config, ready, status, onChange
   const rows = useMemo(() => (items && skipped ? followedPosts(items, config).map(rowOf) : null), [items, skipped, config, rowOf])
   const waiting = useMemo(() => (rows ?? []).filter((r) => r.state === "waiting"), [rows])
 
+  const refresh = posts.status === "ready" ? posts.refresh : posts.status === "error" ? posts.retry : undefined
+  const reread = useRef(refresh)
+  reread.current = refresh
+
   // A link to one post (a notification, the menu bar, the search) opens it in the pane, then leaves the address at the list: J and K
   // move the choice without adding a step to Back, and the same link pressed again opens it again.
   useEffect(() => {
     if (route.screen !== "activity" || !route.id) return
     open(Number(route.id))
+    // An alert can name a post this list has not read yet.
+    reread.current?.()
     setTab("all")
     setOnly(null)
     window.history.replaceState(null, "", href("activity"))
   }, [route, open])
+
+  // Narrowed to one account only while Calls is open: the next visit starts with all of them.
+  useEffect(() => {
+    if (route.screen !== "activity") setOnly(null)
+  }, [route.screen])
 
   // A chosen post from a channel no longer followed still opens; one older than the pages read is read back to.
   const found = useMemo(() => {
@@ -106,20 +117,20 @@ export function CallsProvider({ route, accounts, config, ready, status, onChange
     if ((posts.items.at(-1)?.sequence ?? 0) > chosen) posts.showOlder()
   }, [chosen, found, posts])
 
-  const selected = found ?? waiting[0] ?? rows?.find((r) => r.state !== "talk" && r.state !== "reading") ?? rows?.[0] ?? null
+  // One chosen but not read yet shows nothing: another call must never stand in its place, with buttons that would answer it.
+  const selected = chosen !== null ? found : (waiting[0] ?? rows?.find((r) => r.state !== "talk" && r.state !== "reading") ?? rows?.[0] ?? null)
   // A call that waits stays in the pane once shown: a newer one must never take its place under a finger about to press.
   useEffect(() => {
     if (chosen === null && selected?.state === "waiting") show((was) => ({ ...was, chosen: selected.id }))
   }, [chosen, selected])
-  // Each call that starts to wait opens by itself, once, and only when no other call is open.
+  // Each call that starts to wait opens by itself, once, unless the open one still waits for its answer. On the iPhone a call has a page of its own.
   const met = useRef(new Set<number>())
   useEffect(() => {
     const fresh = waiting.filter((r) => !met.current.has(r.id))
     for (const r of fresh) met.current.add(r.id)
-    if (fresh[0]) show((was) => (was.pane ? was : { chosen: fresh[0]!.id, pane: true }))
-  }, [waiting])
+    if (opens && fresh[0]) show((was) => (was.pane && waiting.some((r) => r.id === was.chosen) ? was : { chosen: fresh[0]!.id, pane: true }))
+  }, [waiting, opens])
 
-  const refresh = posts.status === "ready" ? posts.refresh : posts.status === "error" ? posts.retry : undefined
   const changed = useCallback(() => {
     refresh?.()
     onChanged()

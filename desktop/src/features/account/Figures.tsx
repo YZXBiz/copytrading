@@ -9,7 +9,7 @@ export function Figures({ account, limits }: { account: AccountOverview; limits:
   const { balance, pending_orders: waiting } = account
   const lost = Math.max(0, -Number(balance?.day_change_usd ?? 0))
   const invested = Number(account.total_exposure_usd ?? 0)
-  const cap = (usd: number) => (usd > 0 ? ` of ${dollars(String(usd))}` : "")
+  const cap = (usd: number) => (usd > 0 ? ` of\u00a0${dollars(String(usd))}` : "")
   const over = (used: number, usd: number | undefined) => (usd !== undefined && usd > 0 && used >= usd ? "" : undefined)
   return (
     <dl className={styles.facts}>

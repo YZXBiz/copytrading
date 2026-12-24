@@ -80,7 +80,7 @@ export function PhoneApp() {
     <MotionConfig reducedMotion="user">
       <ToastStackProvider duration={6000}>
         <AssistantPanelProvider>
-        <CallsProvider route={NO_ROUTE} accounts={desk.all} config={desk.config ?? null} ready={desk.engine.state === "running"} status={desk.copying.status} onChanged={desk.accounts.retry}>
+        <CallsProvider route={NO_ROUTE} opens={false} accounts={desk.all} config={desk.config ?? null} ready={desk.engine.state === "running"} status={desk.copying.status} onChanged={desk.accounts.retry}>
           <Away value={desk.copying.away}>
             <Pages route={route} desk={desk} />
           </Away>

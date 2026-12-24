@@ -4,6 +4,7 @@
 
 /* The window's own corner: it drags the window, and nothing pressed in it does. */
 .top { position: absolute; z-index: 1; top: 0; left: 0; display: flex; align-items: center; justify-content: flex-end; gap: 2px; width: var(--side); height: 60px; padding: 4px 10px 0 84px; -webkit-app-region: drag; }
+body:has(:is([role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"])) .top { -webkit-app-region: no-drag; }
 .app[data-narrow] .top { width: 100%; height: 56px; padding-top: 8px; justify-content: flex-start; }
 .top .copying { flex: none; margin-left: auto; }
 
