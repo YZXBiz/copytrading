@@ -13,7 +13,7 @@ const when = (t: ChartTrade) => `${dateTime(new Date(t.at).toISOString())}, ${t.
 
 /** One or more trades on the balance line, as the newest one's logo. Hovering says what they were; pressing opens the newest one's call, or the stock when the call is not on hand. */
 export function CallPin({ pin, top, accountId }: { pin: ChartPin; top: number; accountId: string }) {
-  const { rows, select, setPane } = useCalls()
+  const { rows, open } = useCalls()
   const newest = pin.trades[0]!
   const call = newest.source === null ? undefined : rows?.find((row) => sourceKey(row.post) === newest.source)
   const more = pin.trades.length - LISTED
@@ -25,8 +25,7 @@ export function CallPin({ pin, top, accountId }: { pin: ChartPin; top: number; a
       onClick={(event) => {
         if (!call) return
         event.preventDefault()
-        select(call.id)
-        setPane(true)
+        open(call.id)
       }}
       data-edge={pin.x < 0.2 ? "start" : pin.x > 0.8 ? "end" : undefined}
       aria-label={pin.trades.map((t) => `${what(t)}, ${when(t)}`).join(". ")}

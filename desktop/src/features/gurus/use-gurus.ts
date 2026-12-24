@@ -11,18 +11,27 @@ export function useGurus(): { gurus: Guru[]; config: TradingConfiguration | null
   return { gurus: guruDirectory(config), config, setup }
 }
 
+/** The last read of each guru in each account, for a minute: the sidebar and the gurus' pages share them, and while the window is hidden they stand. Each one costs the engine a walk through the account's whole ledger. */
+const kept = new Map<string, { at: number; read: Promise<Result<GuruPerformance>> }>()
+
+/** What one guru's calls made in one account. */
+export function performanceOf(account_id: string, guru_id: string): Promise<Result<GuruPerformance>> {
+  const key = `${account_id} ${guru_id}`
+  const had = kept.get(key)
+  if (had && (document.hidden || Date.now() - had.at < 55_000)) return had.read
+  const read = window.copytrading.read.getGuruPerformance({ account_id, guru_id }).catch((e: unknown): Result<GuruPerformance> => ({ ok: false, error: e instanceof Error ? e.message : "The request failed." }))
+  kept.set(key, { at: Date.now(), read })
+  // One that failed is asked again the next time, not remembered.
+  void read.then((result) => !result.ok && kept.get(key)?.read === read && kept.delete(key))
+  return read
+}
+
 /** Each guru's performance in the first account they are copied into (the one their page opens on); null for a guru with no account. One failed read fails only that guru. */
 function useGuruPerformances(gurus: Guru[]) {
   const key = gurus.map((g) => `${g.id}:${g.accounts[0]?.id ?? ""}`).join("|")
   return useResult<Record<string, Result<GuruPerformance | null>>>(
     async () => {
-      const reads = await Promise.all(
-        gurus.map(async (g): Promise<Result<GuruPerformance | null>> => {
-          const account_id = g.accounts[0]?.id
-          if (!account_id) return { ok: true, value: null }
-          return window.copytrading.read.getGuruPerformance({ account_id, guru_id: g.id }).catch((e: unknown) => ({ ok: false as const, error: e instanceof Error ? e.message : "The request failed." }))
-        }),
-      )
+      const reads = await Promise.all(gurus.map((g): Promise<Result<GuruPerformance | null>> => (g.accounts[0] ? performanceOf(g.accounts[0].id, g.id) : Promise.resolve({ ok: true, value: null }))))
       return { ok: true, value: Object.fromEntries(gurus.map((g, i) => [g.id, reads[i]!])) }
     },
     `performances:${key}`,

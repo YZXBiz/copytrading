@@ -12,9 +12,3 @@ export function dayLabel(iso: string, now: Date): string {
   if (days === 1) return "Yesterday"
   return new Date(iso).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })
 }
-
-/** The owner's calendar day around `now`, as the engine's day-stats window. */
-export function dayWindow(now: Date): { day_start: string; day_end: string } {
-  const start = startOfDay(now)
-  return { day_start: start.toISOString(), day_end: new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1).toISOString() }
-}

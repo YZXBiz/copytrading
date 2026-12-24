@@ -2,6 +2,18 @@
 
 User-visible changes for each release are recorded here. Every GitHub release's notes come from its section. See [releases](docs/releases.md) for how a release is cut and [validation](docs/validation.md) for what is and is not proven.
 
+## 0.1.0-beta.21 — developer preview
+
+A calmer, fuller window on your Mac, in light and dark.
+
+- **One sidebar for everything.** Your accounts with what they are worth, the stocks in the one you are looking at, your gurus with what their sales made, and whether copying is on, on every page. It replaces the tabs, the icon strip and the lists that changed from page to page. Hide it with one press; in a small window it folds to icons by itself.
+- **Calls you can read.** The guru's words fill the line. The name a relay puts before each stock post is gone, and so is a mark on every line that said nothing.
+- **A few sales look like a few sales.** Until a guru has sold on more than five days, each day is a bar with its amount, not a line drawn between two points. The iPhone does the same.
+- **The call opens when it matters.** A call that starts to wait opens beside the page by itself; otherwise the page has the whole window until you press one. Its notification opens that very call.
+- **An account's calls, all of them.** **All calls** under an account's latest day lists every call copied into it. The list beside Calls that picked an account or a guru is gone; a guru's page has all of theirs.
+- **A light theme with depth.** Whiter pages, cleaner edges, and gains and losses that are easier to read.
+- **Your real account opens first.** With both a real and a paper account, the app now opens on the real one, on your Mac and your iPhone, and lists it first. A guru copied into both shows what they made with real money first.
+
 ## 0.1.0-beta.20 — developer preview
 
 Sell a stock from your iPhone in one sheet, and clearer pages on both.

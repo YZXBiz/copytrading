@@ -168,11 +168,11 @@ of that size instead of one tall page. Capture waits until no region is still lo
 The desk opens dark. Settings > General has Dark, Light and System (`getTheme` / `setTheme`, saved in `preferences.json`).
 Main sets `nativeTheme.themeSource` from it before the window exists, so the page's `prefers-color-scheme` and the window's
 own colour are right at first paint; `src/main.tsx` only follows that media query. The window has a hidden title bar
-(`hiddenInset`), and the tabs share its strip with the traffic lights. The strip is a drag area; anything pressable inside is
+(`hiddenInset`): the traffic lights sit in the sidebar's corner. That corner and every page's head are drag areas; anything pressable inside is
 `no-drag` (one rule in `index.css`). The window is at least 980×640.
 
-The frame is in `src/features/shell/`: `TopStrip` (tabs and the Copying button), `Rail` (icons), `SideList` (what the page can be
-about), the page, and beside it either the open call (`features/activity/CallPane`) or the Assistant.
+The frame is in `src/features/shell/`: `Sidebar` (every page, account and guru, and the Copying button), `Rail` (its icons, while
+it is hidden), the page, and beside it either the open call (`features/activity/CallPane`) or the Assistant.
 
 ## Design foundation
 

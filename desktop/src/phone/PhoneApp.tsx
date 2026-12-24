@@ -4,6 +4,7 @@ import { ToastStackProvider } from "@/components/arc/toast-stack/toast-stack"
 import { Glyph, type GlyphName } from "@/components/desk/Glyph"
 import { Nothing } from "@/components/desk/Nothing"
 import { CallsProvider, useCalls } from "@/features/activity/calls-store"
+import { AssistantPanelProvider } from "@/features/assistant/assistant-panel"
 import { FillToasts } from "@/features/shell/FillToasts"
 import { type ScreenId, parseHash } from "@/features/shell/route"
 import { type Desk, useDesk } from "@/features/shell/use-desk"
@@ -78,11 +79,13 @@ export function PhoneApp() {
   return (
     <MotionConfig reducedMotion="user">
       <ToastStackProvider duration={6000}>
-        <CallsProvider route={NO_ROUTE} accounts={desk.all} config={desk.config ?? null} ready={desk.engine.state === "running"} status={desk.copying.status} onChanged={desk.accounts.retry}>
+        <AssistantPanelProvider>
+        <CallsProvider route={NO_ROUTE} opens={false} accounts={desk.all} config={desk.config ?? null} ready={desk.engine.state === "running"} status={desk.copying.status} onChanged={desk.accounts.retry}>
           <Away value={desk.copying.away}>
             <Pages route={route} desk={desk} />
           </Away>
         </CallsProvider>
+        </AssistantPanelProvider>
         <FillToasts />
       </ToastStackProvider>
     </MotionConfig>

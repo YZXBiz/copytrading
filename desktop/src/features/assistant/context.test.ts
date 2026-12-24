@@ -48,7 +48,7 @@ describe("suggestions", () => {
     expect(suggestions("accounts", "Zhao", false)[0]).toBe("Where do I find a channel ID?")
   })
   it("leads with a question about the screen, naming the guru when there is one", () => {
-    expect(suggestions("accounts", null, true)[0]).toBe("What's in my paper account?")
+    expect(suggestions("accounts", null, true)[0]).toBe("What's in my account?")
     expect(suggestions("gurus", "Zhao", true)[0]).toBe("How did Zhao do this week?")
     expect(suggestions("settings", null, true)).toHaveLength(4)
   })

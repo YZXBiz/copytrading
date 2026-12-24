@@ -34,14 +34,15 @@
 :global(html:not(.dark)) .tile { background: color-mix(in srgb, var(--hue) 28%, #fff); color: color-mix(in srgb, var(--hue) 38%, #000); }
 :global(html:not(.dark)) .face { background: #fbe2d5; color: #7c3714; }
 
-/* The head of a page: its name or its choices on the left, what it can do on the right. */
-.bar { display: flex; flex: none; align-items: center; gap: 8px; height: 48px; padding: 0 12px 0 16px; }
+/* The head of a page: its name or its choices on the left, what it can do on the right. Everything on a page starts and ends 20 from its edge; only a tint reaches further, to 8. */
+.bar { display: flex; flex: none; align-items: center; gap: 8px; height: 48px; padding: 0 20px; -webkit-app-region: drag; }
+.bar [title], body:has(:is([role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"])) .bar { -webkit-app-region: no-drag; }
 .bar h1 { overflow: hidden; margin: 0; font-size: 14px; font-weight: 600; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
 .space { flex: 1; }
 .scroll { min-height: 0; flex: 1; overflow: hidden auto; padding-bottom: 12px; scrollbar-width: thin; border-radius: 0 0 12px 12px; container: list / inline-size; }
 
 /* The band over a group of lines. As a button it folds them. */
-.band { display: flex; align-items: center; gap: 8px; width: calc(100% - 16px); height: 32px; margin: 12px 8px 4px; border: 0; padding: 0 12px 0 8px; border-radius: 8px; background: var(--band); color: var(--ink); font: inherit; font-size: 12px; font-weight: 500; line-height: 16px; text-align: left; cursor: default; }
+.band { display: flex; align-items: center; gap: 8px; width: calc(100% - 16px); height: 32px; margin: 16px 8px 4px; border: 0; padding: 0 12px; border-radius: 8px; background: var(--band); color: var(--ink); font: inherit; font-size: 12px; font-weight: 500; line-height: 16px; text-align: left; cursor: default; }
 .scroll > :first-child > .group:first-child .band { margin-top: 0; }
 button.band:hover { background: var(--hover); }
 .band svg { color: var(--ink-3); transition: transform var(--small); }

@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/YZXBiz/copytrading/releases/download/v0.1.0-beta.20/CopyTrading-0.1.0-beta.20.dmg"><img src="https://img.shields.io/badge/Download_for_macOS-0.1.0--beta.20-1d1d1f?style=for-the-badge&logo=apple&logoColor=white" alt="Download CopyTrading for macOS" height="36"></a>
+  <a href="https://github.com/YZXBiz/copytrading/releases/download/v0.1.0-beta.21/CopyTrading-0.1.0-beta.21.dmg"><img src="https://img.shields.io/badge/Download_for_macOS-0.1.0--beta.21-1d1d1f?style=for-the-badge&logo=apple&logoColor=white" alt="Download CopyTrading for macOS" height="36"></a>
 </p>
 
 <p align="center">
@@ -46,7 +46,7 @@ CopyTrading is a macOS app that reads the stock calls traders post on Discord, t
     <td colspan="2" align="center"><sub><b>On your iPhone</b>: your balance, your gurus, and a slide to sell</sub></td>
   </tr>
   <tr>
-    <td width="50%"><a href="docs/assets/guru.png"><img src="docs/assets/guru.png" alt="A guru's page: what sales on their calls made, by day against break-even, their best and worst call, and every call by day"></a></td>
+    <td width="50%"><a href="docs/assets/guru.png"><img src="docs/assets/guru.png" alt="A guru's page: what sales on their calls made, a bar for each day, their best and worst call, and every call by day"></a></td>
     <td width="50%"><a href="docs/assets/calls.png"><img src="docs/assets/calls.png" alt="Calls: the ones waiting for you, then each day's, with what every account did; the open call is told as a conversation beside the list"></a></td>
   </tr>
   <tr>
@@ -55,7 +55,7 @@ CopyTrading is a macOS app that reads the stock calls traders post on Discord, t
   </tr>
   <tr>
     <td width="50%"><a href="docs/assets/gurus.png"><img src="docs/assets/gurus.png" alt="Gurus side by side: what their sales made and how it went, how many won and what is held now, above the latest calls"></a></td>
-    <td width="50%"><a href="docs/assets/connections.png"><img src="docs/assets/connections.png" alt="Connections: Discord, the model that reads posts, a paper broker account and a guru, all saved"></a></td>
+    <td width="50%"><a href="docs/assets/connections.png"><img src="docs/assets/connections.png" alt="Connections: Discord, the model that reads posts, a paper broker account and two gurus, with changes ready to apply"></a></td>
   </tr>
   <tr>
     <td align="center"><sub><b>Gurus</b>: compared side by side</sub></td>
@@ -86,7 +86,7 @@ Works with a dozen hosted model services, local models through Ollama, or any Op
 
 You need an Apple silicon Mac running macOS 26 or later.
 
-1. **[Download CopyTrading for macOS](https://github.com/YZXBiz/copytrading/releases/download/v0.1.0-beta.20/CopyTrading-0.1.0-beta.20.dmg)**.
+1. **[Download CopyTrading for macOS](https://github.com/YZXBiz/copytrading/releases/download/v0.1.0-beta.21/CopyTrading-0.1.0-beta.21.dmg)**.
 2. Open the DMG and drag **CopyTrading** into **Applications**.
 3. Open CopyTrading. Preview builds are not yet notarized by Apple, so the first time macOS blocks it: go to **System Settings → Privacy & Security** and choose **Open Anyway**. You only do this once.
 

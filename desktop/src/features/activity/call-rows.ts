@@ -78,7 +78,7 @@ function titleOf(post: SourceActivity, state: CallState, symbol: string | null, 
   return symbol ? `${what} ${symbol}` : enteredByOwner(post) ? "Your own trade" : `${what} a call`
 }
 
-export function callRow(post: SourceActivity, now: Date, skipped: boolean): CallRow {
+export function callRow(post: SourceActivity, now: Date, skipped: boolean, guru = ""): CallRow {
   const call = openCall(post, { skipped, now })
   const state = stateOf(post, now, skipped, call)
   const symbol = call?.calls[0]?.symbol ?? post.instructions[0]?.symbol ?? post.stops?.[0]?.symbol ?? post.destinations.flatMap((d) => d.orders ?? [])[0]?.symbol ?? null
@@ -88,7 +88,7 @@ export function callRow(post: SourceActivity, now: Date, skipped: boolean): Call
     state,
     title: titleOf(post, state, symbol, call),
     symbol,
-    said: readableText(post),
+    said: readableText(post, guru),
     guruId: post.guru_id,
     accounts: post.destinations.map((d) => d.account_id),
     filled: post.destinations.flatMap((d) => {

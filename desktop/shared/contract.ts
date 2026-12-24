@@ -475,20 +475,6 @@ export interface SourceActivityPage {
   unavailable_accounts?: { account_id: string; reason: string }[]
 }
 
-export interface GuruDayStats {
-  guru_id: string
-  posts: number
-  traded: number
-  read_seconds: number | null
-  waiting: SourceActivity[]
-}
-
-export interface GuruDayStatsPage {
-  day_start: string
-  day_end: string
-  gurus: GuruDayStats[]
-}
-
 export interface AccountFeedItem {
   sequence: number
   at: string
@@ -983,7 +969,6 @@ export interface ReadOperations {
   getEquityHistory: Op<{ account_id: string; range: HistoryRange; day?: string }, EquityHistory | null>
   getSourceActivity: Op<{ before_seq?: number; limit?: number } | undefined, SourceActivityPage>
   getGuruActivity: Op<{ guru_id: string; before_seq?: number; limit?: number }, SourceActivityPage>
-  getGuruDayStats: Op<{ day_start: string; day_end: string }, GuruDayStatsPage>
   getAccountFeed: Op<{ account_id: string; before_seq?: number; limit?: number }, AccountFeedPage>
   getQuote: Op<{ account_id: string; symbol: string }, MarketQuote | null>
   /** Five-minute bars of each symbol's latest session, through the account's read keys; a symbol with none has an empty list. */
@@ -1101,7 +1086,7 @@ export type ActName = keyof ActOperations
 // The names the preload builds its methods from; `satisfies` keeps them equal to the keys above.
 export const READS = [
   "getStatus", "getEngineStatus", "getTradingActivation", "getWorkflow", "getAccounts", "getEquityHistory",
-  "getSourceActivity", "getGuruActivity", "getGuruDayStats", "getAccountFeed", "getQuote", "getBars", "getDailyBars", "getGuruPerformance", "getManualCommand",
+  "getSourceActivity", "getGuruActivity", "getAccountFeed", "getQuote", "getBars", "getDailyBars", "getGuruPerformance", "getManualCommand",
   "listManualCommands", "previewManualOrder", "previewLotSale", "listProposals", "getAgentAudit",
   "getRestoreCandidate", "getAssistantTurn", "getAgentAccess", "getFillAlerts", "getTheme", "getMenuBar", "getSkippedCalls", "getPhone", "getSetup", "getLimits", "getSecretStatus",
   "readDiagnostics",

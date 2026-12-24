@@ -14,11 +14,8 @@ const GLYPHS = {
   down: <path d="m4 6 4 4 4-4" />,
   plus: <path d="M8 3v10M3 8h10" />,
   close: <path d="m4 4 8 8M12 4l-8 8" />,
-  pane: <><rect x="2" y="3" width="12" height="10" rx="2" /><path d="M10 3v10" /></>,
   side: <><rect x="2" y="3" width="12" height="10" rx="2" /><path d="M6 3v10" /></>,
   talk: <path d="M4 6.2h8M4 9.2h5" />,
-  wallet: <><rect x="2" y="4" width="12" height="9" rx="2" /><path d="M10.5 8.5h1M2 6.7h12" /></>,
-  all: <path d="M3 4.5h10M3 8h10M3 11.5h10" />,
   chart: <path d="m2.5 11 3.5-4 2.5 2.5 5-6" />,
 } satisfies Record<string, ReactNode>
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { AccountOverview, TradingConfiguration } from "../../../shared/contract"
-import { guruDirectory, guruHoldings, guruStats, trendRows } from "./model"
+import { guruDirectory, guruHoldings, trendRows } from "./model"
 
 const NOW = new Date("2026-11-03T21:00:00Z")
 
@@ -21,26 +21,19 @@ const config = {
 } as unknown as TradingConfiguration
 
 describe("guruDirectory", () => {
-  it("names each guru by profile, sorted, with each account once", () => {
+  it("names each guru by profile, sorted, with each account once and real money first", () => {
     const gurus = guruDirectory(config)
     expect(gurus.map((g) => g.name)).toEqual(["Ann", "Zhao"])
     // Each opens its own sheet in Connections, which lists the setup's routes in order.
     expect(gurus.map((g) => g.setupIndex)).toEqual(gurus.map((g) => config.routes.findIndex((r) => r.guru_id === g.id)))
     expect(gurus[1]!.accounts).toEqual([
-      { id: "paper-1", environment: "paper" },
       { id: "live-1", environment: "live" },
+      { id: "paper-1", environment: "paper" },
     ])
   })
 
   it("is empty without a saved setup", () => {
     expect(guruDirectory(null)).toEqual([])
-  })
-})
-
-describe("guruStats", () => {
-  it("shows no counts before the day is read, never a zero it has not counted", () => {
-    expect(guruStats(undefined, 0, false)).toEqual({ postsToday: null, tradedToday: null, waiting: 0 })
-    expect(guruStats(undefined, 0, true)).toMatchObject({ postsToday: 0, tradedToday: 0 })
   })
 })
 

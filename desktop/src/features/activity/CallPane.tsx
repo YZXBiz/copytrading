@@ -54,14 +54,14 @@ function Grip({ width, onWidth }: { width: number; onWidth: (width: number | nul
 
 /** The call beside every page, as the conversation it was: the guru's words and the price around them, what each account answered, and at the bottom your answer when it waits. */
 export function CallPane({ width, onWidth }: { width: number; onWidth: (width: number | null) => void }) {
-  const { selected, accounts, nameOf, now, setPane, changed } = useCalls()
+  const { selected, accounts, nameOf, now, close, changed } = useCalls()
   const [review, setReview] = useState<CallRow | null>(null)
   // The first call arrives with the pane, piece by piece; the next ones only fade in, so J and K stay quick.
   const opened = useRef(selected?.id)
   useEffect(() => {
     if (opened.current === undefined) opened.current = selected?.id
   }, [selected])
-  useKeys({ Escape: () => setPane(false) })
+  useKeys({ Escape: close })
   if (!selected) return null
 
   const { post } = selected
@@ -85,7 +85,7 @@ export function CallPane({ width, onWidth }: { width: number; onWidth: (width: n
             <SymbolMark symbol={selected.symbol} size={20} />
           </IconButton>
         )}
-        <IconButton label="Close" side="left" onClick={() => setPane(false)}>
+        <IconButton label="Close" side="left" onClick={close}>
           <Glyph name="close" />
         </IconButton>
       </header>
@@ -99,7 +99,7 @@ export function CallPane({ width, onWidth }: { width: number; onWidth: (width: n
               {today ? timeOfDay(post.source_at) : dateTime(post.source_at)}
             </time>
           </header>
-          <PostQuote post={post} />
+          <PostQuote post={post} guru={guru} />
           <ReadAs post={post} />
           {selected.symbol && <PriceCard key={selected.symbol} row={selected} symbol={selected.symbol} />}
         </article>

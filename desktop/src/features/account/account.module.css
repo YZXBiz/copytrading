@@ -14,7 +14,7 @@
 .alertActions { display: flex; gap: 8px; margin-top: 12px; }
 
 /* The figure, how it moved, and the range it is read over */
-.money { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 16px; padding: 4px 12px 0 20px; }
+.money { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 16px; padding: 4px 20px 0; }
 .figure { min-height: 52px; color: var(--ink); font-size: 44px; font-weight: 600; letter-spacing: -.035em; line-height: 52px; white-space: nowrap; }
 .figure > span, .figure > span * { font-family: inherit; font-size: inherit; font-weight: inherit; letter-spacing: inherit; line-height: inherit; }
 /* The cents step back: a point and two digits at the end. */
@@ -24,7 +24,7 @@
 [data-direction="down"] > .moved, .moved[data-direction="down"] { color: var(--down); }
 
 /* The line */
-.chart { --tone: var(--ink); position: relative; height: clamp(200px, 100vh - 500px, 400px); margin-top: 12px; }
+.chart { --tone: var(--ink); position: relative; height: clamp(200px, 100vh - 600px, 320px); margin-top: 12px; }
 .chartSlot { min-height: 200px; margin: 20px; }
 .plot { position: absolute; inset: 0 76px 28px 0; }
 .plot svg { display: block; width: 100%; height: 100%; overflow: visible; }
@@ -34,7 +34,7 @@
 .chartDot { position: absolute; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: var(--tone); box-shadow: 0 0 0 5px color-mix(in srgb, var(--tone) 16%, transparent); pointer-events: none; }
 .chartScrubber { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: crosshair; }
 .chartValues, .chartDates { position: absolute; color: var(--ink-3); font-size: 12px; line-height: 16px; pointer-events: none; }
-.chartValues { inset: 0 16px 28px auto; width: 60px; }
+.chartValues { inset: 0 20px 28px auto; width: 60px; }
 .chartValues span { position: absolute; right: 0; transform: translateY(-50%); }
 .chartDates { right: 76px; bottom: 0; left: 0; height: 16px; }
 .chartDates span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
@@ -54,11 +54,10 @@
 .pin:hover .pinTip, .pin:focus-visible .pinTip { opacity: 1; visibility: visible; }
 
 /* What it is made of */
-.facts { display: flex; flex-wrap: wrap; gap: 16px 32px; margin: 0; padding: 20px 20px 12px; color: var(--ink-3); }
-.facts div { flex: 1 1 auto; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 16px 24px; margin: 0; padding: 20px 20px 8px; color: var(--ink-3); }
 .facts dt { font-size: 12px; line-height: 16px; }
-.facts dd { margin: 0; color: var(--ink-3); white-space: nowrap; }
-.facts b { color: var(--ink); font-size: 16px; font-weight: 600; line-height: 24px; font-variant-numeric: tabular-nums; }
+.facts dd { margin: 0; color: var(--ink-3); }
+.facts b { white-space: nowrap; color: var(--ink); font-size: 16px; font-weight: 600; line-height: 24px; font-variant-numeric: tabular-nums; }
 .facts [data-over] b { color: var(--down); }
 
 /* Rows under a band. Pressing one opens it; what it can do shows on the row in hand. */

@@ -26,14 +26,14 @@ import styles from "./settings.module.css"
 
 type Accounts = Loaded<AccountOverviewPage> & { retry: () => void }
 
-const PAGES: { id: string; label: string; description: string; icon: Icon; render: (accounts: Accounts, sheet: string | null) => ReactNode }[] = [
-  { id: "connections", label: "Connections", description: "Each Connect checks its service before anything is saved.", icon: Plug01Icon, render: (_, sheet) => <ConnectionsScreen sheet={sheet} /> },
-  { id: "general", label: "General", description: "How times show, and what tells you about trades.", icon: Clock01Icon, render: () => <GeneralPage /> },
-  { id: "agents", label: "Agent access", description: "What agents may do, and what they asked for.", icon: BotIcon, render: () => <AgentsPage /> },
-  { id: "phone", label: "Phone", description: "Answer calls from your iPhone.", icon: PhoneIcon, render: () => <PhonePage /> },
-  { id: "backups", label: "Backups", description: "Back up your records, or restore from a backup.", icon: ArchiveIcon, render: () => <BackupsPage /> },
-  { id: "logs", label: "Logs", description: "What the engine recorded on this Mac.", icon: ScrollTextIcon, render: () => <LogsPage /> },
-  { id: "old-records", label: "Old records", description: "Records of accounts no longer in your setup.", icon: HistoryIcon, render: (accounts) => <OldRecordsPage accounts={accounts} /> },
+const PAGES: { id: string; label: string; icon: Icon; render: (accounts: Accounts, sheet: string | null) => ReactNode }[] = [
+  { id: "connections", label: "Connections", icon: Plug01Icon, render: (_, sheet) => <ConnectionsScreen sheet={sheet} /> },
+  { id: "general", label: "General", icon: Clock01Icon, render: () => <GeneralPage /> },
+  { id: "agents", label: "Agent access", icon: BotIcon, render: () => <AgentsPage /> },
+  { id: "phone", label: "Phone", icon: PhoneIcon, render: () => <PhonePage /> },
+  { id: "backups", label: "Backups", icon: ArchiveIcon, render: () => <BackupsPage /> },
+  { id: "logs", label: "Logs", icon: ScrollTextIcon, render: () => <LogsPage /> },
+  { id: "old-records", label: "Old records", icon: HistoryIcon, render: (accounts) => <OldRecordsPage accounts={accounts} /> },
 ]
 
 const pageOf = (id: string | null) => PAGES.find((p) => p.id === id) ?? PAGES[0]!
@@ -53,9 +53,8 @@ export function SettingsScreen({ page, sheet, accounts }: { page: string | null;
   const bar = current.id === "connections" && derived !== null
   return (
     <>
-      <header className={desk.bar}>
+      <header className={`${desk.bar} ${styles.head}`}>
         <h1>{current.label}</h1>
-        <span className={styles.about}>{current.description}</span>
       </header>
       <div className={desk.scroll} key={current.id}>
         <div className={styles.sheet} data-bar={bar || undefined}>

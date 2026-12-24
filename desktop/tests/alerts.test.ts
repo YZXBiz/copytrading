@@ -287,7 +287,7 @@ describe("AlertMonitor", () => {
     await r.monitor.tick()
     await r.monitor.tick()
     expect(r.notes).toMatchObject([
-      { title: "Zhao's call is waiting for you", body: "Sell all TQQQ at $56.10 · Waiting for you: no buy at the guru's price", route: "#/accounts/paper" },
+      { title: "Zhao's call is waiting for you", body: "Sell all TQQQ at $56.10 · Waiting for you: no buy at the guru's price", route: "#/activity/2" },
     ])
   })
 

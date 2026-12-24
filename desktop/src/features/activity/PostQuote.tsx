@@ -4,9 +4,9 @@ import { isLabelOnly, readableEmbeds, readingText } from "./reading"
 import styles from "./post-quote.module.css"
 
 /** The guru's own words, with what else came with them: embeds and pictures. Untrusted Discord content: React renders it as text only. */
-export function PostQuote({ post }: { post: SourceActivity }) {
+export function PostQuote({ post, guru }: { post: SourceActivity; guru: string }) {
   // A relay's bare label ("赵哥-股票：") is not words: the pictures that came with it show instead.
-  const text = readingText(post)
+  const text = readingText(post, guru)
   const said = isLabelOnly(text) ? "" : text
   const embeds = readableEmbeds(post)
   const attachments = post.source_event?.attachments ?? []

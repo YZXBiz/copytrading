@@ -113,6 +113,6 @@ export function waitingCallNote(call: WaitingCall, guruName: (id: string) => str
     title: name ? `${name}'s call is waiting for you` : "A call is waiting for you",
     body: `${meaningOf(call)} · ${why}`,
     thread: "waiting",
-    route: `#/accounts/${encodeURIComponent(account)}`,
+    route: `#/activity/${call.source.sequence}`,
   }
 }

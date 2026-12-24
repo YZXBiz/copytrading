@@ -1,4 +1,4 @@
-import type { AccountOverview, GuruDayStats, GuruPerformance, TradingConfiguration, TradingEnvironment } from "../../../shared/contract"
+import type { AccountOverview, GuruPerformance, TradingConfiguration, TradingEnvironment } from "../../../shared/contract"
 import { num } from "../activity/amounts"
 
 // The gurus a saved setup copies, and what their pages show (GuruDirectory, GuruFeed, GuruStats, GuruHoldings).
@@ -6,7 +6,7 @@ import { num } from "../activity/amounts"
 export interface Guru {
   id: string
   name: string
-  /** The accounts their calls go to, once each, with whether each is paper or live. */
+  /** The accounts their calls go to, once each, real money first: every figure of theirs starts on the first. */
   accounts: { id: string; environment: TradingEnvironment | null }[]
   /** Where their sheet opens in Connections (`guru:<n>`): the setup's first route for them. */
   setupIndex: number
@@ -25,25 +25,13 @@ export function guruDirectory(config: TradingConfiguration | null | undefined): 
     }
     byId.set(route.guru_id, guru)
   }
+  for (const guru of byId.values()) guru.accounts.sort((a, b) => Number(b.environment === "live") - Number(a.environment === "live"))
   return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name, "en", { numeric: true }))
 }
 
 export const guruName = (gurus: Guru[], id: string | null) => (id ? (gurus.find((g) => g.id === id)?.name ?? id) : "Unknown guru")
 
 // ── Today's numbers and what is held ──
-
-export interface Stats {
-  /** Null until the engine's counts for the day are read: before that a zero would be a guess. */
-  postsToday: number | null
-  tradedToday: number | null
-  waiting: number
-}
-
-export const guruStats = (day: GuruDayStats | undefined, waiting: number, isRead: boolean): Stats => ({
-  postsToday: isRead ? (day?.posts ?? 0) : null,
-  tradedToday: isRead ? (day?.traded ?? 0) : null,
-  waiting,
-})
 
 export interface Holdings {
   cost: number

@@ -7,6 +7,7 @@ import account from "./fixtures/account.json"
 import bars from "./fixtures/bars.json"
 import { dailyBars } from "./fixtures/daily-bars"
 import { priceNow } from "./fixtures/prices"
+import { asLive } from "./fixtures/live"
 import history from "./fixtures/history.json"
 import { peopleReads } from "./fixtures/people"
 import positions from "./fixtures/positions.json"
@@ -198,8 +199,8 @@ const notCaptured = async (name: string): Promise<Result<never>> => ({ ok: false
 const readsState = process.env.COPYTRADING_FIXTURE_STATE
 const failing = async (): Promise<Result<never>> => ({ ok: false, error: TIMED_OUT })
 
-// COPYTRADING_FIXTURE_STATE=figures-error / figures-loading fail or hold only today's counts and the performance, so a list of gurus shows its figures failed or loading.
-const FIGURES = ["getGuruDayStats", "getGuruPerformance"]
+// COPYTRADING_FIXTURE_STATE=figures-error / figures-loading fail or hold only the performance, so a list of gurus shows its figures failed or loading.
+const FIGURES = ["getGuruPerformance"]
 const figuresState = readsState === "figures-error" || readsState === "figures-loading" ? readsState : null
 
 export const fixtureApi: Api = {
@@ -213,7 +214,7 @@ export const fixtureApi: Api = {
       : readsState === "reads-loading"
         ? new Promise<never>((_, reject) => setTimeout(() => reject(new Error("never answered")), 10 * 60_000))
         : typeof name === "string" && READS[name]
-          ? READS[name](params as Params)
+          ? READS[name](params as Params).then((r) => (process.env.COPYTRADING_FIXTURE_SCENE === "live" && r.ok ? { ok: true as const, value: asLive(name, r.value) } : r))
           : notCaptured(String(name)),
   act: (name, params) => (typeof name === "string" && ACTS[name] ? ACTS[name](params as Params) : notCaptured(String(name))),
 }

@@ -331,6 +331,15 @@ describe("confirmation gate", () => {
 })
 
 describe("read-only market and performance asks", () => {
+  it("lists the accounts with real money first, so the app opens on one", async () => {
+    const h = harness()
+    const items = [["paper-1", "paper"], ["real-1", "live"], ["paper-2", "paper"], ["real-2", "live"]].map(([account_id, environment]) => ({ account_id, environment }))
+    h.replies.get_accounts = () => ({ type: "accounts", accounts: { items, unavailable_accounts: [] } })
+    const listed = (await h.api.read("getAccounts", undefined)) as { value: { items: { account_id: string }[]; unavailable_accounts: unknown[] } }
+    expect(listed.value.items.map((a) => a.account_id)).toEqual(["real-1", "real-2", "paper-1", "paper-2"])
+    expect(listed.value.unavailable_accounts).toEqual([])
+  })
+
   it("send each ask to the engine as it is and hand back the reply's own field, never asking the owner", async () => {
     const h = harness(false)
     h.replies.get_bars = () => ({ type: "bars", account_id: "zhap-account-2", bars: { SOXL: [{ at: "2026-11-04T14:30:00Z", open: "40.1", close: "40.2" }] } })

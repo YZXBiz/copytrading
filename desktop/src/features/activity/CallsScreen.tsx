@@ -2,11 +2,14 @@ import { useEffect, useMemo, useRef } from "react"
 import SegmentedControl from "@/components/arc/segmented-control/segmented-control"
 import { Skeleton } from "@/components/arc/skeleton/skeleton"
 import desk from "@/components/desk/desk.module.css"
+import { Glyph } from "@/components/desk/Glyph"
 import { Nothing } from "@/components/desk/Nothing"
+import { useAssistantPanel } from "@/features/assistant/assistant-panel"
 import { navigate } from "@/features/shell/route"
 import { useKeys } from "@/lib/use-keys"
 import { CallLines } from "./CallLines"
 import { CALL_TABS, type CallTab } from "./call-rows"
+import styles from "./calls.module.css"
 import { useCalls } from "./calls-store"
 import { OlderCalls } from "./OlderCalls"
 import { RegionNote } from "@/features/account/RegionNote"
@@ -19,29 +22,29 @@ const NOTHING: Record<CallTab, [string, string]> = {
   talk: ["No market talk", "Posts with nothing to trade show up here."],
 }
 
-/** J and K, or the arrows, walk the lines on screen and open each in the pane. */
+/** J and K, or the arrows, walk the lines on screen and open each in the pane. While the Assistant is open the arrows scroll its conversation. */
 export function useWalk() {
-  const { selected, select, setPane } = useCalls()
+  const { selected, open } = useCalls()
+  const { open: asking } = useAssistantPanel()
   const walk = (step: number) => () => {
     const lines = [...document.querySelectorAll<HTMLElement>("main [data-call]")]
     if (lines.length === 0) return
     const at = lines.findIndex((line) => line.dataset.call === String(selected?.id))
     const next = lines[at < 0 ? 0 : Math.max(0, Math.min(lines.length - 1, at + step))]!
-    select(Number(next.dataset.call))
-    setPane(true)
+    open(Number(next.dataset.call))
     next.scrollIntoView({ block: "nearest" })
   }
-  useKeys({ j: walk(1), k: walk(-1), ArrowDown: walk(1), ArrowUp: walk(-1) })
+  useKeys({ j: walk(1), k: walk(-1), ArrowDown: asking ? undefined : walk(1), ArrowUp: asking ? undefined : walk(-1) })
 }
 
-/** Every call, newest first by day with the ones that wait on top; the tabs and the list beside the page narrow them. */
+/** Every call, newest first by day with the ones that wait on top; the tabs narrow them, and an account's page can narrow them to its own. */
 export function CallsScreen() {
-  const { posts, rows, waiting, tab, setTab, filter, setFilter } = useCalls()
+  const { posts, rows, waiting, tab, setTab, only, setOnly } = useCalls()
   useWalk()
-  const mine = useMemo(() => (rows ?? []).filter((r) => (filter.account === null || r.accounts.includes(filter.account)) && (filter.guru === null || r.guruId === filter.guru)), [rows, filter])
+  const mine = useMemo(() => (rows ?? []).filter((r) => only === null || r.accounts.includes(only)), [rows, only])
   const states = CALL_TABS.find((t) => t.value === tab)!.states
   const shown = useMemo(() => (states ? mine.filter((r) => states.includes(r.state)) : mine), [mine, states])
-  const list = `${tab}:${filter.account}:${filter.guru}`
+  const list = `${tab}:${only}`
   const box = useRef<HTMLDivElement>(null)
   // In braces: scrollTo returns a promise, which React would take for a cleanup.
   useEffect(() => {
@@ -49,11 +52,11 @@ export function CallsScreen() {
   }, [list])
 
   const waits = waiting.filter((r) => mine.includes(r)).length
-  const narrowed = tab !== "all" || filter.account !== null || filter.guru !== null
-  const [title, note] = narrowed && tab === "all" ? ["No calls here", "Nothing matches this account and guru."] : NOTHING[tab]
+  const narrowed = tab !== "all" || only !== null
+  const [title, note] = narrowed && tab === "all" ? ["No calls yet", `Calls copied into ${only} show up here.`] : NOTHING[tab]
   return (
     <>
-      <div className={desk.bar} style={{ paddingLeft: 12 }}>
+      <div className={desk.bar} style={{ paddingLeft: 8 }}>
         <h1 className="sr-only">Calls</h1>
         <SegmentedControl
           className={desk.track}
@@ -62,6 +65,13 @@ export function CallsScreen() {
           onValueChange={(value) => setTab(value as CallTab)}
           options={CALL_TABS.map(({ value, label }) => ({ value, label, accessory: value === "waiting" && waits > 0 ? <span className={desk.count}>{waits}</span> : undefined }))}
         />
+        <span className={desk.space} />
+        {only !== null && (
+          <button type="button" className={`${desk.raised} ${styles.only}`} aria-label={`Only ${only}. Show every account`} title={only} onClick={() => setOnly(null)}>
+            <span>{only}</span>
+            <Glyph name="close" size={12} />
+          </button>
+        )}
       </div>
       <div className={desk.scroll} ref={box}>
         {posts.status === "error" ? (
@@ -79,7 +89,7 @@ export function CallsScreen() {
                 className={desk.raised}
                 onClick={() => {
                   setTab("all")
-                  setFilter({ account: null, guru: null })
+                  setOnly(null)
                 }}
               >
                 Show all calls
@@ -90,7 +100,7 @@ export function CallsScreen() {
               </button>
             )} />
         ) : (
-          <CallLines rows={shown} account={filter.account} list={list} />
+          <CallLines rows={shown} account={only} list={list} />
         )}
         {rows !== null && <OlderCalls />}
       </div>

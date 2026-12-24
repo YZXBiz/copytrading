@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest"
 import type { PostReading, SourceActivity } from "../../../shared/contract"
 import { duration, fraction } from "./amounts"
 import { callHeadline, callNote, headline, instructionPhrase, isLabelOnly, portion, readableText, readingText } from "./reading"
-import { dayWindow } from "./time"
 
 const post = (p: Partial<SourceActivity> = {}): SourceActivity => ({
   sequence: 1,
@@ -60,6 +59,21 @@ describe("reading", () => {
     expect(readableText(p)).toBe("BUY PM 133.2")
   })
 
+  it("drops the name a relay puts before a post, and nothing else", () => {
+    // The engine sends a coded guru id; the name comes from the setup.
+    const said = (text: string, name = "赵哥") => readingText(post({ text, guru_id: "guru-0a1b2c3d" }), name)
+    expect(said("赵哥-股票：   139.2出一半")).toBe("139.2出一半")
+    expect(said("赵哥-股票：")).toBe("赵哥-股票：")
+    expect(said("SOXL-SOXS：139.2出一半")).toBe("SOXL-SOXS：139.2出一半")
+    expect(said("赵哥 说: 139.2出一半")).toBe("赵哥 说: 139.2出一半")
+    expect(said("赵哥-股票：139.2出一半", "")).toBe("赵哥-股票：139.2出一半")
+    expect(said("Trader9: buy ABC", "Trader9")).toBe("buy ABC")
+    expect(said("Trader9:30 buy ABC", "Trader9")).toBe("Trader9:30 buy ABC")
+    expect(said("赵哥：139.2出一半")).toBe("139.2出一半")
+    // A time, a stock, an order or another kind of trade after the name is part of the call.
+    for (const kept of ["赵哥11:30出一半", "赵哥-SOXL：139.2出一半", "赵哥-出一半：139.2", "赵哥-期权：SOXL 45 出一半", "赵哥-加密：SOL 142 进", "赵哥们：139.2出一半"]) expect(said(kept)).toBe(kept)
+  })
+
   it("treats a relay's name label as no words, so a picture post shows its picture", () => {
     expect(isLabelOnly("赵哥-股票：")).toBe(true)
     expect(isLabelOnly("buy now:")).toBe(false)
@@ -70,13 +84,5 @@ describe("reading", () => {
     const event = { event_type: "m", message_id: null, channel_id: null, author_id: null, timestamp: null, content: "full words", embeds: [], attachments: [], attachments_omitted: 0, payload_bytes: 1 }
     expect(readingText(post({ text: "short", source_event: { ...event, capture_status: "complete" } }))).toBe("full words")
     expect(readingText(post({ text: "short", source_event: { ...event, capture_status: "oversize" } }))).toBe("short")
-  })
-})
-
-describe("dayWindow", () => {
-  it("spans the owner's calendar day around now", () => {
-    const { day_start, day_end } = dayWindow(new Date(2026, 10, 3, 15, 30))
-    expect(new Date(day_start)).toEqual(new Date(2026, 10, 3))
-    expect(new Date(day_end)).toEqual(new Date(2026, 10, 4))
   })
 })
