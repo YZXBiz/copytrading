@@ -164,6 +164,9 @@ const ACCESS_TEXT: Record<AgentAccess, string> = {
     "Allow agents to read, pause, and ask for approval?\n\nPrograms such as the copytrading command and MCP server can read your accounts, pause copying, and ask for things that could trade. Each one waits for your approval here.",
 }
 
+export const PHONE_TEXT =
+  "Use CopyTrading on your iPhone?\n\nOnly devices signed in to your Tailscale account can reach this Mac, and only the one phone you pair can open the app.\n\nThat phone can copy calls, sell, pause and start copying, with real money where an account is live. It asks you to confirm each time."
+
 export function accessText(access: unknown): string {
   if (access !== "off" && access !== "read_pause" && access !== "propose") throw new Refusal("That is not a choice of agent access.")
   return ACCESS_TEXT[access]

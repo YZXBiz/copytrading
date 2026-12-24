@@ -1,3 +1,4 @@
+import { PhoneIcon } from "@/components/icons/PhoneIcon"
 import type { ReactNode } from "react"
 import { AnimatePresence } from "motion/react"
 import { ArchiveIcon } from "@/components/icons/ArchiveIcon"
@@ -15,6 +16,7 @@ import { useSetup } from "@/features/connections/setup-store"
 import type { Icon } from "@/lib/icon"
 import type { Loaded } from "@/lib/use-result"
 import { AgentsPage } from "./AgentsPage"
+import { PhonePage } from "./PhonePage"
 import { BackupsPage } from "./BackupsPage"
 import { GeneralPage } from "./GeneralPage"
 import { LogsPage } from "./LogsPage"
@@ -28,6 +30,7 @@ const PAGES: { id: string; label: string; description: string; icon: Icon; rende
   { id: "connections", label: "Connections", description: "Each Connect checks its service before anything is saved.", icon: Plug01Icon, render: (_, sheet) => <ConnectionsScreen sheet={sheet} /> },
   { id: "general", label: "General", description: "How times show, and what tells you about trades.", icon: Clock01Icon, render: () => <GeneralPage /> },
   { id: "agents", label: "Agent access", description: "What agents may do, and what they asked for.", icon: BotIcon, render: () => <AgentsPage /> },
+  { id: "phone", label: "Phone", description: "Answer calls from your iPhone.", icon: PhoneIcon, render: () => <PhonePage /> },
   { id: "backups", label: "Backups", description: "Back up your records, or restore from a backup.", icon: ArchiveIcon, render: () => <BackupsPage /> },
   { id: "logs", label: "Logs", description: "What the engine recorded on this Mac.", icon: ScrollTextIcon, render: () => <LogsPage /> },
   { id: "old-records", label: "Old records", description: "Records of accounts no longer in your setup.", icon: HistoryIcon, render: (accounts) => <OldRecordsPage accounts={accounts} /> },

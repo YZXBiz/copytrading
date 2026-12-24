@@ -4,6 +4,7 @@ import { join } from "node:path"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import type { AgentAccess, RestorePreview } from "../shared/contract"
 import { type Engine, createApi } from "../electron/main/api"
+import { unusedBackground } from "./background-stubs"
 import { Prefs } from "../electron/main/prefs"
 import { SecretStore } from "../electron/main/secrets"
 import { SETUP_FILE, SetupFile } from "../electron/main/setup-file"
@@ -45,6 +46,7 @@ function harness(answer: boolean, over: { preview?: RestorePreview; candidate?: 
       rollback: async (id) => void calls.push(`rollback:${id}`),
     },
     prefs: new Prefs(dir),
+    phone: unusedBackground(dir).phone,
     readers: { attach: async () => {} },
   })
   return { api, calls, asked, dir, setup }

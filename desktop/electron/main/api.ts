@@ -17,6 +17,7 @@ import {
 } from "../../shared/contract"
 import {
   PAUSE_TEXT,
+  PHONE_TEXT,
   ROLLBACK_TEXT,
   applyText,
   Refusal,
@@ -37,6 +38,7 @@ import { PROVIDER_TITLES, requiresApiKey } from "../../shared/providers"
 import { joinAnd, startFailure } from "../../shared/start-failure"
 import { EngineError } from "./engine/bridge"
 import { readJournal } from "./journal"
+import type { PhoneAccess } from "./phone-access"
 import type { Prefs } from "./prefs"
 import type { AccountReaders } from "./readers"
 import type { RestoreCoordinator } from "./restore"
@@ -61,6 +63,7 @@ export interface Deps {
   activation?: { looks: number; waitMs: number }
   /** The agent socket: whether it is open, and the way to open, narrow or close it. */
   agents: { state: () => AgentAccessState; set: (access: AgentAccess) => Promise<AgentAccessState> }
+  phone: Pick<PhoneAccess, "state" | "set" | "newCode" | "forget">
   /** Restores and rollbacks; they stop and restart the engine. */
   restore: Pick<RestoreCoordinator, "activate" | "rollback">
   prefs: Prefs
@@ -212,6 +215,7 @@ const READ_HANDLERS: Record<ReadName, Handler> = {
   getTheme: async (_params, { prefs }) => prefs.get("theme"),
   getMenuBar: async (_params, { prefs }) => prefs.get("menu_bar"),
   getSkippedCalls: async (_params, { prefs }) => prefs.get("skipped_calls"),
+  getPhone: async (_params, { phone }) => phone.state(),
   getAssistantTurn: ask("assistant_turn", whole),
   getSetup: async (_params, ctx) => {
     if (ctx.setup.olderVersion() !== null) await ctx.upgradeSetup?.().catch(() => {})
@@ -511,6 +515,9 @@ async function applyChanges(p: Params, ctx: Ctx): Promise<ApplyChangesResult> {
   }
 }
 
+/** Turning the phone on opens this Mac to it, so it asks; turning it off never does. */
+const phoneOn = confirmed(() => ({ text: PHONE_TEXT }), (_p, { phone }) => phone.set(true))
+
 const ACT_HANDLERS: Record<ActName, Handler> = {
   confirmManualOrders: confirmed(
     (p, ctx) => ({ text: manualOrdersText(p.commands as never, ctx.seen) }),
@@ -628,6 +635,9 @@ const ACT_HANDLERS: Record<ActName, Handler> = {
     (p) => ({ text: accessText(p.access) }),
     (p, ctx) => ctx.agents.set(p.access as AgentAccess),
   ),
+  setPhone: async (p, ctx) => (p.on === true ? phoneOn(p, ctx) : ctx.phone.set(false)),
+  newPhoneCode: async (_p, { phone }) => phone.newCode(),
+  forgetPhone: async (_p, { phone }) => phone.forget(),
   setFillAlerts: async (p, ctx) => {
     ctx.prefs.set("fill_alerts", p.on === true)
     return ctx.prefs.get("fill_alerts")

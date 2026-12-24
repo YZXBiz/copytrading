@@ -1,4 +1,4 @@
-import { MENU_BAR_MODES, type MenuBarMode, type SkippedCalls, THEMES, type Theme } from "../../../shared/contract"
+import { MENU_BAR_MODES, type MenuBarMode, type PhoneState, type SkippedCalls, THEMES, type Theme } from "../../../shared/contract"
 import type {
   AgentAccess,
   AgentAccessState,
@@ -107,6 +107,15 @@ let fillAlerts = true
 let theme: Theme = "dark"
 let menuBar: MenuBarMode = "balance"
 let skipped: SkippedCalls = {}
+// COPYTRADING_FIXTURE_STATE=phone-code shows a code waiting to be typed; phone-paired, a phone already in; phone-problem, no Tailscale.
+const phoneIs = process.env.COPYTRADING_FIXTURE_STATE ?? ""
+let phone: PhoneState = {
+  on: phoneIs.startsWith("phone-"),
+  url: phoneIs === "phone-problem" ? null : "https://mac.example.ts.net:8443",
+  code: phoneIs === "phone-code" ? { code: "40718253", until: Date.now() + 5 * 60_000 } : null,
+  paired_at: phoneIs === "phone-paired" ? "2026-11-03T15:20:00Z" : null,
+  problem: phoneIs === "phone-problem" ? "Tailscale is not on this Mac. Get it free from tailscale.com, sign in, then come back." : null,
+}
 
 export const settingsReads: Record<string, (params: Params) => Promise<Result<unknown>>> = {
   getAgentAccess: () => ok(agentAccess),
@@ -114,6 +123,7 @@ export const settingsReads: Record<string, (params: Params) => Promise<Result<un
   getTheme: () => ok(theme),
   getMenuBar: () => ok(menuBar),
   getSkippedCalls: () => ok(skipped),
+  getPhone: () => ok(phone),
   getSecretStatus: () => ok(secrets),
   getEngineStatus: () => ok(engine),
   readDiagnostics: () => ok({ entries: journal, bytes: 184_320 }),
@@ -141,6 +151,9 @@ export const settingsActs: Record<string, (params: Params) => Promise<Result<unk
   setFillAlerts: (params) => ok((fillAlerts = params?.on === true)),
   setTheme: (params) => ok((theme = THEMES.find((t) => t === params?.theme) ?? theme)),
   setMenuBar: (params) => ok((menuBar = MENU_BAR_MODES.find((m) => m === params?.mode) ?? menuBar)),
+  setPhone: (params) => ok((phone = { ...phone, on: params?.on === true, code: null })),
+  newPhoneCode: () => ok((phone = { ...phone, paired_at: null, code: { code: "40718253", until: Date.now() + 5 * 60_000 } })),
+  forgetPhone: () => ok((phone = { ...phone, paired_at: null, code: null })),
   setSkippedCalls: (params) => {
     const { ids, skipped: on } = params as { ids: string[]; skipped: boolean }
     const others = Object.entries(skipped).filter(([id]) => !ids.includes(id))
