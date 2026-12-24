@@ -57,3 +57,13 @@ button.band:hover { background: var(--hover); }
 .down { color: var(--down); }
 
 @media (prefers-reduced-motion: reduce) { .icon, .raised, .band svg { transition: none; } }
+
+/* Under a finger. */
+@media (max-width: 700px) {
+  .icon { width: 40px; height: 40px; }
+  .raised { height: 36px; padding: 0 16px; border-radius: 18px; }
+  .bar { height: 52px; }
+  .bar h1, .raised { font-size: 15px; }
+  .scroll { border-radius: 0; }
+  .band { height: 36px; font-size: 14px; }
+}

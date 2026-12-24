@@ -1,6 +1,7 @@
 import { useState } from "react"
 import type { AccountOverview } from "../../../shared/contract"
 import { Tooltip } from "@/components/arc/tooltip/tooltip"
+import { BrandMark } from "@/components/desk/CallMark"
 import desk from "@/components/desk/desk.module.css"
 import { Glyph, type GlyphName } from "@/components/desk/Glyph"
 import { IconButton } from "@/components/desk/IconButton"
@@ -59,6 +60,9 @@ function CopyingButton({ copying }: { copying: CopyingStatus }) {
 export function TopStrip({ route, tabs, live, copying, side, pane }: { route: Route; tabs: ReturnType<typeof useTabs>; live: AccountOverview[]; copying: CopyingStatus; side: { open: boolean; toggle: () => void } | null; pane: { open: boolean; toggle: () => void } | null }) {
   return (
     <header className={frame.top}>
+      <span className={frame.brand}>
+        <BrandMark size={24} />
+      </span>
       <IconButton label={side?.open ? "Hide the list" : "Show the list"} disabled={!side} onClick={side?.toggle}>
         <Glyph name="side" />
       </IconButton>

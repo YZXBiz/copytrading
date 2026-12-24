@@ -54,7 +54,7 @@ function Row({ accountId, position, livePrice, bars, onSell }: { accountId: stri
       <span className={`${styles.shares} ${styles.dim}`} title={sharesText(parseDec(position.owned_qty) ?? 0n, position.symbol)}>
         {count(Number(position.owned_qty))}
       </span>
-      <span className={styles.dim} title={livePrice === null ? undefined : `Live, read every ${TICK_MS / 1000} seconds`}>
+      <span className={`${styles.price} ${styles.dim}`} title={livePrice === null ? undefined : `Live, read every ${TICK_MS / 1000} seconds`}>
         <Price price={row.price} />
       </span>
       <span>{row.value === null ? "" : money(row.value)}</span>
@@ -71,7 +71,7 @@ function Row({ accountId, position, livePrice, bars, onSell }: { accountId: stri
 }
 
 /** The columns a press sorts by; the shares and the price only read. */
-const COLUMNS: { label: string; sort?: HoldingsSort; className?: string }[] = [{ label: "Holdings", sort: "name" }, { label: "Shares", className: styles.shares }, { label: "Price" }, { label: "Worth", sort: "value" }, { label: "Gain", sort: "gain" }]
+const COLUMNS: { label: string; sort?: HoldingsSort; className?: string }[] = [{ label: "Holdings", sort: "name" }, { label: "Shares", className: styles.shares }, { label: "Price", className: styles.price }, { label: "Worth", sort: "value" }, { label: "Gain", sort: "gain" }]
 
 /** What the account holds: each stock with its day line, live price, value and gain. Pressing a stock opens its page; pointing at one offers a sale of one lot. */
 export function Holdings({ account, onSell }: { account: AccountOverview; onSell: (position: Position, lot: Lot) => void }) {

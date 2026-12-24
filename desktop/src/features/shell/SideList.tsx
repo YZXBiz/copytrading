@@ -130,7 +130,7 @@ function Settings({ route }: { route: Route }) {
 /** The list between the icons and the page: what the page can be about. In Settings it is the only way between the pages, so it stays in a small window. */
 export function SideList({ route, accounts, live, selectedAccountId }: { route: Route; accounts: Loaded<AccountOverviewPage> & { retry: () => void }; live: AccountOverview[]; selectedAccountId: string | null }) {
   return (
-    <aside className={frame.side} aria-label="List" data-keep={route.screen === "settings" || undefined}>
+    <aside className={frame.side} aria-label="List" data-list={route.screen} data-keep={route.screen === "settings" || undefined}>
       {route.screen === "activity" ? <CallFilters live={live} /> : route.screen === "settings" ? <Settings route={route} /> : route.screen === "gurus" ? <Gurus route={route} /> : <Accounts route={route} accounts={accounts} live={live} accountId={selectedAccountId ?? accountOfHash(window.location.hash)} />}
     </aside>
   )

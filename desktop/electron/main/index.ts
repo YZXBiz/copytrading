@@ -302,8 +302,9 @@ function createWindow(): BrowserWindow {
     height: sizeHeight || (captureDir ? 1700 : 860),
     show: !captureDir && !smoke,
     title: "CopyTrading",
-    minWidth: 980,
-    minHeight: 640,
+    // A capture may be as narrow as a phone.
+    minWidth: captureDir ? 0 : 980,
+    minHeight: captureDir ? 0 : 640,
     // A hidden title bar: the traffic lights sit in the page's own strip of tabs. The window's colour is the page's, so it never flashes.
     titleBarStyle: "hiddenInset",
     trafficLightPosition: { x: 16, y: 15 },
