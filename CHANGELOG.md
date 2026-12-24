@@ -2,6 +2,10 @@
 
 User-visible changes for each release are recorded here. Every GitHub release's notes come from its section. See [releases](docs/releases.md) for how a release is cut and [validation](docs/validation.md) for what is and is not proven.
 
+## 0.1.0-beta.21 — developer preview
+
+- **Your real account opens first.** With both a real and a paper account, the app now opens on the real one, on your Mac and your iPhone, and lists it first. Paper accounts come after it.
+
 ## 0.1.0-beta.20 — developer preview
 
 Sell a stock from your iPhone in one sheet, and clearer pages on both.

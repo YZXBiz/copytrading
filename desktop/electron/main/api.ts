@@ -1,5 +1,6 @@
 import {
   ACTS,
+  type AccountOverviewPage,
   type ActName,
   type AgentAccess,
   type AgentAccessState,
@@ -116,6 +117,11 @@ const whole = (payload: unknown) => {
   return rest
 }
 const nothing = () => null
+/** The accounts with real money first: every page and the menu bar opens on the first one. Otherwise as the engine lists them. */
+const realFirst = (payload: unknown) => {
+  const page = body(payload).accounts as AccountOverviewPage
+  return { ...page, items: page.items.toSorted((a, b) => Number(b.environment === "live") - Number(a.environment === "live")) }
+}
 
 const ask =
   (operation: string, reply: (payload: unknown) => unknown, build: (params: Params, ctx: Ctx) => Params | Promise<Params> = (p) => p): Handler =>
@@ -190,7 +196,7 @@ const READ_HANDLERS: Record<ReadName, Handler> = {
   getEngineStatus: ask("get_status", value("status")),
   getTradingActivation: ask("get_trading_activation", value("activation")),
   getWorkflow: ask("get_workflow", value("workflow")),
-  getAccounts: ask("get_accounts", value("accounts"), () => ({ limit: 100 })),
+  getAccounts: ask("get_accounts", realFirst, () => ({ limit: 100 })),
   getEquityHistory: ask("get_equity_history", value("history"), ({ account_id, range, day }) => ({
     account_id,
     window: range === "day" && day ? { range, day } : { range },
