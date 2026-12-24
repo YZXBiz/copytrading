@@ -3,6 +3,7 @@ import SegmentedControl from "@/components/arc/segmented-control/segmented-contr
 import { Skeleton } from "@/components/arc/skeleton/skeleton"
 import desk from "@/components/desk/desk.module.css"
 import { Nothing } from "@/components/desk/Nothing"
+import { useAssistantPanel } from "@/features/assistant/assistant-panel"
 import { navigate } from "@/features/shell/route"
 import { useKeys } from "@/lib/use-keys"
 import { CallLines } from "./CallLines"
@@ -22,6 +23,7 @@ const NOTHING: Record<CallTab, [string, string]> = {
 /** J and K, or the arrows, walk the lines on screen and open each in the pane. */
 export function useWalk() {
   const { selected, select, setPane } = useCalls()
+  const { setOpen: setAssistant } = useAssistantPanel()
   const walk = (step: number) => () => {
     const lines = [...document.querySelectorAll<HTMLElement>("main [data-call]")]
     if (lines.length === 0) return
@@ -29,6 +31,7 @@ export function useWalk() {
     const next = lines[at < 0 ? 0 : Math.max(0, Math.min(lines.length - 1, at + step))]!
     select(Number(next.dataset.call))
     setPane(true)
+    setAssistant(false)
     next.scrollIntoView({ block: "nearest" })
   }
   useKeys({ j: walk(1), k: walk(-1), ArrowDown: walk(1), ArrowUp: walk(-1) })
@@ -53,7 +56,7 @@ export function CallsScreen() {
   const [title, note] = narrowed && tab === "all" ? ["No calls here", "Nothing matches this account and guru."] : NOTHING[tab]
   return (
     <>
-      <div className={desk.bar} style={{ paddingLeft: 12 }}>
+      <div className={desk.bar} style={{ paddingLeft: 8 }}>
         <h1 className="sr-only">Calls</h1>
         <SegmentedControl
           className={desk.track}

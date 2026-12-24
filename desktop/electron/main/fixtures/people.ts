@@ -5,7 +5,6 @@ import { join } from "node:path"
 import { crc32, deflateSync } from "node:zlib"
 import type { AccountFeedPage,
   DestinationActivity,
-  GuruDayStats,
   OrderActivity,
   Result,
   SetupView,
@@ -512,22 +511,6 @@ function page(items: SourceActivity[], params: Params): SourceActivityPage {
   return { items: shown, next_before_seq: older.length > shown.length ? shown[shown.length - 1]!.sequence : null }
 }
 
-const isWaiting = (p: SourceActivity) => p.destinations.some((d) => d.status === "review_required")
-
-function dayStats(params: Params): GuruDayStats[] {
-  const [start, end] = [Date.parse(String(params?.day_start)), Date.parse(String(params?.day_end))]
-  return [ZHAO, CRYPTO].map((guru) => {
-    const mine = posts.filter((p) => p.guru_id === guru)
-    const today = mine.filter((p) => Date.parse(p.source_at) >= start && Date.parse(p.source_at) < end)
-    return {
-      guru_id: guru,
-      posts: today.length,
-      traded: today.filter((p) => p.destinations.some((d) => (d.orders ?? []).some((o) => o.filled_quantity !== "0"))).length,
-      read_seconds: today.length ? 3.2 : null,
-      waiting: mine.filter(isWaiting),
-    }
-  })
-}
 
 // SYNTHETIC trades of the past month for the marks on the balance line: single ones, a few on one day, a sale and one by the owner.
 const TRADES: [at: string, symbol: string, kind: "bought" | "sold", amount: string, guru: string | null][] = [
@@ -554,5 +537,4 @@ export const peopleReads: Record<string, (params: Params) => Promise<Result<unkn
   getSourceActivity: (params) => ok(page(posts, params)),
   getAccountFeed: (params) => ok(feed(String(params?.account_id))),
   getGuruActivity: (params) => ok(page(posts.filter((p) => p.guru_id === params?.guru_id), params)),
-  getGuruDayStats: (params) => ok({ day_start: params?.day_start ?? "", day_end: params?.day_end ?? "", gurus: dayStats(params) }),
 }

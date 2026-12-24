@@ -5,6 +5,7 @@ import type { Route } from "@/features/shell/route"
 import { SymbolMark } from "@/features/stock/TickerLink"
 import { dateTime, money, timeOfDay } from "@/lib/format"
 import { type CallRow, amountOf } from "@/features/activity/call-rows"
+import { useCalls } from "@/features/activity/calls-store"
 import { goBack } from "./route"
 import styles from "./phone.module.css"
 
@@ -56,13 +57,16 @@ export function Said({ guru, at, today = true, children }: { guru: string; at: s
 /** One call as a row: the stock, what came of it, the guru's words, and what it came to. */
 export function CallItem({ row, account = null }: { row: CallRow; account?: string | null }) {
   const amount = amountOf(row, account)
+  const { nameOf } = useCalls()
+  // Talk is only words, so the words are the line, beside whoever said them.
+  const talk = row.state === "talk" && !row.symbol
   return (
     <a className={styles.row} href={`#/activity/${row.id}`} data-call={row.id} data-quiet={row.state === "talk" || row.state === "missed" || row.state === "skipped" || undefined}>
-      {row.symbol ? <SymbolMark symbol={row.symbol} size={40} /> : <span className={styles.noStock}><Glyph name="talk" size={20} /></span>}
+      {row.symbol ? <SymbolMark symbol={row.symbol} size={40} /> : talk ? <GuruFace name={nameOf(row.guruId)} size={40} /> : <span className={styles.noStock}><Glyph name="talk" size={20} /></span>}
       <span className={styles.main}>
-        <b>{row.title}</b>
+        <b className={talk ? "sr-only" : undefined}>{row.title}</b>
         {/* The post is untrusted Discord text: rendered as text, never as HTML. */}
-        <small>{row.said || "A picture"}</small>
+        <small data-words={talk || undefined}>{row.said || "A picture"}</small>
       </span>
       <span className={styles.side}>
         {amount !== null && <b>{money(amount)}</b>}

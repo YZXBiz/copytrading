@@ -5,7 +5,7 @@ import { RegionNote } from "@/features/account/RegionNote"
 import { CALL_TABS, type CallTab, groupCalls } from "@/features/activity/call-rows"
 import { useCalls } from "@/features/activity/calls-store"
 import { OlderCalls } from "@/features/activity/OlderCalls"
-import { dayWindow } from "@/features/activity/time"
+import { DayBars, fewDays } from "@/features/gurus/DayBars"
 import { GuruCard } from "@/features/gurus/GuruCard"
 import { GuruFacts } from "@/features/gurus/GuruFacts"
 import { type Guru, trendRows } from "@/features/gurus/model"
@@ -17,7 +17,6 @@ import { SymbolMark } from "@/features/stock/TickerLink"
 import { readClock } from "@/lib/clock"
 import { money, monthDay } from "@/lib/format"
 import { getTimeZone } from "@/lib/time-zone"
-import { useResult } from "@/lib/use-result"
 import { Line, toneOf } from "./Line"
 import { Money } from "./Home"
 import { CallItem, Choices, Head } from "./parts"
@@ -66,9 +65,6 @@ export function GuruPage({ guru, tab, desk }: { guru: Guru; tab: Route; desk: De
   const { rows, failed } = useGuruRows([guru], desk.all, new Set(desk.config?.accounts.map((a) => a.id)))
   const [point, setPoint] = useState<number | null>(null)
   const { performance, held, failed: unread } = rows[0]!
-  const window_ = dayWindow(readClock())
-  const day = useResult(() => window.copytrading.read.getGuruDayStats(window_), `day:${window_.day_start}`, 30_000)
-  const posts = day.status === "ready" ? (day.data.gurus.find((s) => s.guru_id === guru.id)?.posts ?? 0) : null
   const account = guru.accounts[0]
   const days = performance ? trendRows(performance.series, null, readClock()) : []
   const at = point === null ? undefined : days[point]
@@ -84,8 +80,8 @@ export function GuruPage({ guru, tab, desk }: { guru: Guru; tab: Route; desk: De
           <p>{unread ?? (!account ? "Not copied into an account" : !performance ? "" : at ? monthDay(`${at.day}T12:00:00Z`) : sold ? "" : held ? "Nothing sold yet" : "Nothing bought yet")}</p>
         </div>
         {failed && <div className={styles.notes}><RegionNote title={failed.title} message={failed.error} onRetry={failed.retry} /></div>}
-        {days.length > 1 && <Line values={days.map((d) => d.value)} tone={toneOf(Number(performance!.realized_usd))} label="What sales made, by day" base={0} baseColor="var(--ink-3)" point={point} onPoint={setPoint} />}
-        {account && <div className={styles.foot}><GuruFacts stats={{ postsToday: posts, tradedToday: null, waiting: 0 }} performance={performance} holdings={held} accountId={account.id} /></div>}
+        {performance && fewDays(performance.series) ? <div className={styles.bars}><DayBars series={performance.series} /></div> : days.length > 1 && <Line values={days.map((d) => d.value)} tone={toneOf(Number(performance!.realized_usd))} label="What sales made, by day" base={0} baseColor="var(--ink-3)" point={point} onPoint={setPoint} />}
+        {account && <div className={styles.foot}><GuruFacts performance={performance} holdings={held} accountId={account.id} /></div>}
         <h2 className={styles.title}>Calls</h2>
         {theirs?.map((row) => <CallItem key={row.id} row={row} />)}
         <OlderCalls />

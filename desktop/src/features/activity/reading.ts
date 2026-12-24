@@ -90,7 +90,12 @@ export function instructionPhrase(i: SourceInstruction): string {
 export function readingText(post: SourceActivity): string {
   const event = post.source_event
   const source = event?.capture_status === "complete" ? event.content : post.text
-  return source.replaceAll("@everyone", "").replaceAll("@here", "").trim()
+  const text = source.replaceAll("@everyone", "").replaceAll("@here", "").trim()
+  // A relay puts the guru's name before every post it passes on ("赵哥-股票：   139.2出一半"): who said it is already on the page.
+  // Only their own name is dropped, so "SOXL-SOXS：" and the like stay.
+  const label = text.slice(0, text.search(/[：:]/) + 1)
+  const named = post.guru_id !== null && label.startsWith(post.guru_id) && isLabelOnly(label)
+  return (named && text.slice(label.length).trim()) || text
 }
 
 /** A relay's name label with nothing after it, such as "赵哥-股票：": one short word ending in a colon. */

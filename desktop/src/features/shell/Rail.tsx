@@ -1,4 +1,3 @@
-import { BrandMark } from "@/components/desk/CallMark"
 import desk from "@/components/desk/desk.module.css"
 import { Glyph, type GlyphName } from "@/components/desk/Glyph"
 import { IconButton } from "@/components/desk/IconButton"
@@ -6,11 +5,13 @@ import { useCalls } from "@/features/activity/calls-store"
 import { useAssistantPanel } from "@/features/assistant/assistant-panel"
 import { usePendingRequests } from "@/features/settings/use-pending-requests"
 import { shortcutOf } from "../../../shared/shortcuts"
+import { CopyingButton } from "./CopyingButton"
 import frame from "./frame.module.css"
 import { type Route, type ScreenId, href, navigate } from "./route"
+import type { CopyingStatus } from "./use-copying-status"
 
-/** The strip of icons at the window's edge: every page, the search and the Assistant, each with its name and shortcut on hover. An orange dot means something waits for you there. */
-export function Rail({ route, settingUp, onSearch }: { route: Route; settingUp: boolean; onSearch: () => void }) {
+/** The icons that stand in for the sidebar while it is hidden: every page, the search and the Assistant, each with its name and shortcut on hover. An orange dot means something waits for you there. */
+export function Rail({ route, settingUp, copying, onSearch }: { route: Route; settingUp: boolean; copying: CopyingStatus; onSearch: () => void }) {
   const { waiting } = useCalls()
   const { open, toggle } = useAssistantPanel()
   // Agent requests waiting for approval are answered in Settings.
@@ -38,9 +39,7 @@ export function Rail({ route, settingUp, onSearch }: { route: Route; settingUp: 
       <span className={desk.space} />
       {(settingUp || route.screen === "getting-started") && go("getting-started", "flag", "Getting Started")}
       {go("settings", "gear", requests > 0 ? `Settings, ${requests} to approve` : "Settings", requests > 0)}
-      <span style={{ marginTop: 8 }}>
-        <BrandMark size={24} />
-      </span>
+      <CopyingButton copying={copying} small />
     </nav>
   )
 }

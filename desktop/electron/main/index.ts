@@ -340,10 +340,10 @@ function createWindow(): BrowserWindow {
     // A capture may be as narrow as a phone.
     minWidth: captureDir ? 0 : 980,
     minHeight: captureDir ? 0 : 640,
-    // A hidden title bar: the traffic lights sit in the page's own strip of tabs. The window's colour is the page's, so it never flashes.
+    // A hidden title bar: the traffic lights sit over the sidebar. The window's colour is the page's, so it never flashes.
     titleBarStyle: "hiddenInset",
-    trafficLightPosition: { x: 16, y: 15 },
-    backgroundColor: nativeTheme.shouldUseDarkColors ? "#0c0c0c" : "#ededed",
+    trafficLightPosition: { x: 16, y: 25 },
+    backgroundColor: nativeTheme.shouldUseDarkColors ? "#0c0c0c" : "#f5f5f5",
     webPreferences: {
       preload: join(__dirname, "../preload/index.js"),
       contextIsolation: true,

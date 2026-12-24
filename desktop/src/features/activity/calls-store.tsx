@@ -69,7 +69,7 @@ export function CallsProvider({ route, accounts, config, ready, status, onChange
   const [tab, setTab] = useState<CallTab>("all")
   const [filter, setFilter] = useState<CallsFilter>({ account: null, guru: null })
   const [chosen, select] = useState<number | null>(null)
-  const [pane, setPane] = useState(true)
+  const [pane, setPane] = useState(false)
 
   const items = posts.status === "ready" ? posts.items : null
   const rowOf = useCallback((post: SourceActivity) => callRow(post, now, skipped?.has(sourceKey(post)) ?? false), [now, skipped])
@@ -104,7 +104,9 @@ export function CallsProvider({ route, accounts, config, ready, status, onChange
   const selected = found ?? waiting[0] ?? rows?.find((r) => r.state !== "talk" && r.state !== "reading") ?? rows?.[0] ?? null
   // A call that waits stays in the pane once shown: a newer one must never take its place under a finger about to press.
   useEffect(() => {
-    if (chosen === null && selected?.state === "waiting") select(selected.id)
+    if (chosen !== null || selected?.state !== "waiting") return
+    select(selected.id)
+    setPane(true)
   }, [chosen, selected])
 
   const refresh = posts.status === "ready" ? posts.refresh : posts.status === "error" ? posts.retry : undefined

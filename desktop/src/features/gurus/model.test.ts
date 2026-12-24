@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { AccountOverview, TradingConfiguration } from "../../../shared/contract"
-import { guruDirectory, guruHoldings, guruStats, trendRows } from "./model"
+import { guruDirectory, guruHoldings, trendRows } from "./model"
 
 const NOW = new Date("2026-11-03T21:00:00Z")
 
@@ -34,13 +34,6 @@ describe("guruDirectory", () => {
 
   it("is empty without a saved setup", () => {
     expect(guruDirectory(null)).toEqual([])
-  })
-})
-
-describe("guruStats", () => {
-  it("shows no counts before the day is read, never a zero it has not counted", () => {
-    expect(guruStats(undefined, 0, false)).toEqual({ postsToday: null, tradedToday: null, waiting: 0 })
-    expect(guruStats(undefined, 0, true)).toMatchObject({ postsToday: 0, tradedToday: 0 })
   })
 })
 

@@ -123,7 +123,6 @@ export function ConnectionsScreen({ sheet }: { sheet: string | null }) {
     <div className={styles.page}>
       <ProviderStatus
         title="Services"
-        description="Where the calls come from, the AI that reads them, and where alerts go."
         providers={[
           row({
             id: "discord",
@@ -160,7 +159,6 @@ export function ConnectionsScreen({ sheet }: { sheet: string | null }) {
 
       <ProviderStatus
         title="Broker accounts"
-        description="Where orders go."
         action={add("Add account", () => ({ kind: "account", uid: addAccount() }))}
         empty={<p className={styles.note}>No broker accounts yet. Add an Alpaca paper account to start.</p>}
         providers={draft.accounts.map((account) => {
@@ -180,7 +178,6 @@ export function ConnectionsScreen({ sheet }: { sheet: string | null }) {
 
       <ProviderStatus
         title="Gurus"
-        description="Each guru is one Discord channel."
         action={add("Add guru", () => ({ kind: "guru", uid: addGuru() }))}
         empty={<p className={styles.note}>No gurus yet. Add one to copy their calls.</p>}
         providers={draft.gurus.map((guru) => {

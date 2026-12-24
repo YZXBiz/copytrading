@@ -13,7 +13,7 @@ export const PHONE_PORT = 47615
 
 /** What the phone may read: what its pages show. Saved keys, backups, agents and logs stay on the Mac. */
 export const PHONE_READS: readonly ReadName[] = [
-  "getStatus", "getEngineStatus", "getAccounts", "getEquityHistory", "getSourceActivity", "getGuruActivity", "getGuruDayStats", "getAccountFeed",
+  "getStatus", "getEngineStatus", "getAccounts", "getEquityHistory", "getSourceActivity", "getGuruActivity", "getAccountFeed",
   "getQuote", "getBars", "getDailyBars", "getGuruPerformance", "getManualCommand", "listManualCommands", "previewManualOrder", "previewLotSale",
   "getSetup", "getLimits", "getTheme", "getSkippedCalls",
 ]

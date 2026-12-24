@@ -203,7 +203,6 @@ const READ_HANDLERS: Record<ReadName, Handler> = {
   })),
   getSourceActivity: ask("get_source_activity", value("activity")),
   getGuruActivity: ask("get_guru_activity", value("activity")),
-  getGuruDayStats: ask("get_guru_day_stats", value("stats")),
   getAccountFeed: ask("get_account_feed", value("feed")),
   getQuote: ask("get_quote", value("quote")),
   getBars: ask("get_bars", value("bars")),

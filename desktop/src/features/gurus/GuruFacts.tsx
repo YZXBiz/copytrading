@@ -3,12 +3,12 @@ import { Meter } from "@/components/desk/Meter"
 import page from "@/features/account/account.module.css"
 import { stockHref } from "@/features/stock/stock-link"
 import { money, monthDay, signedMoney } from "@/lib/format"
-import type { Holdings, Stats } from "./model"
+import type { Holdings } from "./model"
 
 const direction = (n: number) => (Math.abs(n) < 0.005 ? undefined : n < 0 ? "down" : "up")
 
-/** The guru in figures: today's posts, how many sales made money, what is held of theirs, and their best and worst call. A figure that is not read yet is left out, never shown as a zero. */
-export function GuruFacts({ stats, performance, holdings, accountId }: { stats: Stats; performance: GuruPerformance | null; holdings: Holdings | null | undefined; accountId: string }) {
+/** The guru in figures: how many sales made money, what is held of theirs, and their best and worst call. A figure that is not read yet is left out, never shown as a zero. */
+export function GuruFacts({ performance, holdings, accountId }: { performance: GuruPerformance | null; holdings: Holdings | null | undefined; accountId: string }) {
   const closed = performance?.closed_trades ?? 0
   const call = (name: string, of: GuruPerformance["best"]) =>
     of && (
@@ -21,14 +21,6 @@ export function GuruFacts({ stats, performance, holdings, accountId }: { stats: 
     )
   return (
     <dl className={page.facts}>
-      {stats.postsToday !== null && (
-        <div title={stats.tradedToday === null ? undefined : `${stats.tradedToday} copied, ${stats.waiting} waiting`}>
-          <dt>Posts today</dt>
-          <dd>
-            <b>{stats.postsToday}</b>
-          </dd>
-        </div>
-      )}
       {performance && closed > 0 && (
         <div>
           <dt>Winning sales</dt>

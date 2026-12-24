@@ -28,7 +28,7 @@
 /* Which account, and whether copying is on. */
 .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px var(--edge); }
 .top h1 { position: relative; display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 44px; margin: 0; font-size: 17px; }
-.top h1 > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.top h1 > span { overflow: hidden; font-size: clamp(14px, 3.9vw, 17px); letter-spacing: -.2px; text-overflow: ellipsis; white-space: nowrap; }
 .top small { color: var(--ink-2); font-size: 13px; font-weight: 500; }
 .top select { position: absolute; inset: 0; width: 100%; opacity: 0; font-size: 16px; }
 .head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: calc(env(safe-area-inset-top) + 4px) var(--edge) 4px; }
@@ -62,7 +62,7 @@
 .app .filters button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 
 /* The call that waits, on top of the others. */
-.stack { position: relative; margin: 20px 16px 0; }
+.stack { position: relative; margin: 20px var(--edge) 0; }
 .stack[data-more="1"], .stack[data-more="2"] { margin-top: 32px; }
 .stack::before, .stack::after { position: absolute; z-index: 0; height: 60px; border-radius: 26px; background: var(--plate); box-shadow: var(--soft); }
 .stack:not([data-more="0"])::before { content: ""; inset: -8px 13px auto; opacity: .8; }
@@ -76,9 +76,10 @@
 .said b { color: var(--ink); }
 
 /* One thing held, bought or said, to a row. */
-.row { display: flex; align-items: center; gap: 13px; min-height: 64px; padding: 8px var(--edge); }
+.row { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px var(--edge); }
 .row b { font-size: 17px; }
 .row small { display: block; overflow: hidden; color: var(--ink-2); font-size: 14px; line-height: 19px; text-overflow: ellipsis; white-space: nowrap; }
+.row .main small[data-words] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; color: var(--ink); font-size: 15px; line-height: 20px; white-space: normal; }
 .row small[data-tone="up"] { color: var(--up); }
 .row small[data-tone="down"] { color: var(--down); }
 .row[data-quiet] :is(b, .main small) { color: var(--ink-2); font-weight: 500; }
@@ -92,7 +93,7 @@
 .swipe > a { flex: none; width: 100%; scroll-snap-align: start; }
 .app .swipe > button { flex: none; width: 84px; height: 48px; border: 0; border-radius: 24px; background: var(--ink); color: var(--bg); font-weight: 600; scroll-snap-align: end; scroll-margin-right: var(--edge); }
 .swipe > button + i { flex: none; width: var(--edge); height: 1px; }
-.who { position: sticky; z-index: 1; left: var(--edge); display: flex; align-items: center; gap: 13px; min-width: 0; margin-right: auto; background: var(--bg); }
+.who { position: sticky; z-index: 1; left: var(--edge); display: flex; align-items: center; gap: 12px; min-width: 0; margin-right: auto; background: var(--bg); }
 .quiet { margin: 4px var(--edge); color: var(--ink-2); }
 .facts { margin: 0; padding: 0 var(--edge); }
 .facts div { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; }
@@ -101,14 +102,15 @@
 .notes { display: grid; gap: 12px; padding: 12px var(--edge) 0; }
 .notes:empty { display: none; }
 .foot { padding-top: 16px; }
+.bars { padding: 4px var(--edge) 8px; }
 .foot > button { width: calc(100% - 2 * var(--edge)) !important; margin: 16px var(--edge) 0; }
 /* Figures as tiles, two to a row. */
-.app .foot dl { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; padding: 8px 16px 0; }
+.app .foot dl { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: row; gap: 12px; margin: 0; padding: 8px var(--edge) 0; }
 .app .foot dl > div { border-radius: 20px; padding: 14px 16px 16px; background: var(--plate); box-shadow: 0 1px 2px rgb(0 0 0 / .04); }
 .app .foot :is(dt, dd) { color: var(--ink-2); font-size: 14px; line-height: 20px; }
 .app .foot dd b { display: block; font-size: 20px; font-weight: 600; letter-spacing: -.4px; line-height: 26px; }
 .app .foot dl > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
-.cards { display: grid; gap: 12px; padding: 8px 16px 0; }
+.cards { display: grid; gap: 12px; padding: 8px var(--edge) 0; }
 .app .cards > a { border-radius: 26px; box-shadow: var(--soft); }
 .app .cards small { color: var(--ink-2); font-size: 14px; line-height: 19px; }
 .app .cards b { font-size: 17px; }

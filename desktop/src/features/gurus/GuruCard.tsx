@@ -6,6 +6,7 @@ import { badgeTone, COPYING_TITLE } from "@/features/account/copying"
 import { href } from "@/features/shell/route"
 import { readClock } from "@/lib/clock"
 import { money, signedMoney } from "@/lib/format"
+import { DayBars, fewDays } from "./DayBars"
 import { trendRows } from "./model"
 import type { GuruRow } from "./use-gurus"
 import styles from "./gurus.module.css"
@@ -54,9 +55,13 @@ export function GuruCard({ row: { guru, state, failed, performance, held }, wher
         {figure !== null && <b className={page.moved} data-direction={direction(figure)}>{signedMoney(figure)}</b>}
         {said && <small>{said}</small>}
       </span>
-      <span className={styles.line} data-direction={figure === null ? undefined : direction(figure)}>
-        <Trend values={performance ? trendRows(performance.series, null, readClock()).map((r) => r.value) : []} />
-      </span>
+      {performance && fewDays(performance.series) ? (
+        <DayBars series={performance.series} />
+      ) : (
+        <span className={styles.line} data-direction={figure === null ? undefined : direction(figure)}>
+          <Trend values={performance ? trendRows(performance.series, null, readClock()).map((r) => r.value) : []} />
+        </span>
+      )}
       <span className={styles.ends}>
         <span>{sold ? `${performance.winning_trades} of ${performance.closed_trades} won` : figure !== null && "Nothing sold yet"}</span>
         <span>{held && `${money(held.cost + held.gain)} held`}</span>
