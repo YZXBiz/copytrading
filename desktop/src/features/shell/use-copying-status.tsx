@@ -5,6 +5,7 @@ import { joinAnd } from "../../../shared/start-failure"
 import { accountCopying } from "@/features/account/copying"
 import { ago, dateTime } from "@/lib/format"
 import { onPhone } from "@/lib/from-main"
+import { everyWhileVisible } from "@/lib/visible-interval"
 import { copyingProblem } from "./copying-problem"
 import styles from "./copying-status.module.css"
 
@@ -34,11 +35,10 @@ function useCopyingRead(running: boolean) {
         },
         () => current && setRead({ error: "The engine did not answer." }),
       )
-    void load()
-    const timer = setInterval(load, POLL_MS)
+    const stop = everyWhileVisible(() => void load(), POLL_MS)
     return () => {
       current = false
-      clearInterval(timer)
+      stop()
     }
   }, [running, turn])
 

@@ -2,6 +2,15 @@
 
 User-visible changes for each release are recorded here. Every GitHub release's notes come from its section. See [releases](docs/releases.md) for how a release is cut and [validation](docs/validation.md) for what is and is not proven.
 
+## 0.1.0-beta.19 — developer preview
+
+A steadier line between your iPhone and your Mac.
+
+- **Short drops go unnoticed.** Unlocking your iPhone, leaving Wi-Fi, or a few seconds without the Mac no longer show "Mac not reachable". The app tries again by itself and only says so when the Mac has really been gone for a while.
+- **The icon always opens the app.** If your Mac doesn't answer, you see "Connecting to your Mac" instead of a browser error, and it carries on as soon as the Mac is back.
+- **Your Mac stays awake.** While copying or Phone is on, CopyTrading keeps your Mac from sleeping. Plugged in, that includes a closed lid; on battery, a closed lid still puts it to sleep.
+- **Orders still go out once.** The app checks that your Mac is there before it sends an order, and never sends one twice by itself.
+
 ## 0.1.0-beta.18 — developer preview
 
 CopyTrading on your iPhone.

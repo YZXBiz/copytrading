@@ -8,6 +8,7 @@ import { AgentAccessController } from "./agents/controller"
 import { PhoneServer } from "./phone"
 import { PhoneAccess } from "./phone-access"
 import { AlertMonitor } from "./alerts/monitor"
+import { StayAwake } from "./awake"
 import { CopyingMemory } from "./alerts/watch"
 import type { Note } from "./alerts/words"
 import { type Api, type Deps, createApi } from "./api"
@@ -75,6 +76,7 @@ let attachments: (() => string) | null = null
 let agents: AgentAccessController | null = null
 let phoneServer: PhoneServer | null = null
 let phone: PhoneAccess | null = null
+let awake: StayAwake | null = null
 // The api with its confirmations asked on the phone instead of this Mac.
 let askingApi: ReturnType<typeof createApi>["asking"] | null = null
 // Logos for the page and the phone; none in fixture and capture runs, which never reach the network.
@@ -248,6 +250,8 @@ async function startServices(): Promise<Api> {
       onPaired: () => notify({ id: "phone-paired", thread: "phone", route: "#/settings/phone", title: "Your phone is connected", body: "It can now copy calls, sell, pause and start copying. If this wasn't you, press Forget in Settings, then Phone." }),
     })
     phone = new PhoneAccess(prefs, phoneServer)
+    awake = new StayAwake(() => prefs.get("copying_was_on") || prefs.get("phone_on"))
+    awake.start()
     agents = new AgentAccessController(new AgentAccessStore(paths.owner), paths.controlSocket, request)
     const memory = new CopyingMemory(
       prefs.get("copying_was_on"),
@@ -612,6 +616,7 @@ app.on("before-quit", (event) => {
     await phone?.stop()
     await restoreSettled()
     await engine.stop()
+    awake?.stop()
     roots?.cleanup()
   })().finally(() => app.quit())
 })

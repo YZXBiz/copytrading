@@ -21,6 +21,8 @@ export const PHONE_READS: readonly ReadName[] = [
 export const PHONE_ACTS: readonly ActName[] = ["saveManualCorrection", "confirmManualOrders", "confirmLotSale", "pauseTrading", "startCopying", "controlAccount", "setSkippedCalls"]
 
 const CODE_MS = 5 * 60_000
+/** How often the phone hears that the line is alive; it opens a new one after more than two of these in silence. */
+const BEAT_MS = 20_000
 const CODE_TRIES = 5
 /** A confirmation nobody answers is a no. */
 const ANSWER_MS = 2 * 60_000
@@ -91,6 +93,7 @@ export class PhoneServer {
   private readonly listeners = new Set<ServerResponse>()
   /** This run of the app. A page left open on the phone through a restart or an update sees it change, and loads again. */
   private readonly run = randomUUID()
+  private beat: ReturnType<typeof setInterval> | undefined
 
   constructor(private readonly deps: PhoneDeps) {}
 
@@ -113,10 +116,12 @@ export class PhoneServer {
       server.listen(port, "127.0.0.1", resolve)
     })
     this.server = server
+    this.beat = setInterval(() => this.tell("beat", null), BEAT_MS)
   }
 
   async stop(): Promise<void> {
     this.code = null
+    clearInterval(this.beat)
     for (const { answer } of [...this.asked.values()]) answer(false)
     for (const listener of this.listeners) listener.end()
     const server = this.server

@@ -11,8 +11,7 @@ import { Refusal } from "./confirmations"
 const TOOLS = ["/Applications/Tailscale.app/Contents/MacOS/Tailscale", "/usr/local/bin/tailscale", "/opt/homebrew/bin/tailscale"]
 /** Not 443, so nothing else the owner serves from this Mac is replaced. */
 const HTTPS_PORT = 8443
-const RETRY_MS = 60_000
-const SOON_MS = 5_000
+const RETRY_MS = 5_000
 
 /** How long Tailscale gets to answer. */
 const ANSWER_MS = 15_000
@@ -128,7 +127,7 @@ export class PhoneAccess {
     return { on: this.prefs.get("phone_on"), url: this.address && `https://${this.address.host}`, code: this.code, paired_at: paired?.paired_at ?? null, problem: this.problem }
   }
 
-  /** Opens the connection if the owner turned it on. Tailscale may still be starting, so it looks again each minute until it works. */
+  /** Opens the connection if the owner turned it on. Tailscale may still be starting, so it looks again every few seconds until it works. */
   async start(): Promise<void> {
     await this.stop()
     if (!this.prefs.get("phone_on")) return
@@ -142,20 +141,20 @@ export class PhoneAccess {
       // The port first: if another program holds it, nothing is passed on.
       await this.server.start(address)
       if (over()) return await this.server.stop()
-      const end = await carry(tool, () => void (over() || this.fail("Tailscale stopped passing your phone on. Trying again.", SOON_MS)))
+      const end = await carry(tool, () => void (over() || this.fail("Tailscale stopped passing your phone on. Trying again.")))
       if (over()) return await end()
       this.endCarrying = end
       this.address = address
       this.problem = null
     } catch (error) {
-      if (!over()) await this.fail(error instanceof Refusal ? error.message : "The phone connection could not start. Quit and reopen CopyTrading.", RETRY_MS)
+      if (!over()) await this.fail(error instanceof Refusal ? error.message : "The phone connection could not start. Quit and reopen CopyTrading.")
     }
   }
 
-  private async fail(problem: string, again: number): Promise<void> {
+  private async fail(problem: string): Promise<void> {
     await this.stop()
     this.problem = problem
-    this.retry = setTimeout(() => void this.start(), again)
+    this.retry = setTimeout(() => void this.start(), RETRY_MS)
   }
 
   async set(on: boolean): Promise<PhoneState> {
