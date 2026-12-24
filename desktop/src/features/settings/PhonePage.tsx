@@ -48,7 +48,7 @@ export function PhonePage() {
   return (
     <div className={styles.page}>
       {(note ?? (problem ? { kind: "problem" as const, text: problem } : null)) && <Note note={note ?? { kind: "problem", text: problem! }} />}
-      <SettingsSection hint="Your iPhone reaches this Mac over Tailscale, a private network of your own devices. This Mac has to be awake.">
+      <SettingsSection hint="Your iPhone reaches this Mac over Tailscale, a private network of your own devices. While this is on, CopyTrading keeps this Mac awake. On battery, a closed lid still puts it to sleep.">
         <SettingsRow title="Use CopyTrading on my iPhone">
           <Switch aria-label="Use CopyTrading on my iPhone" checked={on} disabled={busy} onCheckedChange={(next) => void run(() => act.setPhone({ on: next }))} />
         </SettingsRow>

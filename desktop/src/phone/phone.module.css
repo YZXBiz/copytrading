@@ -169,7 +169,11 @@
 /* The first time: the code from the Mac. */
 .pair { display: grid; align-content: center; justify-items: center; gap: 24px; min-height: 100dvh; padding: 24px; background: var(--bg); color: var(--ink-2); font-size: 16px; line-height: 24px; text-align: center; }
 .pair h1 { margin: 0; color: var(--ink); font-size: 20px; font-weight: 600; line-height: 28px; }
-.pair p { margin: 0; }
+.pair p { max-width: 320px; margin: 0; }
+/* A Mac that answers at once never shows this; what to check comes when it has taken a while. */
+.waiting > * { animation: arrive .3s ease-out .7s backwards; }
+.waiting p { animation-delay: 5s; }
+@keyframes arrive { from { opacity: 0; } }
 .pair form { display: grid; gap: 12px; width: min(320px, 100%); }
 .pair [role="alert"] { color: var(--down); }
 .pair input { height: 56px; margin-top: 12px; border: 0; border-radius: 12px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); font: 600 28px/56px system-ui; font-variant-numeric: tabular-nums; letter-spacing: .16em; text-align: center; }

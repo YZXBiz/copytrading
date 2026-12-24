@@ -238,6 +238,12 @@ Settings > Phone lets one iPhone use the app, as a web app on its Home Screen. T
   sliding in over them. They stand on the same hooks as the Mac's pages (`useDesk`, `useCalls`, `useAnswer`, `useBalance`, `useStock`),
   so a price, a size and an order are worked out once. `ask.ts` shows the Mac's question; an order takes a slide, or a tap and a second button for
   VoiceOver.
+- **Staying connected.** A read is tried again for ten seconds before anything on screen changes (`src/phone/patience.ts`), and the time an iPhone
+  spends in the background does not count. An action is never repeated: the line is tried with a read first, then the action goes once. The Mac is
+  heard every twenty seconds; a line that falls silent, or was cut in the background, is opened again. The pages are kept on the phone
+  (`public/phone-sw.js`), so the icon opens the app and says "Connecting to your Mac" while the Mac is away. Nothing the Mac answers is kept.
+  On the Mac, `phone-access.ts` starts the connection again within seconds when Tailscale stops, and `awake.ts` keeps the Mac from sleeping
+  while copying or Phone is on (plugged in, with a closed lid too).
 - **When the Mac goes away** the last figures stay and the pill reads "Mac not reachable". When the app on the Mac was opened again, the page loads
   again by itself, so it never runs against a newer app.
 
