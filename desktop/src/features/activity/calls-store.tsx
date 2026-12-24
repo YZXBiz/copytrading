@@ -124,12 +124,16 @@ export function CallsProvider({ route, opens, accounts, config, ready, status, o
     if (chosen === null && selected?.state === "waiting") show((was) => ({ ...was, chosen: selected.id }))
   }, [chosen, selected])
   // Each call that starts to wait opens by itself, once, unless the open one still waits for its answer. On the iPhone a call has a page of its own.
-  const met = useRef(new Set<number>())
+  const met = useRef<Set<number> | null>(null)
   useEffect(() => {
-    const fresh = waiting.filter((r) => !met.current.has(r.id))
-    for (const r of fresh) met.current.add(r.id)
-    if (opens && fresh[0]) show((was) => (was.pane && waiting.some((r) => r.id === was.chosen) ? was : { chosen: fresh[0]!.id, pane: true }))
-  }, [waiting, opens])
+    if (!rows) return
+    // The window may have opened on a link to one call: the first list leaves that alone.
+    const first = met.current === null
+    const seen = (met.current ??= new Set())
+    const fresh = waiting.filter((r) => !seen.has(r.id))
+    for (const r of fresh) seen.add(r.id)
+    if (opens && fresh[0]) show((was) => (was.pane && (first || waiting.some((r) => r.id === was.chosen)) ? was : { chosen: fresh[0]!.id, pane: true }))
+  }, [rows, waiting, opens])
 
   const changed = useCallback(() => {
     refresh?.()
