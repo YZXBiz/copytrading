@@ -6,6 +6,7 @@ import { Nothing } from "@/components/desk/Nothing"
 import { ControlNotes, useAccountControl } from "@/features/account/AccountControl"
 import { AccountNotices } from "@/features/account/AccountNotices"
 import { Figures } from "@/features/account/Figures"
+import { sellable } from "@/features/account/Holdings"
 import { sortHoldings } from "@/features/account/holdings-sort"
 import { heldPositions } from "@/features/account/model"
 import { RegionNote } from "@/features/account/RegionNote"
@@ -26,6 +27,7 @@ import { isCoin } from "@/lib/quantity"
 import { useResult } from "@/lib/use-result"
 import { Line, toneOf } from "./Line"
 import { Choices, Said } from "./parts"
+import { SellSheet, type SellTarget } from "./SellSheet"
 import styles from "./phone.module.css"
 
 /** "$2,700" large and ".08" quieter behind it. */
@@ -102,6 +104,7 @@ function Waiting() {
 function Account({ account, desk }: { account: AccountOverview; desk: Desk }) {
   const id = account.account_id
   const [version, setVersion] = useState(0)
+  const [selling, setSelling] = useState<SellTarget | null>(null)
   const balance = useBalance(account, version)
   const limits = useResult(() => window.copytrading.read.getLimits({ account_id: id }), id, 15_000)
   const status = useResult(() => window.copytrading.read.getStatus(), id, 5000)
@@ -157,18 +160,37 @@ function Account({ account, desk }: { account: AccountOverview; desk: Desk }) {
         {held.length === 0 && <Nothing title="No stocks bought yet" description="Shares CopyTrading buys show up here." />}
         {held.map((position) => {
           const row = liveRow(position, prices[position.symbol] ?? null)
+          const lots = sellable(position)
           return (
-            <a key={position.symbol} className={styles.row} href={stockHref(position.symbol, id)}>
-              <SymbolMark symbol={position.symbol} size={40} />
-              <span className={styles.main}>
-                <b>{position.symbol}</b>
-                <small>{`${count(Number(position.owned_qty))} ${isCoin(position.symbol) ? "coins" : "shares"}`}</small>
-              </span>
-              <span className={styles.side}>
-                <b>{row.value === null ? "No price" : money(row.value)}</b>
-                {row.gain !== null && <small data-tone={toneOf(row.gain)}>{signedMoney(row.gain)}</small>}
-              </span>
-            </a>
+            // The browser's own sideways scroll is the swipe: the stock stays put, its worth moves over, and Sell comes in.
+            <div key={position.symbol} className={styles.swipe}>
+              <a className={styles.row} href={stockHref(position.symbol, id)}>
+                <span className={styles.who}>
+                  <SymbolMark symbol={position.symbol} size={40} />
+                  <span className={styles.main}>
+                    <b>{position.symbol}</b>
+                    <small>{`${count(Number(position.owned_qty))} ${isCoin(position.symbol) ? "coins" : "shares"}`}</small>
+                  </span>
+                </span>
+                <span className={styles.side}>
+                  <b>{row.value === null ? "No price" : money(row.value)}</b>
+                  {row.gain !== null && <small data-tone={toneOf(row.gain)}>{signedMoney(row.gain)}</small>}
+                </span>
+              </a>
+              {lots.length > 0 && (
+                <button
+                  type="button"
+                  aria-label={`Sell ${position.symbol}`}
+                  onClick={(event) => {
+                    event.currentTarget.parentElement!.scrollTo({ left: 0, behavior: "smooth" })
+                    setSelling({ accountId: id, symbol: position.symbol, lots, lot: lots[0]!, price: position.current_price })
+                  }}
+                >
+                  Sell
+                </button>
+              )}
+              {lots.length > 0 && <i />}
+            </div>
           )
         })}
       </section>
@@ -177,6 +199,15 @@ function Account({ account, desk }: { account: AccountOverview; desk: Desk }) {
         <Figures account={account} limits={limits.status === "ready" ? limits.data : null} />
         {control.copying && press}
       </section>
+      {selling && (
+        <SellSheet
+          target={selling}
+          onClose={() => {
+            setSelling(null)
+            changed()
+          }}
+        />
+      )}
     </div>
   )
 }

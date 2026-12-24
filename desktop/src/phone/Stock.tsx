@@ -2,7 +2,6 @@ import { useState } from "react"
 import type { AccountOverview, DailyRange, PositionLot } from "../../shared/contract"
 import { GuruFace } from "@/components/desk/Faces"
 import { sellable } from "@/features/account/Holdings"
-import { LotSaleSheet } from "@/features/account/LotSaleSheet"
 import { RegionNote } from "@/features/account/RegionNote"
 import { stopLine } from "@/features/account/stops"
 import { useCalls } from "@/features/activity/calls-store"
@@ -17,6 +16,7 @@ import { isCoin, usd } from "@/lib/quantity"
 import { Line, toneOf } from "./Line"
 import { Choices, CallItem, Head } from "./parts"
 import { Money } from "./Home"
+import { SellSheet } from "./SellSheet"
 import styles from "./phone.module.css"
 
 const NAMES: Partial<Record<DailyRange, string>> = { month: "past month", six_months: "past 6 months", year: "past year" }
@@ -27,7 +27,7 @@ function Page({ symbol, account, tab, desk }: { symbol: string; account: Account
   const [point, setPoint] = useState<number | null>(null)
   const [lot, setLot] = useState<PositionLot | null>(null)
   const { nameOf } = useCalls()
-  const { bars, candles, position, price, guru, held, calls } = useStock(symbol, account, range)
+  const { bars, candles, position, price, held, calls } = useStock(symbol, account, range)
   // The bars before the range only warm the Mac's averages.
   const shown = STOCK_RANGES.find((r) => r.value === range)!.spec.count
   const days = bars.status === "ready" ? bars.data.slice(-shown) : []
@@ -88,10 +88,10 @@ function Page({ symbol, account, tab, desk }: { symbol: string; account: Account
         {calls && calls.length > 0 && <h2 className={styles.title}>Calls</h2>}
         {calls?.map((row) => <CallItem key={row.id} row={row} account={account.account_id} />)}
       </div>
-      {lots.length === 1 && <div className={styles.answer}><button type="button" className={styles.solid} onClick={() => setLot(lots[0]!)}>Sell</button></div>}
+      {lots.length > 0 && <div className={styles.answer}><button type="button" className={styles.solid} onClick={() => setLot(lots[0]!)}>Sell</button></div>}
       {lot && (
-        <LotSaleSheet
-          target={{ accountId: account.account_id, environment: account.environment, symbol, lot, guruName: guru, currentPrice: position?.current_price ?? null }}
+        <SellSheet
+          target={{ accountId: account.account_id, symbol, lots, lot, price: position?.current_price ?? null }}
           onClose={() => {
             setLot(null)
             desk.accounts.retry()

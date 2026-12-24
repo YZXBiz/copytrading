@@ -6,11 +6,14 @@ const ORDERS = ["confirmManualOrders", "confirmLotSale"]
 /** What the slide says it does, from the question's own first word: "Slide to sell". */
 export const slideWord = (question: string): string => `Slide to ${/^(buy|sell|place)\b/i.exec(question)?.[1]?.toLowerCase() ?? "confirm"}`
 
+/** Who shows the Mac's question about a request, when it is not a dialog of its own: a sheet that already says what it is about. By the request itself. */
+export const askHere = new WeakMap<object, (text: string) => Promise<boolean>>()
+
 /** How far along its track the knob must be let go to count. */
 const FAR = 0.88
 
-/** A knob to drag across. A tap alone does nothing but bring up a plain Confirm, for a hand or a VoiceOver that cannot slide. */
-function slider(words: string, done: () => void): HTMLElement {
+/** A knob to drag across; `data-held` while a finger is on it. A tap alone does nothing but bring up a plain Confirm, for a hand or a VoiceOver that cannot slide. */
+export function slider(words: string, done: () => void): HTMLElement {
   const box = document.createElement("div")
   const track = document.createElement("div")
   const knob = document.createElement("button")
@@ -32,6 +35,7 @@ function slider(words: string, done: () => void): HTMLElement {
     knob.setPointerCapture(event.pointerId)
     from = event.clientX
     slid = false
+    track.toggleAttribute("data-held", true)
   }
   knob.onpointermove = (event) => {
     if (from === null) return
@@ -42,11 +46,13 @@ function slider(words: string, done: () => void): HTMLElement {
     if (from === null) return
     const far = moved(event) >= room() * FAR
     from = null
+    track.removeAttribute("data-held")
     put(far ? room() : 0, true)
     if (far) done()
   }
   knob.onpointercancel = () => {
     from = null
+    track.removeAttribute("data-held")
     put(0, true)
   }
   knob.onclick = () => {

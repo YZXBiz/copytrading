@@ -86,6 +86,12 @@
 .side { position: relative; flex: none; text-align: right; font-variant-numeric: tabular-nums; }
 .waits { display: inline-block; width: 9px; height: 9px; border-radius: 5px; background: var(--call); }
 .noStock { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border-radius: 20px; background: var(--fill); color: var(--ink-2); }
+/* Swiped left, a stock keeps its name in place while its worth moves over for the button. */
+.swipe { display: flex; align-items: center; overflow: auto hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.swipe > a { flex: none; width: 100%; scroll-snap-align: start; }
+.app .swipe > button { flex: none; width: 84px; height: 48px; border: 0; border-radius: 24px; background: var(--ink); color: var(--bg); font-weight: 600; scroll-snap-align: end; scroll-margin-right: var(--edge); }
+.swipe > button + i { flex: none; width: var(--edge); height: 1px; }
+.who { position: sticky; z-index: 1; left: var(--edge); display: flex; align-items: center; gap: 13px; min-width: 0; margin-right: auto; background: var(--bg); }
 .quiet { margin: 4px var(--edge); color: var(--ink-2); }
 .facts { margin: 0; padding: 0 var(--edge); }
 .facts div { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; }
@@ -145,8 +151,20 @@
 .ask h2 { margin: 0 4px; color: var(--ink); font-size: 28px; line-height: 34px; letter-spacing: -.7px; text-wrap: balance; }
 .ask p { margin: 12px 4px 0; white-space: pre-line; }
 .ask > :is(button, div) { margin-top: 12px; }
-.ask p + :is(button, div) { margin-top: 24px; }
-.ask div > button + button, .ask .slide + button { margin-top: 12px; }
+.ask h2 + div { margin-top: 20px; }
+.ask :is(p, dl) + :is(button, div) { margin-top: 24px; }
+.ask dl + p { margin-top: 8px; }
+.ask .slide + button { margin-top: 12px; }
+.deal { margin: 14px 4px 0; }
+.deal div { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; }
+.deal dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.deal dd:not([data-tone]) { color: var(--ink); }
+.tick { display: block; width: 64px; height: 64px; margin: 6px auto 18px; fill: var(--up); }
+.tick path { fill: none; stroke: var(--bg); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.tick + h2 { text-align: center; }
+.goes { transition: opacity .2s; }
+.goes[inert] { opacity: .5; }
+.slide:not(:has(button)) { padding: 0; }
 .slide { --x: 0px; --far: 0; position: relative; display: grid; place-items: center; height: 66px; border-radius: 33px; padding-left: 44px; background: var(--ink); color: color-mix(in srgb, var(--bg) calc(100% - var(--far) * 100%), transparent); font-size: 17px; font-weight: 600; }
 .ask .slide button { position: absolute; top: 5px; left: 5px; width: 56px; height: 56px; border: 0; border-radius: 28px; background: var(--bg); color: var(--ink); touch-action: none; transform: translateX(var(--x)); }
 .ask .slide button:active { opacity: 1; }

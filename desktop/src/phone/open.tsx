@@ -1,6 +1,6 @@
 import type { Root } from "react-dom/client"
 import type { DesktopApi, EngineState, FillAlert, Result } from "../../shared/contract"
-import { askOwner } from "./ask"
+import { askHere, askOwner } from "./ask"
 import { Pair } from "./Pair"
 import { patiently } from "./patience"
 import { Waiting } from "./Waiting"
@@ -34,7 +34,7 @@ async function act(name: string, params?: unknown): Promise<Result<unknown>> {
     await reach()
     let answer = await post<Answer>("/api/act", { name, params })
     while ("confirm" in answer) {
-      const yes = await askOwner(answer.confirm.text, name)
+      const yes = await (askHere.get(params as object)?.(answer.confirm.text) ?? askOwner(answer.confirm.text, name))
       await reach()
       answer = await post<Answer>("/api/answer", { id: answer.confirm.id, yes })
     }
