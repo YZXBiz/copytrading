@@ -12,7 +12,7 @@ export const askHere = new WeakMap<object, (text: string) => Promise<boolean>>()
 /** How far along its track the knob must be let go to count. */
 const FAR = 0.88
 
-/** A knob to drag across; `data-held` while a finger is on it. A tap alone does nothing but bring up a plain Confirm, for a hand or a VoiceOver that cannot slide. */
+/** A knob to drag across; `data-held` while a finger is on it or Confirm is up. A tap alone does nothing but bring up a plain Confirm, for a hand or a VoiceOver that cannot slide. */
 export function slider(words: string, done: () => void): HTMLElement {
   const box = document.createElement("div")
   const track = document.createElement("div")
@@ -62,6 +62,7 @@ export function slider(words: string, done: () => void): HTMLElement {
     plain.className = styles.soft
     plain.textContent = "Confirm"
     plain.onclick = done
+    track.toggleAttribute("data-held", true)
     box.append(plain)
   }
   return box

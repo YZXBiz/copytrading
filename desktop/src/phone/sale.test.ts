@@ -1,23 +1,22 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
-import type { DesktopApi } from "../../shared/contract"
+import { type DesktopApi, QUESTION_TIMED_OUT } from "../../shared/contract"
+import { askHere } from "./ask"
 import { type Sale, startSale } from "./sale"
 
-const asked = vi.hoisted(() => ({ dialog: vi.fn(async () => false) }))
-vi.mock("./ask", () => ({ askHere: new WeakMap(), askOwner: asked.dialog }))
-const { askHere } = await import("./ask")
 
 const plan = { symbol: "SOXL", qty: "6.68", limit_price: "64.30", side: "sell" }
 const QUESTION = "Sell 6.68 SOXL at $64.30 or better from paper-1?\n\nThis places a paper order."
 const outcome = (status: string) => ({ ok: true, value: { status, filled_qty: "6.68", filled_avg_price: "65.61" } })
 
-/** A Mac that asks `text` before every sale and then answers with the next of `results`. */
-function mac(results: unknown[], { text = QUESTION, preview = {} } = {}) {
+/** A Mac that asks before every sale and then answers with the next of `results`. */
+function mac(results: unknown[], { preview = {}, breaks = false } = {}) {
   const sent: string[] = []
   const api = {
     read: { previewLotSale: async () => ({ ok: true, value: { plan, fresh_price: "65.64", lot_remaining_qty: "6.68", reasons: [], ...preview } }) },
     act: {
       confirmLotSale: async (params: { sale: { command_id: string } }) => {
-        if (!(await askHere.get(params)!(text))) return { ok: false, error: "Cancelled.", cancelled: true }
+        if (breaks) return { ok: false, error: "Your Mac did not answer." }
+        if (!(await askHere.get(params)!(QUESTION))) return { ok: false, error: "Cancelled.", cancelled: true }
         sent.push(params.sale.command_id)
         return results.shift()
       },
@@ -40,7 +39,7 @@ it("sends nothing until the owner slides, then follows the same sale until it is
   const { api, sent } = mac([outcome("accepted"), outcome("filled")])
   const { said, last } = run(api)
   await settle()
-  expect(last()).toMatchObject({ name: "ready", plan, price: "65.64", money: "This places a paper order." })
+  expect(last()).toMatchObject({ name: "ready", text: QUESTION, qty: "6.68", price: "65.64" })
   expect(sent).toEqual([])
   ;(last() as Extract<Sale, { name: "ready" }>).sell()
   await settle()
@@ -76,13 +75,26 @@ it("a lost answer is asked about with the same sale, never a second one", async 
   expect(sent[0]).toBe(sent[1])
 })
 
-it("shows a question that is not about this plan in the Mac's own words instead of behind the slide", async () => {
-  const { api, sent } = mac([], { text: "Sell 60 SOXL at $1.00 or better from live-1?\n\nThis places a real order with real money." })
-  const { said } = run(api)
+it("a connection lost before the slide sold nothing, so there is nothing to check again", async () => {
+  const { last } = run(mac([], { breaks: true }).api)
   await settle()
-  expect(asked.dialog).toHaveBeenCalledOnce()
-  expect(said).toEqual([])
-  expect(sent).toEqual([])
+  expect(last()).toEqual({ name: "blocked", why: ["Your Mac did not answer."] })
+})
+
+it("a slide after the Mac gave up on the question sold nothing either", async () => {
+  const { last } = run(mac([{ ok: false, error: QUESTION_TIMED_OUT }]).api)
+  await settle()
+  ;(last() as Extract<Sale, { name: "ready" }>).sell()
+  await settle()
+  expect(last()).toEqual({ name: "blocked", why: [QUESTION_TIMED_OUT] })
+})
+
+it("an engine error after the slide may have gone out", async () => {
+  const { last } = run(mac([{ ok: false, error: "confirm_failed" }]).api)
+  await settle()
+  ;(last() as Extract<Sale, { name: "ready" }>).sell()
+  await settle()
+  expect(last()).toMatchObject({ name: "unsure" })
 })
 
 it("says why when it can't go out, and when the buy changed since the sheet opened", async () => {

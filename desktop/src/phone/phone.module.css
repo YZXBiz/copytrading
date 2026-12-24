@@ -152,13 +152,13 @@
 .ask p { margin: 12px 4px 0; white-space: pre-line; }
 .ask > :is(button, div) { margin-top: 12px; }
 .ask h2 + div { margin-top: 20px; }
-.ask :is(p, dl) + :is(button, div) { margin-top: 24px; }
-.ask dl + p { margin-top: 8px; }
+.ask :is(p, .sum) + :is(button, div) { margin-top: 24px; }
+.ask .sum + p { margin-top: 4px; }
+.ask p b { color: var(--ink); font-weight: 600; }
 .ask .slide + button { margin-top: 12px; }
-.deal { margin: 14px 4px 0; }
-.deal div { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; }
-.deal dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
-.deal dd:not([data-tone]) { color: var(--ink); }
+.sum { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 0 4px; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ask .sum b { color: var(--ink); font-size: 44px; line-height: 52px; letter-spacing: -1.6px; }
+.tick ~ .sum { justify-content: center; }
 .tick { display: block; width: 64px; height: 64px; margin: 6px auto 18px; fill: var(--up); }
 .tick path { fill: none; stroke: var(--bg); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
 .tick + h2 { text-align: center; }

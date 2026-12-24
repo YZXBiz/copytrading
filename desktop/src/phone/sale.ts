@@ -1,12 +1,12 @@
-import type { LotSaleConfirmation, LotSalePreview, LotSaleResult, ManualOrderPlan } from "../../shared/contract"
+import { type LotSaleConfirmation, type LotSalePreview, type LotSaleResult, QUESTION_TIMED_OUT } from "../../shared/contract"
 import { movedLine } from "@/features/account/lot-sale"
 import { reasonText, refusalLine } from "@/lib/reasons"
-import { askHere, askOwner } from "./ask"
+import { askHere } from "./ask"
 
-/** Where a sale on the phone stands. `ready` holds the Mac's question, unanswered: `sell` says yes to it. */
+/** Where a sale on the phone stands. `ready` holds the Mac's question, unanswered: `text` is its words, and `sell` says yes to it. */
 export type Sale =
   | { name: "checking" }
-  | { name: "ready"; plan: ManualOrderPlan; price: string | null; money: string; sell: () => void }
+  | { name: "ready"; text: string; qty: string; price: string | null; sell: () => void }
   | { name: "blocked"; why: string[]; moved?: boolean }
   | { name: "selling" }
   | { name: "unsure"; why: string; again: () => void }
@@ -30,25 +30,24 @@ const FOLLOWS = 12
 export function startSale({ accountId, lotId, held, qty }: SaleRequest, say: (sale: Sale) => void, { read, act } = window.copytrading): () => void {
   let over = false
   let refuse: (() => void) | null = null
+  /** Whether the owner said yes. Until then nothing can have gone out, whatever failed. */
+  let agreed = false
   const tell = (sale: Sale) => void (over || say(sale))
   const sale: LotSaleConfirmation = { command_id: `lot-sale-${crypto.randomUUID()}`, preview_id: `lot-sale-preview-${crypto.randomUUID()}`, account_id: accountId, actor: "owner" }
 
-  /** Puts the Mac's question where the sheet shows it. Words that are not this plan's are asked in full instead. */
-  const question = (preview: LotSalePreview) => (text: string) => {
-    const plan = preview.plan!
-    const [asked, money = ""] = text.split("\n\n")
-    if (asked !== `Sell ${plan.qty} ${plan.symbol} at $${plan.limit_price} or better from ${accountId}?`) return askOwner(text, "confirmLotSale")
-    return new Promise<boolean>((answer) => {
+  /** Puts the Mac's question where the sheet shows it. */
+  const question = (preview: LotSalePreview) => (text: string) =>
+    new Promise<boolean>((answer) => {
       if (over) return answer(false)
       refuse = () => answer(false)
       const sell = () => {
         refuse = null
+        agreed = true
         tell({ name: "selling" })
         answer(true)
       }
-      tell({ name: "ready", plan, price: preview.fresh_price, money, sell })
+      tell({ name: "ready", text, qty: preview.plan!.qty, price: preview.fresh_price, sell })
     })
-  }
 
   const confirm = (ask: (text: string) => Promise<boolean>) => {
     const params = { sale }
@@ -72,11 +71,10 @@ export function startSale({ accountId, lotId, held, qty }: SaleRequest, say: (sa
       return follow(result.value)
     }
     if (result.cancelled) return
-    const said = refusalLine(result.error)
-    if (said !== result.error) return tell({ name: "blocked", why: [said] })
+    if (!agreed || result.error === QUESTION_TIMED_OUT) return tell({ name: "blocked", why: [refusalLine(result.error)] })
     tell({
       name: "unsure",
-      why: `${said} Your sale may have gone out. Pressing Check again sends the same sale, never a second one.`,
+      why: `${refusalLine(result.error)} Your sale may have gone out. Pressing Check again sends the same sale, never a second one.`,
       again: () => {
         tell({ name: "selling" })
         void send(async () => true)

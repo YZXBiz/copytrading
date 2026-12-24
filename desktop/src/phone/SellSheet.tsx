@@ -4,7 +4,7 @@ import { decMul, decText, parseDec } from "@/features/account/decimal"
 import { saleChoices, saleOutcome } from "@/features/account/lot-sale"
 import { useCalls } from "@/features/activity/calls-store"
 import { signedMoney } from "@/lib/format"
-import { shareCount, sharesText, usd } from "@/lib/quantity"
+import { usd } from "@/lib/quantity"
 import { slider } from "./ask"
 import { toneOf } from "./Line"
 import { Choices } from "./parts"
@@ -38,20 +38,18 @@ function Slide({ words, off, done }: { words: string; off: boolean; done: () => 
   return <div ref={box} className={styles.goes} inert={off} />
 }
 
-function Rows({ rows }: { rows: [name: string, value: ReactNode, tone?: string][] }) {
+/** What a sale brings, and what it made against what the shares cost. */
+function Sum({ about, brings, made }: { about?: boolean; brings: string; made: string | null }) {
   return (
-    <dl className={styles.deal}>
-      {rows.map(([name, value, tone]) => (
-        <div key={name}>
-          <dt>{name}</dt>
-          <dd data-tone={tone}>{value}</dd>
-        </div>
-      ))}
-    </dl>
+    <div className={styles.sum}>
+      <span className="sr-only">{about ? "You get about" : "You got"}</span>
+      <b>{usd(brings)}</b>
+      {made !== null && <span data-tone={toneOf(Number(made))}><span className="sr-only">Gain or loss </span>{signedMoney(made)}</span>}
+    </div>
   )
 }
 
-/** Selling a stock in one sheet: how much, what it comes to, and the Mac's question, which the slide answers. All of it is chosen to begin with. */
+/** Selling a stock in one sheet: how much, what it brings, and the Mac's question word for word, which the slide answers. All of it is chosen to begin with. */
 export function SellSheet({ target, onClose }: { target: SellTarget; onClose: () => void }) {
   const { accountId, symbol, lots } = target
   const { nameOf } = useCalls()
@@ -60,7 +58,7 @@ export function SellSheet({ target, onClose }: { target: SellTarget; onClose: ()
   const [part, setPart] = useState("All")
   const [check, setCheck] = useState(1)
   const [sale, setSale] = useState<Sale | { name: "old" }>({ name: "checking" })
-  const [seen, setSeen] = useState<{ at: number; price: string | null; limit: string | null; money: string }>({ at: 0, price: target.price, limit: null, money: "" })
+  const [seen, setSeen] = useState<{ at: number; price: string | null; qty: string | null; text: string }>({ at: 0, price: target.price, qty: null, text: "" })
   const choices = saleChoices(parseDec(lot.remaining_qty) ?? 0n, symbol)
   const shares = (choices.find((c) => c.title === part) ?? choices.at(-1))?.amount ?? 0n
   const qty = decText(shares)
@@ -73,7 +71,7 @@ export function SellSheet({ target, onClose }: { target: SellTarget; onClose: ()
     const settled = setTimeout(
       () => {
         stop = startSale({ accountId, lotId: lot.lot_id, held: lot.remaining_qty, qty }, (next) => {
-          if (next.name === "ready") setSeen({ at: Date.now(), price: next.price, limit: next.plan.limit_price, money: next.money })
+          if (next.name === "ready") setSeen({ at: Date.now(), price: next.price, qty: next.qty, text: next.text })
           setSale(next)
         })
       },
@@ -99,30 +97,28 @@ export function SellSheet({ target, onClose }: { target: SellTarget; onClose: ()
   const choose = (change: () => void) => {
     change()
     setCheck(1)
+    setSeen((last) => ({ ...last, qty: null, text: "" }))
   }
   const busy = sale.name === "selling"
   const close = () => dialog.current!.close()
-  const gain = (sold: bigint, price: string | null): [string, string, string] | null => {
+  /** What so many shares bring at a price; nothing while there is no price. */
+  const sum = (sold: bigint, price: string | null, about?: boolean) => {
     const [now, bought] = [parseDec(price), parseDec(lot.average_price)]
-    if (now === null || bought === null) return null
-    const made = decText(decMul(sold, now - bought))
-    return [now >= bought ? "Gain" : "Loss", signedMoney(made), toneOf(Number(made))]
+    return now !== null && <Sum about={about} brings={decText(decMul(sold, now))} made={bought === null ? null : decText(decMul(sold, now - bought))} />
   }
-  const comesTo = (sold: bigint, price: string | null) => usd(decText(decMul(sold, parseDec(price) ?? 0n)))
-  const kept = <T,>(rows: (T | null | false)[]) => rows.filter((row): row is T => Boolean(row))
 
+  const [asks, money = ""] = seen.text.split("\n\n")
   let body: ReactNode
   if (sale.name === "done" && sale.result.status === "filled") {
     const sold = parseDec(sale.result.filled_qty) ?? 0n
-    const price = sale.result.filled_avg_price
     body = (
       <>
         <svg className={styles.tick} viewBox="0 0 64 64" aria-hidden="true">
           <circle cx="32" cy="32" r="32" />
           <path d="m20 33 8 8 17-18" />
         </svg>
-        <h2 id="selling" role="status">{`Sold ${shareCount(sold, symbol).replace("≈", "")} ${symbol}`}</h2>
-        <Rows rows={kept([["Price", usd(price)], ["You got", comesTo(sold, price)], gain(sold, price)])} />
+        <h2 id="selling" role="status">{`Sold ${decText(sold)} ${symbol}${sale.result.filled_avg_price ? ` at ${usd(sale.result.filled_avg_price)}` : ""}`}</h2>
+        {sum(sold, sale.result.filled_avg_price)}
         <button type="button" className={styles.solid} onClick={close}>Done</button>
       </>
     )
@@ -142,11 +138,11 @@ export function SellSheet({ target, onClose }: { target: SellTarget; onClose: ()
   } else {
     body = (
       <>
-        <h2 id="selling">{lots.length > 1 ? `Sell ${symbol}` : part === "All" ? `Sell all ${symbol}` : `Sell ${part} of ${symbol}`}</h2>
+        <h2 id="selling">{`Sell ${symbol}`}</h2>
         {lots.length > 1 && <Choices className={styles.parts} label="Whose call" value={lot.lot_id} disabled={busy} options={lots.map((l) => ({ value: l.lot_id, label: l.guru_id ? nameOf(l.guru_id) : "A post" }))} onChange={(id) => choose(() => setLot(lots.find((l) => l.lot_id === id)!))} />}
         <Choices className={styles.parts} label="How much" value={part} disabled={busy} options={choices.map((c) => ({ value: c.title, label: c.title }))} onChange={(next) => choose(() => setPart(next))} />
-        <Rows rows={kept([["Shares", shareCount(shares, symbol).replace("≈", "")], ["You get about", comesTo(shares, seen.price)], ["At", seen.limit ? `${usd(seen.limit)} or better` : "Checking"], gain(shares, seen.price)])} />
-        <p role="status">{sale.name === "old" ? "This price is a minute old." : seen.money || "Checking the price"}</p>
+        {sum(parseDec(seen.qty) ?? shares, seen.price, true)}
+        <p role="status">{sale.name === "old" ? "This price is a minute old." : seen.text ? <>{asks} {/real money/.test(money) ? <b>{money}</b> : money}</> : "Checking the price"}</p>
         {sale.name === "old" ? (
           <button type="button" className={styles.solid} onClick={() => setCheck(1)}>Check the price again</button>
         ) : busy ? (
@@ -154,7 +150,7 @@ export function SellSheet({ target, onClose }: { target: SellTarget; onClose: ()
         ) : (
           <Slide
             key={check}
-            words={`Slide to sell ${sharesText(shares, symbol).replace("≈", "")}`}
+            words="Slide to sell"
             off={sale.name !== "ready"}
             done={() => {
               if (sale.name === "ready" && Date.now() - seen.at < LATE_MS) sale.sell()

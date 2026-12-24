@@ -2,7 +2,7 @@ import { createHash, randomBytes, randomInt, randomUUID, timingSafeEqual } from 
 import { readFileSync } from "node:fs"
 import { type IncomingMessage, type Server, type ServerResponse, createServer } from "node:http"
 import { extname, join, normalize, sep } from "node:path"
-import type { ActName, EngineState, FillAlert, PairedPhone, ReadName, Result } from "../../shared/contract"
+import { type ActName, type EngineState, type FillAlert, type PairedPhone, QUESTION_TIMED_OUT, type ReadName, type Result } from "../../shared/contract"
 import type { Api } from "./api"
 
 // The app's pages for the owner's own phone. It listens on this Mac only: Tailscale carries the owner's phone to it over HTTPS and
@@ -194,7 +194,7 @@ export class PhoneServer {
     if (path === "/api/act") return send(200, PHONE_ACTS.includes(name as ActName) ? await new Run((confirm) => this.deps.api(confirm).act(name, params), this.asked).next() : { result: NOT_HERE })
     if (path === "/api/answer") {
       const asked = this.asked.get(String(id))
-      if (!asked) return send(200, { result: { ok: false, error: "This question timed out, so nothing was sent. Try again." } })
+      if (!asked) return send(200, { result: { ok: false, error: QUESTION_TIMED_OUT } })
       asked.answer(yes === true)
       return send(200, await asked.run.next())
     }
