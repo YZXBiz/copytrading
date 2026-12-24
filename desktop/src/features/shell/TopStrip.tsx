@@ -1,7 +1,5 @@
-import { useState } from "react"
 import type { AccountOverview } from "../../../shared/contract"
 import { Tooltip } from "@/components/arc/tooltip/tooltip"
-import { BrandMark } from "@/components/desk/CallMark"
 import desk from "@/components/desk/desk.module.css"
 import { Glyph, type GlyphName } from "@/components/desk/Glyph"
 import { IconButton } from "@/components/desk/IconButton"
@@ -10,7 +8,7 @@ import frame from "./frame.module.css"
 import { type Route, type ScreenId, parseHash } from "./route"
 import { SCREENS } from "./screens"
 import type { Tab, useTabs } from "./tabs"
-import type { CopyingStatus } from "./use-copying-status"
+import { type CopyingStatus, useCopyingSwitch } from "./use-copying-status"
 
 const ICON: Record<Exclude<ScreenId, "stock">, GlyphName> = { accounts: "wallet", activity: "calls", gurus: "people", settings: "gear", "getting-started": "flag" }
 
@@ -35,17 +33,7 @@ function Face({ tab, live }: { tab: Tab; live: AccountOverview[] }) {
 
 /** Whether copying runs, and the button that changes it: Copying pauses every account, Paused starts copying. Main asks first either way. */
 function CopyingButton({ copying }: { copying: CopyingStatus }) {
-  const [pending, setPending] = useState(false)
-  const state = copying.status?.state
-  const [on, off] = [state === "running" || state === "degraded", state === "paused" || state === "failed"]
-  async function press() {
-    setPending(true)
-    const { act } = window.copytrading
-    // Why a start failed is said by main, in the same dialog the menu bar uses.
-    await (on ? act.pauseTrading() : act.startCopying())
-    setPending(false)
-    copying.reload()
-  }
+  const { on, off, pending, press } = useCopyingSwitch(copying)
   return (
     <Tooltip content={[copying.title ?? copying.note, on ? "Press to pause every account." : off ? "Press to start copying." : null].filter(Boolean).join(" ")} side="bottom">
       <button type="button" className={`${desk.raised} ${frame.copying}`} disabled={pending || (!on && !off)} aria-busy={pending} onClick={() => void press()}>
@@ -60,9 +48,6 @@ function CopyingButton({ copying }: { copying: CopyingStatus }) {
 export function TopStrip({ route, tabs, live, copying, side, pane }: { route: Route; tabs: ReturnType<typeof useTabs>; live: AccountOverview[]; copying: CopyingStatus; side: { open: boolean; toggle: () => void } | null; pane: { open: boolean; toggle: () => void } | null }) {
   return (
     <header className={frame.top}>
-      <span className={frame.brand}>
-        <BrandMark size={24} />
-      </span>
       <IconButton label={side?.open ? "Hide the list" : "Show the list"} disabled={!side} onClick={side?.toggle}>
         <Glyph name="side" />
       </IconButton>

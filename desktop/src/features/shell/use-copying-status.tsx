@@ -112,3 +112,20 @@ export function useCopyingStatus(engine: EngineState, accounts: AccountOverview[
   const status = engine.state === "running" && read !== null && !("error" in read) ? read.status : null
   return { dot: <span className={styles.dot} data-tone={tone} data-live={live || undefined} aria-hidden="true" />, text, note, title, status, reload }
 }
+
+/** The one press that changes it: running, it pauses every account; paused, it starts copying. Main asks first either way. */
+export function useCopyingSwitch(copying: CopyingStatus) {
+  const [pending, setPending] = useState(false)
+  const state = copying.status?.state
+  const [on, off] = [state === "running" || state === "degraded", state === "paused" || state === "failed"]
+  async function press() {
+    setPending(true)
+    const { act } = window.copytrading
+    // Why a start failed is said by main, in the same dialog the menu bar uses.
+    const result = await (on ? act.pauseTrading() : act.startCopying())
+    setPending(false)
+    copying.reload()
+    return result
+  }
+  return { on, off, pending, press }
+}

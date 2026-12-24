@@ -37,7 +37,7 @@ export function AccountHeader({
       )}
       {guru && <span className={styles.about}>{`Copies ${guru}`}</span>}
       <span className={desk.space} />
-      <button type="button" className={`${desk.raised} ${styles.limits}`} disabled={!canEditLimits} onClick={onEditLimits}>
+      <button type="button" className={desk.raised} disabled={!canEditLimits} onClick={onEditLimits}>
         Edit limits
       </button>
       <ControlButton control={control} />

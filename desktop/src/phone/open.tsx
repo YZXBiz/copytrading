@@ -24,7 +24,7 @@ const read = (name: string, params?: unknown) => post<Result<unknown>>("/api/rea
 async function act(name: string, params?: unknown): Promise<Result<unknown>> {
   try {
     let answer = await post<Answer>("/api/act", { name, params })
-    while ("confirm" in answer) answer = await post<Answer>("/api/answer", { id: answer.confirm.id, yes: await askOwner(answer.confirm.text) })
+    while ("confirm" in answer) answer = await post<Answer>("/api/answer", { id: answer.confirm.id, yes: await askOwner(answer.confirm.text, name) })
     return answer.result
   } catch {
     return away()

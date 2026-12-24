@@ -9,4 +9,3 @@
 .results [role="listbox"] { max-height: min(440px, calc(100vh - 260px)); }
 .note { margin: 0; color: var(--ink-2); }
 .note button { border: 0; padding: 0; background: none; color: var(--ink); font: inherit; text-decoration: underline; text-underline-offset: 3px; }
-@media (max-width: 700px) { .search.search { inset: calc(env(safe-area-inset-top) + 8px) 0 auto; } }

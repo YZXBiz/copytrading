@@ -103,14 +103,3 @@ a.link:hover { text-decoration: none; }
   .lots .cost { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .pin { transition: none; } .tick[data-moved] { animation: none; } }
-
-/* A phone: a stock, what it is worth, and how it did. Selling is on the stock's own page; limits are changed on the Mac. */
-@media (max-width: 700px) {
-  .about, .sell, .limits, .chartDates span:nth-child(even), .holdings .price, .holdings .quiet { display: none; }
-  .holdings { --columns: 28px minmax(0, 1fr) 84px 140px; }
-  .holdings .columns > :first-child { grid-column: 1 / 3; }
-  .row { min-height: 52px; }
-  .lots { --columns: minmax(0, 1fr) 44px 128px 62px; }
-  .lots .columns > :first-child { white-space: nowrap; }
-  .chart { height: 220px; }
-}

@@ -5,9 +5,3 @@
 .board li > :nth-child(n + 4) { text-align: right; }
 .about { overflow: hidden; color: var(--ink-3); text-overflow: ellipsis; white-space: nowrap; }
 .empty { padding: 20px; }
-
-/* A phone: a guru, today's posts, and what they made. The rest is on the guru's own page. */
-@media (max-width: 700px) {
-  .board { --columns: 24px minmax(0, 1fr) auto 96px 88px; }
-  .board li > :is(:nth-child(5), :nth-child(7)), .board > :first-child > :is(:nth-child(3), :nth-child(5)) { display: none; }
-}

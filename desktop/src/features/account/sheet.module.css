@@ -41,6 +41,13 @@
 
 /* The footer rides at the bottom of the scrolling body, edge to edge. */
 .footer { position: sticky; bottom: calc(var(--space-6) * -1); display: flex; justify-content: flex-end; gap: var(--space-2); margin: var(--space-6) calc(var(--space-6) * -1) calc(var(--space-6) * -1); padding: var(--space-4) var(--space-6); border-top: 1px solid var(--border); background: var(--surface-raised); }
-@media (max-width: 40rem) {
-  .footer { bottom: calc(var(--space-5) * -1); margin: var(--space-5) calc(var(--space-5) * -1) calc(var(--space-5) * -1); padding: var(--space-4) var(--space-5); }
-}
+
+/* On the phone a sheet comes up from the bottom, with its buttons under the thumb. */
+.sheet[data-side="bottom"] { max-height: calc(100dvh - env(safe-area-inset-top) - 12px); border-width: 0; border-radius: 38px 38px 0 0; }
+.sheet[data-side="bottom"] :is(.line, .sentence, .reasons, .post, .groupTitle, .group legend, .fieldLabel, .accountName, .alertText) { font-size: 16px; line-height: 22px; }
+.sheet[data-side="bottom"] .line { flex-wrap: wrap; }
+:global(.dark) .sheet[data-side="bottom"] { --surface-raised: #1a1c1f; }
+.sheet[data-side="bottom"] :is(.hint, .problem) { font-size: 14px; line-height: 19px; }
+.sheet[data-side="bottom"] .footer { bottom: calc(var(--space-5) * -1); margin: var(--space-5) calc(var(--space-5) * -1) calc(var(--space-5) * -1); border: 0; padding: var(--space-3) var(--space-5) calc(env(safe-area-inset-bottom) + var(--space-2)); }
+.sheet[data-side="bottom"] .footer button { flex: 1; min-height: 52px; border-radius: 26px; font-size: 17px; }
+.sheet[data-side="bottom"] .footer button:last-child:not(:first-child) { flex: 2; }

@@ -62,9 +62,6 @@ function useMinute(): Date {
   return now
 }
 
-/** At most this wide is a phone: the same width the styles use. */
-const PHONE = 700
-
 export function CallsProvider({ route, accounts, config, ready, status, onChanged, children }: { route: Route; accounts: AccountOverview[]; config: TradingConfiguration | null; ready: boolean; status: TradingStatus | null; onChanged: () => void; children: ReactNode }) {
   const posts = usePosts((before_seq, limit) => window.copytrading.read.getSourceActivity({ before_seq, limit }), `activity:${ready}`)
   const skipped = useSkippedCalls()
@@ -72,8 +69,7 @@ export function CallsProvider({ route, accounts, config, ready, status, onChange
   const [tab, setTab] = useState<CallTab>("all")
   const [filter, setFilter] = useState<CallsFilter>({ account: null, guru: null })
   const [chosen, select] = useState<number | null>(null)
-  // Beside the page on the Mac; on a phone the call covers it, so it waits for a tap.
-  const [pane, setPane] = useState(() => window.innerWidth > PHONE)
+  const [pane, setPane] = useState(true)
 
   const items = posts.status === "ready" ? posts.items : null
   const rowOf = useCallback((post: SourceActivity) => callRow(post, now, skipped?.has(sourceKey(post)) ?? false), [now, skipped])
