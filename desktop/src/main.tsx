@@ -12,7 +12,9 @@ const applyTheme = () => {
 applyTheme()
 dark.addEventListener("change", applyTheme)
 
-createRoot(document.getElementById("root")!).render(
+const root = createRoot(document.getElementById("root")!)
+if (!window.copytrading) await (await import("./phone/open")).openOnPhone(root)
+root.render(
   <StrictMode>
     <App />
   </StrictMode>,

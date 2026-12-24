@@ -1,0 +1,10 @@
+{
+  "name": "CopyTrading",
+  "short_name": "CopyTrading",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0c0c0c",
+  "theme_color": "#0c0c0c",
+  "icons": [{ "src": "phone-icon.png", "sizes": "512x512", "type": "image/png" }]
+}

@@ -1,0 +1,17 @@
+/* What only the phone shows: the first time's code, and the Mac's confirmations. */
+.pair { display: grid; align-content: center; justify-items: center; gap: 24px; min-height: 100dvh; padding: 24px; background: var(--page); color: var(--ink-2); font-size: 16px; line-height: 24px; text-align: center; }
+.pair h1 { margin: 0; color: var(--ink); font-size: 20px; font-weight: 600; line-height: 28px; }
+.pair p { margin: 0; }
+.pair form { display: grid; gap: 12px; width: min(320px, 100%); }
+.pair [role="alert"] { color: var(--down); }
+.pair input { height: 56px; margin-top: 12px; border: 0; border-radius: 12px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); font: 600 28px/56px system-ui; font-variant-numeric: tabular-nums; letter-spacing: .16em; text-align: center; }
+.pair button { height: 48px; border: 0; border-radius: 24px; background: var(--ink); color: var(--page); font: 600 16px/24px system-ui; }
+.pair button:disabled { opacity: .4; }
+
+.ask { width: min(320px, calc(100vw - 48px)); margin: auto; border: 0; border-radius: 20px; padding: 20px; background: var(--solid); box-shadow: var(--lift); color: var(--ink-2); font: 15px/20px system-ui; }
+.ask::backdrop { background: rgb(0 0 0 / .4); }
+.ask h2 { margin: 0; color: var(--ink); font-size: 16px; font-weight: 600; line-height: 24px; }
+.ask p { margin: 8px 0 0; white-space: pre-line; }
+.ask div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 20px; }
+.ask button { height: 44px; border: 0; border-radius: 22px; background: var(--control); box-shadow: var(--raise); color: var(--ink); font: 600 15px/20px system-ui; }
+.ask button:last-child { background: var(--ink); box-shadow: none; color: var(--page); }
