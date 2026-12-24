@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
-import { MENU_BAR_MODES, type MenuBarMode, type Theme, THEMES } from "../../shared/contract"
+import { MENU_BAR_MODES, type MenuBarMode, type SkippedCalls, type Theme, THEMES } from "../../shared/contract"
 
 interface Saved {
   /** Settings "Fills": a macOS notification for each order sent and filled. On unless the owner turns it off. */
@@ -17,6 +17,8 @@ interface Saved {
   login_item_set: boolean
   /** CopyTrading turned "Follow the guru's stops" on once for a setup saved while it was off by default; it never does again after the owner turns it off. */
   stops_turned_on: boolean
+  /** The waiting calls the owner skipped: every window and the menu bar count from this one list. */
+  skipped_calls: SkippedCalls
 }
 
 /** The few choices the app itself remembers, in the installation root next to `agent-access.json`. */
@@ -32,7 +34,7 @@ export class Prefs {
     } catch {
       // An unreadable file is the same as none: these are only alert choices, and the defaults are safe.
     }
-    this.saved = { fill_alerts: read.fill_alerts ?? true, copying_was_on: read.copying_was_on ?? false, copying_seen_at: read.copying_seen_at ?? null, theme: THEMES.find((t) => t === read.theme) ?? "dark", menu_bar: MENU_BAR_MODES.find((m) => m === read.menu_bar) ?? "balance", login_item_set: read.login_item_set ?? false, stops_turned_on: read.stops_turned_on ?? false }
+    this.saved = { fill_alerts: read.fill_alerts ?? true, copying_was_on: read.copying_was_on ?? false, copying_seen_at: read.copying_seen_at ?? null, theme: THEMES.find((t) => t === read.theme) ?? "dark", menu_bar: MENU_BAR_MODES.find((m) => m === read.menu_bar) ?? "balance", login_item_set: read.login_item_set ?? false, stops_turned_on: read.stops_turned_on ?? false, skipped_calls: read.skipped_calls ?? {} }
   }
 
   get<K extends keyof Saved>(key: K): Saved[K] {

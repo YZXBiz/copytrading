@@ -64,8 +64,6 @@ export interface Deps {
   /** Restores and rollbacks; they stop and restart the engine. */
   restore: Pick<RestoreCoordinator, "activate" | "rollback">
   prefs: Prefs
-  /** Which waiting calls the owner skipped, as the page last said: the menu bar counts the rest. */
-  skipped: { set: (ids: string[]) => void }
   /** Gives the engine the saved accounts' read keys; called again after anything that changes the saved setup or its keys. */
   readers: Pick<AccountReaders, "attach">
   /** Upgrades a saved setup from an earlier version (v8/v9) once the engine is running, coalesced across callers. */
@@ -93,6 +91,8 @@ interface Ctx extends Deps {
 type Handler = (params: Params, ctx: Ctx) => Promise<unknown>
 /** What a confirmation says, and the params to send in place of the page's when main knows better. */
 type Describe = (params: Params, ctx: Ctx) => Promise<{ text: string; send?: Params }> | { text: string; send?: Params }
+
+const SKIP_KEPT_MS = 7 * 24 * 3600 * 1000
 
 const ENGINE_WORDS: Record<string, string> = {
   unavailable: "The engine is not ready to answer yet.",
@@ -213,6 +213,7 @@ const READ_HANDLERS: Record<ReadName, Handler> = {
   getFillAlerts: async (_params, { prefs }) => prefs.get("fill_alerts"),
   getTheme: async (_params, { prefs }) => prefs.get("theme"),
   getMenuBar: async (_params, { prefs }) => prefs.get("menu_bar"),
+  getSkippedCalls: async (_params, { prefs }) => prefs.get("skipped_calls"),
   getAssistantTurn: ask("assistant_turn", whole),
   getSetup: async (_params, ctx) => {
     if (ctx.setup.olderVersion() !== null) await ctx.upgradeSetup?.().catch(() => {})
@@ -648,8 +649,11 @@ const ACT_HANDLERS: Record<ActName, Handler> = {
   },
   setSkippedCalls: async (p, ctx) => {
     if (!Array.isArray(p.ids) || !p.ids.every((id) => typeof id === "string")) throw new Refusal("That is not a list of calls.")
-    ctx.skipped.set(p.ids as string[])
-    return null
+    const [ids, now] = [new Set(p.ids as string[]), Date.now()]
+    // A skip places nothing and tells the engine nothing (ADR-0007). It is forgotten after a week, long after the call expired.
+    const kept = Object.entries(ctx.prefs.get("skipped_calls")).filter(([id, at]) => !ids.has(id) && now - at < SKIP_KEPT_MS)
+    ctx.prefs.set("skipped_calls", Object.fromEntries([...kept, ...(p.skipped === true ? [...ids].map((id) => [id, now]) : [])]))
+    return ctx.prefs.get("skipped_calls")
   },
 
   validateTrading: async (p, ctx) => {

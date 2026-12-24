@@ -1,7 +1,7 @@
 import { useEffect } from "react"
 import { MotionConfig } from "motion/react"
 import type { AccountOverview } from "../shared/contract"
-import { announceSkipped } from "@/features/account/skipped-calls"
+import { followSkipped } from "@/features/account/skipped-calls"
 import { CallsProvider } from "@/features/activity/calls-store"
 import { AssistantPanelProvider } from "@/features/assistant/assistant-panel"
 import { ToastStackProvider } from "@/components/arc/toast-stack/toast-stack"
@@ -19,7 +19,10 @@ const NONE: AccountOverview[] = []
 
 export default function App() {
   const route = useRoute()
-  useEffect(announceSkipped, [])
+  useEffect(() => {
+    const following = followSkipped()
+    return () => void following.then((stop) => stop())
+  }, [])
   const engine = useEngineState()
   // Reads again when the engine finishes starting, then every 5 s: balance, holdings and copying state move on their own.
   const accounts = useResult(() => window.copytrading.read.getAccounts(), `accounts:${engine.state}`, 5000)

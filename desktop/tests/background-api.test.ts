@@ -1,7 +1,7 @@
 import { copyFileSync, mkdtempSync, readFileSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { afterEach, describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import type { AgentAccess, RestorePreview } from "../shared/contract"
 import { type Engine, createApi } from "../electron/main/api"
 import { Prefs } from "../electron/main/prefs"
@@ -46,7 +46,6 @@ function harness(answer: boolean, over: { preview?: RestorePreview; candidate?: 
     },
     prefs: new Prefs(dir),
     readers: { attach: async () => {} },
-    skipped: { set: () => {} },
   })
   return { api, calls, asked, dir, setup }
 }
@@ -181,10 +180,19 @@ describe("menu bar", () => {
     expect(new Prefs(h.dir).get("menu_bar")).toBe("off")
   })
 
-  it("takes the skipped calls as a list of ids, and nothing else", async () => {
+  it("keeps one list of skipped calls for a week, and brings back exactly the ones named", async () => {
     const h = harness(true)
-    expect(await h.api.act("setSkippedCalls", { ids: ["a", "b"] })).toEqual({ ok: true, value: null })
-    expect(await h.api.act("setSkippedCalls", { ids: [1] })).toMatchObject({ ok: false })
+    const ids = async () => Object.keys(((await h.api.read("getSkippedCalls", undefined)) as { value: object }).value)
+    await h.api.act("setSkippedCalls", { ids: ["a", "b"], skipped: true })
+    await h.api.act("setSkippedCalls", { ids: ["c"], skipped: true })
+    await h.api.act("setSkippedCalls", { ids: ["a", "b"], skipped: false })
+    expect(await ids()).toEqual(["c"])
+    expect(Object.keys(new Prefs(h.dir).get("skipped_calls"))).toEqual(["c"])
+    vi.useFakeTimers({ now: Date.now() + 8 * 24 * 3600 * 1000, toFake: ["Date"] })
+    await h.api.act("setSkippedCalls", { ids: ["d"], skipped: true })
+    vi.useRealTimers()
+    expect(await ids()).toEqual(["d"])
+    expect(await h.api.act("setSkippedCalls", { ids: [1], skipped: true })).toMatchObject({ ok: false })
     expect(await h.api.act("setSkippedCalls", {})).toMatchObject({ ok: false })
   })
 })

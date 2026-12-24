@@ -76,8 +76,6 @@ let monitor: AlertMonitor | null = null
 let notResumed: string | null = null
 let restore: Pick<RestoreCoordinator, "activate" | "rollback" | "isRunning"> | null = null
 const pictures = new PictureIndex()
-// The waiting calls the owner skipped, as the page last said (it keeps them); null until it has, so the menu bar never counts a skipped call.
-let skippedCalls: ReadonlySet<string> | null = null
 let menuBar: MenuBar | null = null
 protocol.registerSchemesAsPrivileged([PICTURE_SCHEME, LOGO_SCHEME].map((scheme) => ({ scheme, privileges: { standard: true, secure: true } })))
 
@@ -266,7 +264,7 @@ async function startServices(): Promise<Api> {
       .then(() => resumeAtLaunch(wasCopying))
       .then(() => monitor?.start())
       .catch((error: unknown) => engine.fail(error instanceof Error ? error.message : String(error)))
-    services = { engine, setup, secrets, confirm, diagnosticsDir: paths.logs, pick, agents, restore, prefs, readers, upgradeSetup, whyPaused: () => notResumed, skipped: { set: (ids) => void (skippedCalls = new Set(ids)) } }
+    services = { engine, setup, secrets, confirm, diagnosticsDir: paths.logs, pick, agents, restore, prefs, readers, upgradeSetup, whyPaused: () => notResumed }
     return createApi(services)
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error)
@@ -469,7 +467,7 @@ function createMenuBar(): MenuBar {
     api,
     engine: publicState,
     mode: () => services?.prefs.get("menu_bar") ?? "balance",
-    skipped: () => skippedCalls,
+    skipped: () => (services ? new Set(Object.keys(services.prefs.get("skipped_calls"))) : null),
     hasSetup: () => {
       try {
         return Boolean(services?.setup.load())

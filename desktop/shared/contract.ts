@@ -1006,6 +1006,8 @@ export interface ReadOperations {
   getTheme: Op<undefined, Theme>
   /** Settings > General "Menu bar". Main also applies it live: it shows, narrows or removes the menu bar item. */
   getMenuBar: Op<undefined, MenuBarMode>
+  /** The waiting calls the owner skipped in the last week, by post, with when. */
+  getSkippedCalls: Op<undefined, SkippedCalls>
   // Main process: the saved setup and the key store
   getSetup: Op<undefined, SetupView | null>
   getLimits: Op<{ account_id: string }, AccountLimits | null>
@@ -1060,7 +1062,8 @@ export interface ActOperations {
   setTheme: Op<{ theme: Theme }, Theme>
   setMenuBar: Op<{ mode: MenuBarMode }, MenuBarMode>
   /** Tells main which waiting calls the owner skipped (the page keeps them), so the menu bar counts only the ones still waiting. */
-  setSkippedCalls: Op<{ ids: string[] }, null>
+  /** Skips these calls, or brings them back; answers with what is skipped now. */
+  setSkippedCalls: Op<{ ids: string[]; skipped: boolean }, SkippedCalls>
   resolveOwnership: Op<{ account_id: string; resolution: OwnershipResolutionRequest }, OwnershipResolution>
   saveManualCorrection: Op<{ correction: ManualCorrectionRequest }, ManualCorrectionOutcome>
   rejectProposal: Op<{ proposal_id: string }, AgentProposal>
@@ -1091,7 +1094,7 @@ export const READS = [
   "getStatus", "getEngineStatus", "getTradingActivation", "getWorkflow", "getAccounts", "getEquityHistory",
   "getSourceActivity", "getGuruActivity", "getGuruDayStats", "getAccountFeed", "getQuote", "getBars", "getDailyBars", "getGuruPerformance", "getManualCommand",
   "listManualCommands", "previewManualOrder", "previewLotSale", "listProposals", "getAgentAudit",
-  "getRestoreCandidate", "getAssistantTurn", "getAgentAccess", "getFillAlerts", "getTheme", "getMenuBar", "getSetup", "getLimits", "getSecretStatus",
+  "getRestoreCandidate", "getAssistantTurn", "getAgentAccess", "getFillAlerts", "getTheme", "getMenuBar", "getSkippedCalls", "getSetup", "getLimits", "getSecretStatus",
   "readDiagnostics",
 ] as const satisfies readonly ReadName[]
 
@@ -1116,6 +1119,9 @@ export type ReadApi = { [K in ReadName]: Call<ReadOperations[K]> }
 export type ActApi = { [K in ActName]: Call<ActOperations[K]> }
 
 /** `window.copytrading`: everything the renderer may do. No ipcRenderer, no raw engine pipe. */
+/** Post ids and when each was skipped, in milliseconds. */
+export type SkippedCalls = Record<string, number>
+
 export interface DesktopApi {
   read: ReadApi
   act: ActApi
